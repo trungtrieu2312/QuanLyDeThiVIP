@@ -1667,20 +1667,33 @@ a.stat-card:hover {
 .auth-card .btn {margin-top:10px;gap:14px}
 
 /* Điều hướng */
-/* Hai đường viền dùng cùng chiều cao, kể cả khi đổi cỡ chữ */
+
 .brand,.hd {height:var(--hd-h);flex-shrink:0;border-bottom:1px solid #d6e3f1}
 .brand {background:white}
+@media (min-width:901px) {
+    .brand,.hd {border-bottom:0}
+    .brand {border-right:1px solid #d6e3f1}
+    /* Một đường kẻ liên tục qua cả logo và thanh tiêu đề. */
+    .shell::before {
+        content:"";
+        position:fixed;
+        inset:0 0 auto;
+        height:var(--hd-h);
+        box-sizing:border-box;
+        border-bottom:1px solid #c6d8ed;
+        z-index:41;
+        pointer-events:none;
+    }
+}
 .brand-text b {color:var(--text);font-size:17px}
 .brand-text small {color:var(--muted);margin-top:4px}
 .sidebar {background:radial-gradient(ellipse at bottom left,#1256a0,transparent 52%),linear-gradient(155deg,#11396e,#071f46)}
 .nav {gap:5px;padding:12px 14px}
 .nav>small {padding:15px 12px 7px;font-weight:650;text-transform:uppercase;letter-spacing:.12em;color:#94bce9;font-size:11px}
-.sidebar .nav-link,.side-account {color:#deedff;font-weight:500;min-height:45px;border-radius:11px}
-.sidebar .nav-link:hover,.side-account:hover {background:#ffffff17;text-decoration:none}
+.sidebar .nav-link {color:#deedff;font-weight:500;min-height:45px;border-radius:11px}
+.sidebar .nav-link:hover {background:#ffffff17;text-decoration:none}
 .sidebar .nav-link.active {background:linear-gradient(105deg,#0766df,#1787ef);box-shadow:0 6px 14px #05193445;color:white}
 .sidebar .nav-link.active:after {content:'';margin-left:auto;background:white;width:6px;height:6px;border-radius:50%}
-.side-account {margin:16px;padding:14px;display:flex;align-items:center;gap:12px;font-size:14px;border:1px solid #ffffff30}
-.side-account i:last-child {margin-left:auto;font-size:12px}
 .hd {box-shadow:none;background:white}
 .hd-title {flex-direction:row;align-items:center;justify-content:start;gap:12px}
 .hd-title>a,#to-top {display:grid;place-items:center;background:#edf6ff;color:var(--primary);border-radius:11px;width:37px;height:37px;flex:none}

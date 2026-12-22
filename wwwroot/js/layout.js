@@ -88,7 +88,6 @@ const Layout = {
           <span class="brand-text"><b>Quản lý đề thi</b><small>Hệ thống khảo thí</small></span>
         </div>
         <nav class="nav" aria-label="Điều hướng chính"><small>Không gian làm việc</small>${nav.join('')}</nav>
-        <a class="side-account" href="/change-password.html"><i class="bi bi-shield-lock"></i> Đổi mật khẩu <i class="bi bi-chevron-right"></i></a>
       </aside>
       <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
