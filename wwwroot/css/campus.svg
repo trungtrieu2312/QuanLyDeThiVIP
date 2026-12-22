@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 220" fill="none">
+<defs>
+ <linearGradient id="stone" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#95d3ff"/></linearGradient>
+ <g id="pillar" fill="url(#stone)">
+  <path d="M2 0h23v7H2zM6 8h15l2 70H4zM1 78h25v7H1z"/>
+  <path d="M10 10v65m5-65v65" stroke="#90c5f8" stroke-width="2"/>
+ </g>
+ <pattern id="windows" width="28" height="39" patternUnits="userSpaceOnUse"><path d="M4 5h18v29H4z" fill="#1651ac"/><path d="M13 5v29M4 14h18" stroke="#75bbf7" stroke-width="2"/></pattern>
+ <g id="wing"><path fill="#78baf4" d="M0 105h180v108H0z"/><path fill="url(#windows)" d="M0 117h180v78H0z"/><path fill="#b7e2ff" d="M-6 99h190v11H-6zM0 155h180v4H0zM0 196h180v9H0z"/></g>
+ <g id="tree"><path fill="#08619d" d="M0 0c-41-8-16-95 0-98S42-9 0 0"/><path d="M0 19v-96M0-24l-11-14M0-45l9-13" stroke="#62cfe9" stroke-width="3"/></g>
+</defs>
+<circle cx="267" cy="196" r="188" fill="#fff" opacity=".12"/>
+<circle cx="267" cy="196" r="212" stroke="#fff" opacity=".3" stroke-dasharray="4 7"/>
+<path d="M31 58h100M368 40h114M421 64h67" stroke="#c2f4ff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M137 35q9-3 15 6 3-9 14-11m224 33q8-2 13 6 4-9 14-10" stroke="white" stroke-width="3"/>
+<use href="#wing" x="56"/><use href="#wing" x="306"/>
+<path fill="#1457ac" d="M153 85h228v126H153z"/>
+<path fill="#448de0" d="M170 104h194v86H170z"/>
+<path fill="#0c499b" d="M241 192v-39a26 26 0 0 1 52 0v39"/>
+<path stroke="#a6daff" stroke-width="3" d="M267 128v65m-26-39h52"/>
+<path fill="url(#stone)" d="M129 82 267 23l138 59v9H129zM142 94h250v10H142z"/>
+<path fill="#387fd4" d="M167 79 267 36l100 43z"/>
+<circle cx="267" cy="61" r="16" fill="white"/><path d="M267 50v11l8 5" stroke="#0757bc" stroke-width="3"/>
+<use href="#pillar" x="152" y="106"/><use href="#pillar" x="197" y="106"/><use href="#pillar" x="310" y="106"/><use href="#pillar" x="355" y="106"/>
+<path fill="url(#stone)" d="M140 192h254v8H140zM126 202h282v8H126zM110 212h314v8H110z"/>
+<use href="#tree" x="65" y="197"/><use href="#tree" x="449" y="194"/><use href="#tree" x="486" y="202"/>
+<path fill="#103f90" d="M0 220q36-63 82-23 22-30 53 23m272 0q9-45 53-17 23-33 60-15v32"/>
+</svg>

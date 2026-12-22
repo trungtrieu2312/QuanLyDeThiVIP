@@ -64,6 +64,8 @@ const Layout = {
 
         const nav = [link(HOME_URL, 'house', 'Trang chủ')];
         for (const it of Layout.menuFor(user.role)) {
+            if (it.href === '/admin/users.html') nav.push('<small>Quản lý</small>');
+            if (it.href === '/admin/history.html') nav.push('<small>Theo dõi</small>');
             nav.push(it.ready
                 ? link(it.href, it.icon, it.text)
                 : `<span class="nav-link disabled" title="Chức năng đang được xây dựng">
@@ -85,7 +87,8 @@ const Layout = {
           <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
           <span class="brand-text"><b>Quản lý đề thi</b><small>Hệ thống khảo thí</small></span>
         </div>
-        <nav class="nav" aria-label="Điều hướng chính"><small>Danh mục</small>${nav.join('')}</nav>
+        <nav class="nav" aria-label="Điều hướng chính"><small>Không gian làm việc</small>${nav.join('')}</nav>
+        <a class="side-account" href="/change-password.html"><i class="bi bi-shield-lock"></i> Đổi mật khẩu <i class="bi bi-chevron-right"></i></a>
       </aside>
       <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
@@ -93,11 +96,14 @@ const Layout = {
         <header class="hd">
           <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Mở menu" aria-controls="sidebar"><i class="bi bi-list"></i></button>
           <div class="hd-title">
-            <h2>${UI.esc(title)}</h2>
-            <span class="hd-date"><i class="bi bi-calendar3"></i>${UI.esc(today)}</span>
+            <a href="${HOME_URL}" aria-label="Trang chủ"><i class="bi bi-house-door-fill"></i></a>
+            <i class="bi bi-chevron-right"></i><h2>${UI.esc(title)}</h2>
           </div>
           <div class="hd-right">
-            <a class="hd-home" href="${HOME_URL}" title="Trang chủ" aria-label="Trang chủ"><i class="bi bi-house-door"></i></a>
+            <span class="hd-date"><i class="bi bi-calendar3"></i>${UI.esc(today)}</span>
+            <button class="quick-open" type="button" aria-label="Tìm chức năng" aria-haspopup="dialog">
+              <i class="bi bi-search"></i><span>Tìm chức năng</span><kbd>/</kbd>
+            </button>
             <div class="hd-user-wrap">
               <button class="hd-user" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-dropdown">
                 <span class="hd-avatar">${UI.esc(initials)}</span>
@@ -123,13 +129,21 @@ const Layout = {
         <div class="content-wrap" id="content-slot"></div>
 
         <footer class="ft">
-          <div class="ft-brand"><i class="bi bi-mortarboard-fill"></i><span>Hệ thống quản lý đề thi</span></div>
-          <div class="ft-flow"><span>Soạn đề</span><i class="bi bi-chevron-right"></i><span>Duyệt đề</span><i class="bi bi-chevron-right"></i><span>In đề</span></div>
-          <div class="ft-right">
-            <nav class="ft-links"><a href="${HOME_URL}">Trang chủ</a><a href="/change-password.html">Đổi mật khẩu</a></nav>
-            <span class="ft-copy">© ${year} Quản lý đề thi</span>
-          </div>
+          <div class="ft-brand"><i class="bi bi-mortarboard-fill"></i><div>Hệ thống quản lý đề thi<small>© ${year} · Hệ thống khảo thí</small></div></div>
+          <nav class="ft-links" aria-label="Chân trang">
+            <a href="${HOME_URL}"><i class="bi bi-house-door"></i> Trang chủ</a>
+            <a href="/change-password.html"><i class="bi bi-key"></i> Đổi mật khẩu</a>
+            <button type="button" class="btn-icon" id="to-top" aria-label="Về đầu trang" title="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
+          </nav>
         </footer>
+        <dialog class="finder" aria-label="Tìm chức năng">
+          <form method="dialog"><i class="bi bi-search"></i>
+            <input type="search" autofocus placeholder="Tìm chức năng…" aria-label="Tìm chức năng">
+            <button class="btn-icon" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+          </form>
+          <nav>${nav.join('')}</nav>
+          <p hidden>Không tìm thấy chức năng phù hợp.</p>
+        </dialog>
       </div>`;
 
         // Đưa phần nội dung riêng của trang (<main id="content">) vào khung
@@ -142,11 +156,46 @@ const Layout = {
         return user;
     },
 
-        bindEvents(shell) {
+    bindEvents(shell) {
         const sidebar = shell.querySelector('#sidebar');
         const overlay = shell.querySelector('#sidebar-overlay');
         const dropdown = shell.querySelector('#user-dropdown');
         const userBtn = shell.querySelector('#user-btn');
+
+        shell.querySelector('#to-top').onclick = () => window.scrollTo(0, 0);
+        const finder = shell.querySelector('.finder');
+        const input = finder.querySelector('input');
+        const links = [...finder.querySelectorAll('a')];
+        const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+        const filter = () => {
+            const term = normalize(input.value.trim());
+            links.forEach(a => a.hidden = !normalize(a.textContent).includes(term));
+            finder.querySelector('p').hidden = links.some(a => !a.hidden);
+        };
+        const showFinder = () => {
+            input.value = '';
+            filter();
+            finder.showModal();
+        };
+        input.addEventListener('input', filter);
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                finder.close();
+                return;
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                links.find(a => !a.hidden)?.click();
+            }
+        });
+        shell.querySelector('.quick-open').onclick = showFinder;
+        document.addEventListener('keydown', e => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable ||
+                e.target.closest('input,textarea,select') || document.querySelector('dialog[open],.modal-backdrop:not(.hidden)')) return;
+            e.preventDefault();
+            showFinder();
+        });
 
         const setSidebar = (open) => {
             sidebar.classList.toggle('open', open);
