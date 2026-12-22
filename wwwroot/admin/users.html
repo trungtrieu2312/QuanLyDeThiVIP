@@ -1,0 +1,386 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Người dùng</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main id="content">
+        <div class="page-header">
+            <div>
+                <h1>Quản lý người dùng</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+            <button class="btn" id="add-btn"><i class="bi bi-person-plus"></i> Thêm người dùng</button>
+        </div>
+
+        <!-- Tìm kiếm và lọc -->
+        <div class="toolbar">
+            <div class="input-icon grow">
+                <i class="bi bi-search"></i>
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo họ tên hoặc email">
+            </div>
+            <select id="f-role" class="form-control"><option value="">Tất cả vai trò</option></select>
+            <select id="f-dept" class="form-control"><option value="">Tất cả bộ môn</option></select>
+            <button class="btn btn-secondary" id="clear-filter"><i class="bi bi-x-circle"></i> Xóa lọc</button>
+        </div>
+
+        <!-- Bảng danh sách -->
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Người dùng</th>
+                            <th>Vai trò</th>
+                            <th>Bộ môn</th>
+                            <th>Trạng thái</th>
+                            <th>Đăng nhập gần nhất</th>
+                            <th class="text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hộp thoại Thêm / Sửa -->
+    <div id="user-modal" class="modal-backdrop hidden">
+        <div class="modal" style="max-width: 520px">
+            <div class="modal-head"><i class="bi bi-person-plus" id="um-icon" style="color: var(--primary)"></i><span id="um-title"></span></div>
+            <form id="user-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <div class="form-group">
+                        <label for="u-name">Họ và tên</label>
+                        <input id="u-name" class="form-control" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="u-email">Email</label>
+                        <input id="u-email" type="email" class="form-control" maxlength="150">
+                        <div class="hint" id="u-email-hint">Email dùng để đăng nhập và không đổi được sau khi tạo.</div>
+                    </div>
+                    <div class="form-group" id="u-pass-group">
+                        <label for="u-pass">Mật khẩu</label>
+                        <div class="input-icon">
+                            <i class="bi bi-lock"></i>
+                            <input id="u-pass" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="hint">Tối thiểu 6 ký tự.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="u-role">Vai trò</label>
+                        <select id="u-role" class="form-control"></select>
+                        <div class="hint hidden" id="u-role-hint">Bạn không thể đổi vai trò của chính mình.</div>
+                    </div>
+                    <div class="form-group" id="u-dept-group">
+                        <label for="u-dept">Bộ môn</label>
+                        <select id="u-dept" class="form-control"></select>
+                        <div class="hint">Giáo viên và Trưởng bộ môn bắt buộc thuộc một bộ môn.</div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="user-modal">Hủy</button>
+                    <button type="submit" class="btn" id="um-submit"><i class="bi bi-check-lg"></i> Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Đặt lại mật khẩu -->
+    <div id="reset-modal" class="modal-backdrop hidden">
+        <div class="modal">
+            <div class="modal-head"><i class="bi bi-key-fill" style="color: var(--warning)"></i> Đặt lại mật khẩu</div>
+            <form id="reset-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <p style="margin-top: 0">Đặt mật khẩu mới cho <b id="reset-name"></b>. Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
+                    <div class="form-group">
+                        <label for="r-pass">Mật khẩu mới</label>
+                        <div class="input-icon">
+                            <i class="bi bi-key"></i>
+                            <input id="r-pass" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="hint">Tối thiểu 6 ký tự.</div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="reset-modal">Hủy</button>
+                    <button type="submit" class="btn" id="rm-submit"><i class="bi bi-check-lg"></i> Đặt lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/layout.js"></script>
+    <script>
+    const me = Layout.init({ title: 'Người dùng', roles: ['Admin'] });
+    if (me) start();
+
+    function start() {
+      const $ = (id) => document.getElementById(id);
+      const NEEDS_DEPT = ['GiaoVien', 'TruongBoMon'];   // 2 vai trò bắt buộc thuộc bộ môn
+      const ROLE_BADGE = { Admin: 'purple', GiaoVien: 'blue', TruongBoMon: 'amber', KhaoThi: 'green' };
+
+      let users = [];
+      let roles = [];
+      let departments = [];
+      let editingId = null;     // null = đang thêm mới
+      let resetId = null;
+      let requestNo = 0;        // chống kết quả cũ ghi đè kết quả mới khi gõ tìm kiếm nhanh
+
+      const roleText = (name) => ROLE_LABEL[name] || name;
+      const deptName = (id) => (departments.find(d => d.id === id) || {}).name || '—';
+
+      // ---------- Nạp danh mục cho các ô chọn ----------
+      async function loadLookups() {
+        [roles, departments] = await Promise.all([
+          API.get('/api/users/roles'),
+          API.get('/api/departments')
+        ]);
+
+        const roleOptions = roles.map(r => `<option value="${UI.esc(r.name)}">${UI.esc(roleText(r.name))}</option>`).join('');
+        $('f-role').innerHTML = '<option value="">Tất cả vai trò</option>' + roleOptions;
+        $('u-role').innerHTML = '<option value="">-- Chọn vai trò --</option>' + roleOptions;
+
+        const deptLabel = (d) => d.name + (d.isActive ? '' : ' (đã ẩn)');
+        const deptOptions = departments.map(d => `<option value="${d.id}">${UI.esc(deptLabel(d))}</option>`).join('');
+        $('f-dept').innerHTML = '<option value="">Tất cả bộ môn</option>' + deptOptions;
+        $('u-dept').innerHTML = '<option value="">-- Chọn bộ môn --</option>' + deptOptions;
+      }
+
+      // ---------- Nạp danh sách người dùng ----------
+      async function loadUsers() {
+        const no = ++requestNo;
+        $('rows').innerHTML = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+        try {
+          const data = await API.get('/api/users' + qs({
+            keyword: $('kw').value.trim(),
+            role: $('f-role').value,
+            departmentId: $('f-dept').value
+          }));
+          if (no !== requestNo) return;   // đã có lần tải mới hơn, bỏ kết quả này
+          users = data;
+          render();
+        } catch (err) {
+          if (no !== requestNo) return;
+          $('rows').innerHTML = `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(err.message)}</div></td></tr>`;
+          $('summary').textContent = 'Không tải được dữ liệu';
+        }
+      }
+
+      function render() {
+        const filtering = $('kw').value.trim() || $('f-role').value || $('f-dept').value;
+        $('summary').textContent = filtering
+          ? `Tìm thấy ${users.length} người dùng`
+          : `Tổng cộng ${users.length} người dùng`;
+
+        if (users.length === 0) {
+          $('rows').innerHTML = `<tr><td colspan="6"><div class="empty"><i class="bi bi-people"></i>Không có người dùng phù hợp</div></td></tr>`;
+          return;
+        }
+        $('rows').innerHTML = users.map(rowHtml).join('');
+      }
+
+      function rowHtml(u) {
+        const self = u.id === me.id;
+        const dim = 'style="opacity: .35; cursor: not-allowed"';
+
+        const status = u.isLocked
+          ? '<span class="badge badge-red"><i class="bi bi-lock-fill"></i>Đã khóa</span>'
+          : '<span class="badge badge-green"><i class="bi bi-check-circle"></i>Hoạt động</span>';
+        const mustChange = u.mustChangePassword
+          ? '<span class="badge badge-amber"><i class="bi bi-key"></i>Chờ đổi mật khẩu</span>'
+          : '';
+
+        return `
+          <tr>
+            <td>
+              <div><b>${UI.esc(u.fullName)}</b> ${self ? '<span class="badge badge-gray">Bạn</span>' : ''}</div>
+              <div class="text-muted" style="font-size: 13px">${UI.esc(u.email)}</div>
+            </td>
+            <td><span class="badge badge-${ROLE_BADGE[u.role] || 'gray'}">${UI.esc(roleText(u.role))}</span></td>
+            <td>${u.departmentId ? UI.esc(deptName(u.departmentId)) : '<span class="text-muted">—</span>'}</td>
+            <td><div class="flex wrap gap-8">${status}${mustChange}</div></td>
+            <td>${u.lastLoginAt ? UI.fmtDateTime(u.lastLoginAt) : '<span class="text-muted">Chưa đăng nhập</span>'}</td>
+            <td class="actions">
+              <button class="btn-icon" data-act="edit" data-id="${u.id}" title="Sửa"><i class="bi bi-pencil-square"></i></button>
+              <button class="btn-icon" data-act="reset" data-id="${u.id}" title="Đặt lại mật khẩu"><i class="bi bi-key"></i></button>
+              <button class="btn-icon" data-act="lock" data-id="${u.id}"
+                      title="${self ? 'Không thể tự khóa chính mình' : (u.isLocked ? 'Mở khóa' : 'Khóa tài khoản')}"
+                      ${self ? 'disabled ' + dim : ''}>
+                <i class="bi bi-${u.isLocked ? 'unlock' : 'lock'}"></i>
+              </button>
+            </td>
+          </tr>`;
+      }
+
+      // ---------- Hộp thoại ----------
+      const openModal = (id) => $(id).classList.remove('hidden');
+      const closeModal = (id) => $(id).classList.add('hidden');
+
+      document.querySelectorAll('[data-close]').forEach(b =>
+        b.addEventListener('click', () => closeModal(b.dataset.close)));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeModal('user-modal'); closeModal('reset-modal'); }
+      });
+
+      // Chỉ hiện ô Bộ môn khi vai trò cần bộ môn
+      function syncDeptVisibility() {
+        const need = NEEDS_DEPT.includes($('u-role').value);
+        $('u-dept-group').classList.toggle('hidden', !need);
+        if (!need) $('u-dept').value = '';
+      }
+      $('u-role').addEventListener('change', syncDeptVisibility);
+
+      function openUserForm(user) {
+        editingId = user ? user.id : null;
+        const self = user && user.id === me.id;
+
+        $('um-title').textContent = user ? 'Sửa người dùng' : 'Thêm người dùng';
+        $('um-icon').className = 'bi bi-' + (user ? 'pencil-square' : 'person-plus');
+
+        $('u-name').value = user ? user.fullName : '';
+        $('u-email').value = user ? user.email : '';
+        $('u-email').disabled = !!user;                       // API không cho đổi email
+        $('u-email-hint').classList.toggle('hidden', !!user);
+        $('u-pass').value = '';
+        $('u-pass-group').classList.toggle('hidden', !!user); // chỉ nhập mật khẩu khi tạo mới
+
+        $('u-role').value = user ? user.role : '';
+        $('u-role').disabled = !!self;                        // không tự đổi vai trò của mình
+        $('u-role-hint').classList.toggle('hidden', !self);
+        $('u-dept').value = user && user.departmentId ? String(user.departmentId) : '';
+        syncDeptVisibility();
+
+        openModal('user-modal');
+        $('u-name').focus();
+      }
+
+      $('add-btn').addEventListener('click', () => openUserForm(null));
+
+      $('user-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fullName = $('u-name').value.trim();
+        const email = $('u-email').value.trim();
+        const password = $('u-pass').value;
+        const role = $('u-role').value;
+        const needDept = NEEDS_DEPT.includes(role);
+        const departmentId = needDept && $('u-dept').value ? Number($('u-dept').value) : null;
+
+        if (!fullName) return UI.error('Vui lòng nhập họ và tên');
+        if (!editingId) {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return UI.error('Email không hợp lệ');
+          if (password.length < 6) return UI.error('Mật khẩu tối thiểu 6 ký tự');
+        }
+        if (!role) return UI.error('Vui lòng chọn vai trò');
+        if (needDept && !departmentId) return UI.error('Giáo viên và Trưởng bộ môn phải thuộc một bộ môn');
+
+        const btn = $('um-submit');
+        UI.setLoading(btn, true, 'Đang lưu...');
+        try {
+          if (editingId) {
+            await API.put(`/api/users/${editingId}`, { fullName, role, departmentId });
+            UI.success('Đã cập nhật người dùng');
+          } else {
+            await API.post('/api/users', { fullName, email, password, role, departmentId });
+            UI.success('Đã thêm người dùng');
+          }
+          closeModal('user-modal');
+          loadUsers();
+        } catch (err) {
+          UI.error(err.message);
+        } finally {
+          UI.setLoading(btn, false);
+        }
+      });
+
+      // ---------- Đặt lại mật khẩu ----------
+      function openReset(user) {
+        resetId = user.id;
+        $('reset-name').textContent = user.fullName;
+        $('r-pass').value = '';
+        openModal('reset-modal');
+        $('r-pass').focus();
+      }
+
+      $('reset-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newPassword = $('r-pass').value;
+        if (newPassword.length < 6) return UI.error('Mật khẩu tối thiểu 6 ký tự');
+
+        const btn = $('rm-submit');
+        UI.setLoading(btn, true, 'Đang lưu...');
+        try {
+          await API.put(`/api/users/${resetId}/reset-password`, { newPassword });
+          UI.success('Đã đặt lại mật khẩu');
+          closeModal('reset-modal');
+          loadUsers();
+        } catch (err) {
+          UI.error(err.message);
+        } finally {
+          UI.setLoading(btn, false);
+        }
+      });
+
+      // ---------- Khóa / mở khóa ----------
+      async function toggleLock(user) {
+        const locking = !user.isLocked;
+        const ok = await UI.confirm({
+          title: locking ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+          message: locking
+            ? `Khóa tài khoản của ${user.fullName}? Người này sẽ không đăng nhập được nữa.`
+            : `Mở khóa tài khoản của ${user.fullName}?`,
+          confirmText: locking ? 'Khóa' : 'Mở khóa',
+          danger: locking
+        });
+        if (!ok) return;
+
+        try {
+          await API.put(`/api/users/${user.id}/lock`, { isLocked: locking });
+          UI.success(locking ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản');
+          loadUsers();
+        } catch (err) {
+          UI.error(err.message);
+        }
+      }
+
+      // ---------- Bấm nút trong bảng (gom một chỗ cho mọi dòng) ----------
+      $('rows').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn || btn.disabled) return;
+        const user = users.find(u => u.id === Number(btn.dataset.id));
+        if (!user) return;
+
+        if (btn.dataset.act === 'edit') openUserForm(user);
+        else if (btn.dataset.act === 'reset') openReset(user);
+        else if (btn.dataset.act === 'lock') toggleLock(user);
+      });
+
+      // ---------- Tìm kiếm và lọc ----------
+      $('kw').addEventListener('input', UI.debounce(loadUsers, 300));
+      $('f-role').addEventListener('change', loadUsers);
+      $('f-dept').addEventListener('change', loadUsers);
+      $('clear-filter').addEventListener('click', () => {
+        $('kw').value = '';
+        $('f-role').value = '';
+        $('f-dept').value = '';
+        loadUsers();
+      });
+
+      // ---------- Chạy lần đầu ----------
+      loadLookups().then(loadUsers).catch(err => {
+        UI.error(err.message);
+        $('rows').innerHTML = `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(err.message)}</div></td></tr>`;
+      });
+    }
+    </script>
+</body>
+</html>

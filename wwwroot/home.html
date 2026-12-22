@@ -1,0 +1,45 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trang chủ</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main id="content">
+        <div class="page-header">
+            <div>
+                <h1 id="hello"></h1>
+                <p id="sub"></p>
+            </div>
+        </div>
+        <div id="features" class="grid grid-cards"></div>
+    </main>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/layout.js"></script>
+    <script>
+    const user = Layout.init({ title: 'Trang chủ' });
+    if (user) {
+      document.getElementById('hello').textContent = 'Xin chào, ' + user.fullName;
+      document.getElementById('sub').textContent = (ROLE_LABEL[user.role] || user.role) + ' · ' + user.email;
+
+      // Mỗi chức năng của vai trò là một thẻ
+      document.getElementById('features').innerHTML = Layout.menuFor(user.role).map(it => {
+        const inner = `
+          <div class="feature-icon"><i class="bi bi-${it.icon}"></i></div>
+          <div>
+            <h3>${it.text}${it.ready ? '' : ' <span class="badge badge-gray">Sắp có</span>'}</h3>
+            <p>${it.desc}</p>
+          </div>`;
+        return it.ready
+          ? `<a class="card feature" href="${it.href}">${inner}</a>`
+          : `<div class="card feature disabled">${inner}</div>`;
+      }).join('');
+    }
+    </script>
+</body>
+</html>
