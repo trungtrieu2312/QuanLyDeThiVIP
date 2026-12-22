@@ -1,0 +1,139 @@
+/* Tìm và chuyển chức năng */
+.quick-open {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  background: #eff6ff;
+  border: 1px solid #d7eaff;
+  border-radius: 12px;
+  color: #075aba;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.quick-open:hover {
+  background: #e2efff;
+  border-color: #a7cefa;
+}
+.quick-open kbd {
+  background: white;
+  border: 1px solid #d1e2f6;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: #446284;
+}
+
+.finder {
+  width: min(600px, 94vw);
+  max-height: 90dvh;
+  padding: 24px;
+  color: var(--text);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 30px 80px #06193442;
+  overscroll-behavior: contain;
+}
+.finder::backdrop {
+  background: #08234359;
+  backdrop-filter: blur(5px);
+}
+.finder-head,
+.finder-head h2,
+.finder-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.finder-head {
+  justify-content: space-between;
+}
+.finder-head h2 {
+  font-size: 20px;
+}
+.finder-head h2 i {
+  color: var(--primary);
+  font-size: 18px;
+}
+.finder-search {
+  margin: 18px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #cddff4;
+  color: #557798;
+}
+.finder-search:focus-within {
+  border-color: #4294ef;
+  box-shadow: 0 0 0 3px #168bf316;
+}
+.finder input {
+  min-width: 0;
+  flex: 1;
+  outline: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  font-size: 16px;
+}
+.finder nav {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(30%, 160px), 1fr));
+}
+.finder a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 14px 6px;
+  border: 1px solid #e1ebf6;
+  background: #fbfdff;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: center;
+  color: #244565;
+}
+.finder a i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 21px;
+  color: #126bcd;
+  background: #e3f0ff;
+}
+.finder a:nth-child(3n + 2) i {
+  background: #e2f7f5;
+  color: #04887e;
+}
+.finder a:nth-child(3n) i {
+  background: #ececff;
+  color: #5956c1;
+}
+.finder a[aria-current] {
+  background: #ecf5ff;
+  border-color: #b0d4ff;
+  color: #075aba;
+}
+.finder a[aria-current] i {
+  color: white;
+  background: #086ada;
+}
+.finder a:hover,
+.finder a:focus-visible {
+  border-color: #2e8cf8;
+  background: #e8f4ff;
+  text-decoration: none;
+}
+.finder [hidden] {
+  display: none;
+}
+.finder p {
+  text-align: center;
+  color: var(--muted);
+}

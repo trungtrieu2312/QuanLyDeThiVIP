@@ -1,0 +1,178 @@
+/* ================== KHUNG TRANG ================== */
+/* Cả hai hàng dùng chung cột. Đường viền thuộc chính header và sidebar. */
+.shell {
+  --hd-h: 80px;
+  --divider: #d3e0ef;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: var(--hd-h) 1fr;
+  min-height: 100dvh;
+}
+
+.app-header {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  background: white;
+  border-bottom: 1px solid var(--divider);
+}
+
+.brand,
+.sidebar {
+  border-right: 1px solid var(--divider);
+}
+
+.brand {
+  height: var(--hd-h);
+  overflow: clip;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 23px;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.sidebar {
+  position: fixed;
+  inset: var(--hd-h) auto 0 0;
+  width: var(--sidebar-w);
+  background: linear-gradient(180deg, #fff 66%, #f6faff);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cedff1 transparent;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 14px;
+}
+
+.nav > small {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 8px;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  color: #59718e;
+}
+
+.nav > small:not(:first-child) {
+  margin-top: 18px;
+}
+.nav > small::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e3edf7;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  color: #304d6f;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.nav-link i {
+  flex: none;
+  width: 21px;
+  color: #54789d;
+  font-size: 18px;
+  text-align: center;
+}
+
+.nav-link:hover {
+  background: #edf6ff;
+  color: #005dc5;
+  text-decoration: none;
+}
+
+.nav-link:hover i,
+.nav-link[aria-current] i {
+  color: inherit;
+}
+.nav-link[aria-current] {
+  color: white;
+  font-weight: 600;
+  background: linear-gradient(105deg, #075bd0, #0878e5);
+  box-shadow: 0 4px 10px #0266d32b;
+}
+.nav-link[aria-current]::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg);
+}
+.nav-link.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nav-link .soon {
+  margin-left: auto;
+  font-size: 11px;
+}
+.sidebar-overlay {
+  display: none;
+}
+
+.compact {
+  --sidebar-w: 80px;
+}
+.compact .brand,
+.compact .nav-link {
+  padding: 0;
+  justify-content: center;
+}
+.compact .nav-link span,
+.compact .nav-link::after,
+.compact .brand-text,
+.compact .nav > small:first-child {
+  display: none;
+}
+.compact .nav > small {
+  font-size: 0;
+  gap: 0;
+  margin: 6px 0;
+  padding: 4px 6px;
+}
+.compact .nav {
+  padding-inline: 16px;
+}
+
+.main {
+  grid-column: -2 / -1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-wrap {
+  padding: 24px;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+#content {
+  max-width: 1500px;
+  margin-inline: auto;
+}

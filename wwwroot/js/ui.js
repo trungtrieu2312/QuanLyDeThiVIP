@@ -1,4 +1,7 @@
 ﻿const UI = {
+    openModal(id) { document.getElementById(id).classList.remove('hidden'); },
+    closeModal(id) { document.getElementById(id).classList.add('hidden'); },
+
     // QUAN TRỌNG: luôn dùng hàm này khi chèn dữ liệu từ API vào innerHTML,
     // nếu không, nội dung có chứa thẻ HTML/script sẽ chạy trên trình duyệt người xem
     esc(value) {
@@ -125,4 +128,10 @@ document.addEventListener('click', (e) => {
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     btn.innerHTML = `<i class="bi bi-eye${show ? '-slash' : ''}"></i>`;
+});
+
+// Các nút Hủy và Đóng khai báo id hộp thoại trong data-close.
+document.addEventListener('click', event => {
+    const button = event.target.closest('[data-close]');
+    if (button) UI.closeModal(button.dataset.close);
 });

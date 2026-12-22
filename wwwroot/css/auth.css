@@ -1,0 +1,71 @@
+/* Đăng nhập */
+.auth-page {
+  height: auto;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background:
+    radial-gradient(ellipse at top left, #d2ebff, transparent 58%),
+    linear-gradient(130deg, #f7fbff 50%, #dceeff);
+}
+.login-panel {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  width: min(100%, 1040px);
+  border: 1px solid white;
+  border-radius: 28px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 25px 80px #144a8721;
+}
+.intro {
+  padding: 48px 10% 26px;
+  background: linear-gradient(160deg, #eff9ff, #c3e4ff);
+  color: #124582;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.intro h1 {
+  margin-top: 38px;
+  font-size: clamp(32px, 3.4vw, 46px);
+  letter-spacing: -0.04em;
+}
+.intro p {
+  margin: 9px 0 14px;
+  color: #375f83;
+  font-size: 16px;
+}
+.intro img {
+  display: block;
+  width: 108%;
+  margin-left: -4%;
+}
+.auth-card {
+  align-self: center;
+  padding: 48px 13%;
+}
+.auth-card h2 {
+  font-size: 32px;
+  letter-spacing: -0.03em;
+}
+.auth-card .sub {
+  color: var(--muted);
+  margin: 8px 0 32px;
+}
+.auth-card .form-group {
+  margin-bottom: 21px;
+}
+.auth-card .form-control,
+.auth-card .btn {
+  min-height: 49px;
+}
+.auth-card .btn {
+  margin-top: 10px;
+  gap: 14px;
+}

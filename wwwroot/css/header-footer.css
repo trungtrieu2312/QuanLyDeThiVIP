@@ -1,0 +1,381 @@
+/* ================== HEADER + FOOTER ================== */
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  box-shadow: 0 3px 7px rgba(59, 130, 246, 0.24);
+}
+
+.brand .brand-mark i {
+  font-size: 20px;
+  color: #fff;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.brand-text b {
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 650;
+}
+.brand-text small {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.hd {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 16px;
+  padding-inline: 24px;
+}
+
+.hd-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.hd-title a {
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hd-title i {
+  font-size: 11px;
+  color: #8099b4;
+}
+
+.hd-title h2 {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #466481;
+}
+
+.hd-date i {
+  font-size: 12px;
+}
+
+.hd-right {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 18px;
+}
+
+.hd-user-wrap {
+  position: relative;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.hd-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+  border: 0;
+  border-radius: 12px;
+}
+
+.hd-user:hover {
+  background: var(--bg);
+}
+
+.hd-user[aria-expanded='true'] {
+  border-color: #bfdbfe;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.hd-avatar {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0866d9, #7c3aed);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  user-select: none;
+}
+
+.hd-avatar-lg {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+
+.hd-user-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.2;
+  min-width: 0;
+  max-width: 170px;
+}
+
+.hd-user-text b {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-user-text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.hd-caret {
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.hd-user[aria-expanded='true'] .hd-caret {
+  transform: rotate(180deg);
+}
+
+/* Menu thả xuống của người dùng */
+.hd-drop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    visibility 0.15s;
+}
+
+.hd-drop.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.hd-drop-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hd-drop-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.hd-drop-info b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-drop-info small {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-role {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hd-drop a,
+.hd-drop button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hd-drop a i,
+.hd-drop button i {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.hd-drop a:hover,
+.hd-drop button:hover {
+  background: var(--bg);
+  text-decoration: none;
+}
+
+.hd-drop .danger,
+.hd-drop .danger i {
+  color: var(--danger);
+}
+
+.hd-drop .danger:hover {
+  background: #fef2f2;
+}
+
+/* Viền khi dùng bàn phím (Tab) */
+.hd-user:focus-visible,
+.hd-drop a:focus-visible,
+.hd-drop button:focus-visible,
+.menu-toggle:focus-visible,
+.ft-links a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---- Footer (chân trang) luôn nằm sát đáy ---- */
+
+.ft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  font-size: 13px;
+  color: var(--muted);
+  background: white;
+  border-top: 1px solid #c9dbee;
+  box-shadow: 0 -5px 20px #113b7006;
+  padding: 20px clamp(16px, 3vw, 32px);
+}
+
+.ft-brand {
+  align-items: center;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  gap: 12px;
+}
+
+.ft-brand i {
+  color: var(--primary);
+  font-size: 23px;
+  background: #eaf4ff;
+  padding: 5px 10px;
+  border-radius: 12px;
+}
+
+.ft-links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.ft-links a {
+  font-weight: 500;
+  color: #345777;
+}
+
+.ft-links a:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.brand-mark,
+.hd-avatar {
+  background: linear-gradient(135deg, #239bfa, #0758d4);
+  color: white;
+}
+#to-top {
+  display: grid;
+  place-items: center;
+  background: #edf6ff;
+  color: var(--primary);
+  border-radius: 11px;
+  width: 37px;
+  height: 37px;
+  flex: none;
+}
+.menu-toggle {
+  flex: none;
+  padding: 5px 7px;
+  color: #375f86;
+  font-size: 20px;
+}
+.menu-toggle:hover {
+  background: #e9f4ff;
+  color: var(--primary);
+}
+.ft-brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.ft-links i {
+  margin-right: 4px;
+}
+#to-top i {
+  margin: 0;
+}
+#to-top:hover {
+  background: #d7ebff;
+}
