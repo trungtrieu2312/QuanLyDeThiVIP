@@ -32,6 +32,7 @@ function start() {
     }
   }
 
+  const pageRows = catalogue(['name', 'academicYear', 'semester', 'startDate', 'isClosed'], render);
   function render() {
     const kw = $('kw').value.trim().toLowerCase();
     const st = $('f-status').value;
@@ -51,7 +52,7 @@ function start() {
         `<tr><td colspan="6"><div class="empty"><i class="bi bi-calendar-event"></i>Không có đợt thi phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = list
+    $('rows').innerHTML = pageRows(list)
       .map(
         (p) => `
       <tr>
@@ -103,14 +104,14 @@ function start() {
     const startDate = $('p-start').value || null;
     const endDate = $('p-end').value || null;
 
-    if (!name) return UI.error('Vui lòng nhập tên đợt thi');
+    if (!name) return UI.fieldError('p-name', 'Vui lòng nhập tên đợt thi');
 
     const m = academicYear.match(/^(\d{4})-(\d{4})$/);
     if (!m || Number(m[2]) !== Number(m[1]) + 1)
-      return UI.error('Năm học phải có dạng 2026-2027 (hai năm liên tiếp)');
-    if (!semester) return UI.error('Vui lòng chọn học kỳ');
+      return UI.fieldError('p-year', 'Năm học phải có dạng 2026-2027 (hai năm liên tiếp)');
+    if (!semester) return UI.fieldError('p-sem', 'Vui lòng chọn học kỳ');
     if (startDate && endDate && endDate < startDate)
-      return UI.error('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
+      return UI.fieldError('p-end', 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
 
     const body = { name, academicYear, semester, startDate, endDate };
     const btn = $('pm-submit');

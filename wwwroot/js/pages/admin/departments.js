@@ -42,6 +42,10 @@ function start() {
     );
   }
 
+  const pageRows = catalogue(
+    ['code', 'name', 'headUserName', (d) => subjectCount[d.id] || 0, 'isActive'],
+    render
+  );
   function render() {
     const list = filtered();
     $('summary').textContent =
@@ -54,7 +58,7 @@ function start() {
         `<tr><td colspan="6"><div class="empty"><i class="bi bi-diagram-3"></i>Không có bộ môn phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = list.map(rowHtml).join('');
+    $('rows').innerHTML = pageRows(list).map(rowHtml).join('');
   }
 
   function rowHtml(d) {
@@ -106,8 +110,8 @@ function start() {
     e.preventDefault();
     const code = $('d-code').value.trim();
     const name = $('d-name').value.trim();
-    if (!code) return UI.error('Vui lòng nhập mã bộ môn');
-    if (!name) return UI.error('Vui lòng nhập tên bộ môn');
+    if (!code) return UI.fieldError('d-code', 'Vui lòng nhập mã bộ môn');
+    if (!name) return UI.fieldError('d-name', 'Vui lòng nhập tên bộ môn');
 
     const btn = $('dm-submit');
     UI.setLoading(btn, true, 'Đang lưu...');

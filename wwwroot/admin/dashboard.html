@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tổng quan</title>
     <link rel="stylesheet" href="/css/icons.css">
-    <link rel="stylesheet" href="/css/Style.css?v=modules1">
+    <link rel="stylesheet" href="/css/Style.css?v=clinical4">
 </head>
 <body>
     <main id="content">
@@ -17,7 +17,18 @@
             <button class="btn btn-secondary" id="refresh"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
         </div>
 
-        <div id="stats" class="stat-grid"></div>
+        <div id="stats" class="stat-grid"><div class="skeleton"></div></div>
+        <div class="panel-title filters">
+          <h2>Phân tích đề thi</h2>
+          <div class="flex gap-8 wrap">
+            <select aria-label="Năm học" class="form-control" id="school-year"></select>
+            <select aria-label="Đợt thi" class="form-control" id="period"></select>
+          </div>
+        </div>
+        <div class="card card-body">
+          <div class="panel-title"><h3>Đề thi tạo theo tháng</h3><small id="delta"></small></div>
+          <div id="trend"></div>
+        </div>
 
         <div class="chart-grid mt-24">
             <div class="card">
@@ -48,6 +59,9 @@
                 </div>
             </div>
 
+        </div>
+        <div class="chart-grid mt-24">
+            <div class="card card-body"><div class="card-title">Hoạt động gần đây</div><div class="feed" id="recent"></div></div>
             <div class="card">
                 <div class="card-body">
                     <div class="card-title"><i class="bi bi-people"></i> Người dùng theo vai trò</div>
@@ -58,9 +72,9 @@
     </main>
 
     <script src="/js/api.js"></script>
-    <script src="/js/ui.js?v=modules1"></script>
-    <script src="/js/layout.js?v=nav3"></script>
-    <script src="/js/tables.js"></script>
+    <script src="/js/ui.js?v=clinical4"></script>
+    <script src="/js/layout.js?v=clinical4"></script>
+    <script src="/js/tables.js?v=clinical4"></script>
     <script type="module" src="/js/pages/admin/dashboard.js"></script>
 </body>
 </html>

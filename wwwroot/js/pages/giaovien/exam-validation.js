@@ -7,6 +7,8 @@ function fail(message, elementId) {
   UI.error(message);
   const el = $(elementId);
   if (el) {
+    el.querySelector('[data-fold][aria-expanded="false"]')?.click();
+    if (el.matches('input,select')) UI.fieldError(elementId, message);
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const focusable = el.matches('input, textarea, select') ? el : el.querySelector('textarea, input');
     if (focusable) focusable.focus({ preventScroll: true });

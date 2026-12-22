@@ -3,8 +3,17 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 20;
+  let PAGE_SIZE = 20;
   let page = 1;
+  tableControls(
+    [],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      load();
+    },
+    PAGE_SIZE
+  );
   let requestNo = 0;
 
   const LOADING = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;

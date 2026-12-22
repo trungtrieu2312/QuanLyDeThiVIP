@@ -1,3 +1,4 @@
+@import './typography.css';
 /* Thứ tự nạp CSS dùng chung. Quy tắc theo kích thước màn hình nằm cuối. */
 @import './base.css';
 @import './components.css';
@@ -12,3 +13,6 @@
 @import './auth.css';
 @import './utilities.css';
 @import './responsive.css';
+@import './workspace.css';
+@import './editor.css';
+@import './theme.css';

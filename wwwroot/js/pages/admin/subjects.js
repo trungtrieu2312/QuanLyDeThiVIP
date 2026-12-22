@@ -52,6 +52,7 @@ function start() {
     }
   }
 
+  const pageRows = catalogue(['code', 'name', 'departmentName', 'isActive'], render);
   function render() {
     const st = $('f-status').value;
     const list = subjects.filter((s) => !st || (st === 'active') === s.isActive);
@@ -66,7 +67,7 @@ function start() {
         `<tr><td colspan="5"><div class="empty"><i class="bi bi-book"></i>Không có môn học phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = list
+    $('rows').innerHTML = pageRows(list)
       .map(
         (s) => `
       <tr>
@@ -113,9 +114,9 @@ function start() {
     const name = $('s-name').value.trim();
     const departmentId = $('s-dept').value ? Number($('s-dept').value) : null;
 
-    if (!code) return UI.error('Vui lòng nhập mã môn học');
-    if (!name) return UI.error('Vui lòng nhập tên môn học');
-    if (!departmentId) return UI.error('Vui lòng chọn bộ môn');
+    if (!code) return UI.fieldError('s-code', 'Vui lòng nhập mã môn học');
+    if (!name) return UI.fieldError('s-name', 'Vui lòng nhập tên môn học');
+    if (!departmentId) return UI.fieldError('s-dept', 'Vui lòng chọn bộ môn');
 
     const btn = $('sm-submit');
     UI.setLoading(btn, true, 'Đang lưu...');

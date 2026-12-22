@@ -3,10 +3,28 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 15;
+  let PAGE_SIZE = 15;
 
   let all = []; // kết quả sau khi lọc ở server
   let page = 1;
+  const orderRows = tableControls(
+    [
+      'code',
+      'title',
+      (e) => deptMap[e.departmentId],
+      'creatorName',
+      'examPeriodName',
+      'questionCount',
+      'status',
+      'updatedAt'
+    ],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      render();
+    },
+    PAGE_SIZE
+  );
   let deptMap = {}; // id bộ môn -> tên
   let requestNo = 0;
 
@@ -83,7 +101,7 @@ function start() {
       return;
     }
 
-    const slice = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const slice = orderRows(all).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     $('rows').innerHTML = slice
       .map(
         (e) => `

@@ -20,6 +20,8 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   const password = passwordInput.value;
   if (!email || !password) {
     showError('Vui lòng nhập email và mật khẩu');
+    if(!password) UI.fieldError('password','Nhập mật khẩu của bạn');
+    if(!email) UI.fieldError('email','Nhập địa chỉ email');
     return;
   }
 

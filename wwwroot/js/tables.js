@@ -81,3 +81,55 @@ const Pager = {
         };
     }
 };
+// Sắp xếp mảng trước khi phân trang. Hai bảng nhật ký phía máy chủ chỉ đổi cỡ trang.
+function tableControls(columns, redraw, size=15) {
+ const head=document.querySelector('.table thead');
+ const bar=document.querySelector('.toolbar');
+ const controls=document.createElement('label');
+ controls.className='line-limit';
+ controls.innerHTML='Số dòng <select aria-label="Số dòng mỗi trang">'+[10,15,20,30,50].map(n=>`<option ${n===size?'selected':''}>${n}</option>`).join('')+'</select>';
+ (bar||head.closest('.table-wrap').parentElement).append(controls);
+ let sort=-1,dir=1;
+ controls.querySelector('select').onchange=e=>{size=Number(e.target.value);redraw(size)};
+ const collator=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
+ const headers=[...head.querySelectorAll('th')];
+ columns.forEach((field,i)=>{
+ const th=headers[i],btn=document.createElement('button');
+ btn.type='button';btn.textContent=th.textContent.trim();btn.className='sort-key';
+ btn.title='Sắp xếp theo '+btn.textContent;
+ btn.onclick=()=>{
+ dir=sort===i?-dir:1;sort=i;
+ headers.forEach(x=>x.removeAttribute('aria-sort'));
+ th.setAttribute('aria-sort',dir===1?'ascending':'descending');
+ redraw(size);
+ };
+ th.replaceChildren(btn);
+ });
+ const highlight=()=>bar?.querySelectorAll('.form-control').forEach(x=>x.classList.toggle('filtered',!!x.value));
+ bar?.addEventListener('input',highlight);
+ const rows=document.getElementById('rows');
+ new MutationObserver(highlight).observe(rows,{childList:true});
+ return data=>{
+ if(sort<0)return data;
+ const field=columns[sort];
+ const get=typeof field==='function'?field:r=>r[field];
+ return [...data].sort((a,b)=>dir*collator.compare(get(a)??'',get(b)??''));
+ };
+}
+
+function catalogue(columns,render){
+ const pager=document.createElement('div');
+ pager.className='pagination';
+ document.querySelector('.table-wrap').after(pager);
+ let page=1,size=15;
+ const order=tableControls(columns,n=>{size=n;page=1;render()});
+ document.querySelector('.toolbar').addEventListener('input',()=>page=1);
+ document.getElementById('clear-filter')?.addEventListener('click',()=>page=1);
+ const rows=document.getElementById('rows');
+ new MutationObserver(()=>{if(rows.querySelector('td[colspan]'))pager.replaceChildren()}).observe(rows,{childList:true});
+ return data=>{
+ page=Math.min(page,Math.max(1,Math.ceil(data.length/size)));
+ Pager.render(pager,{page,pageSize:size,total:data.length},p=>{page=p;render()});
+ return order(data).slice((page-1)*size,page*size)
+ };
+}

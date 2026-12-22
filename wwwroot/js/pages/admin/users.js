@@ -59,6 +59,10 @@ function start() {
     }
   }
 
+  const pageRows = catalogue(
+    ['fullName', (u) => roleText(u.role), (u) => deptName(u.departmentId), 'isLocked', 'lastLoginAt'],
+    render
+  );
   function render() {
     const filtering = $('kw').value.trim() || $('f-role').value || $('f-dept').value;
     $('summary').textContent = filtering
@@ -70,7 +74,7 @@ function start() {
         `<tr><td colspan="6"><div class="empty"><i class="bi bi-people"></i>Không có người dùng phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = users.map(rowHtml).join('');
+    $('rows').innerHTML = pageRows(users).map(rowHtml).join('');
   }
 
   function rowHtml(u) {
@@ -87,7 +91,7 @@ function start() {
     return `
       <tr>
         <td>
-          <div><b>${UI.esc(u.fullName)}</b> ${self ? '<span class="badge badge-gray">Bạn</span>' : ''}</div>
+          <span class="person-mark">${UI.esc(u.fullName.trim().split(/\s+/).at(-1).slice(0, 1).toUpperCase())}</span><div><b>${UI.esc(u.fullName)}</b> ${self ? '<span class="badge badge-gray">Bạn</span>' : ''}</div>
           <div class="text-muted" style="font-size: 13px">${UI.esc(u.email)}</div>
         </td>
         <td><span class="badge badge-${ROLE_BADGE[u.role] || 'gray'}">${UI.esc(roleText(u.role))}</span></td>
@@ -159,13 +163,14 @@ function start() {
     const needDept = NEEDS_DEPT.includes(role);
     const departmentId = needDept && $('u-dept').value ? Number($('u-dept').value) : null;
 
-    if (!fullName) return UI.error('Vui lòng nhập họ và tên');
+    if (!fullName) return UI.fieldError('u-name', 'Vui lòng nhập họ và tên');
     if (!editingId) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return UI.error('Email không hợp lệ');
-      if (password.length < 6) return UI.error('Mật khẩu tối thiểu 6 ký tự');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return UI.fieldError('u-email', 'Email không hợp lệ');
+      if (password.length < 6) return UI.fieldError('u-pass', 'Mật khẩu tối thiểu 6 ký tự');
     }
-    if (!role) return UI.error('Vui lòng chọn vai trò');
-    if (needDept && !departmentId) return UI.error('Giáo viên và Trưởng bộ môn phải thuộc một bộ môn');
+    if (!role) return UI.fieldError('u-role', 'Vui lòng chọn vai trò');
+    if (needDept && !departmentId)
+      return UI.fieldError('u-dept', 'Giáo viên và Trưởng bộ môn phải thuộc một bộ môn');
 
     const btn = $('um-submit');
     UI.setLoading(btn, true, 'Đang lưu...');
@@ -198,7 +203,7 @@ function start() {
   $('reset-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const newPassword = $('r-pass').value;
-    if (newPassword.length < 6) return UI.error('Mật khẩu tối thiểu 6 ký tự');
+    if (newPassword.length < 6) return UI.fieldError('r-pass', 'Mật khẩu tối thiểu 6 ký tự');
 
     const btn = $('rm-submit');
     UI.setLoading(btn, true, 'Đang lưu...');

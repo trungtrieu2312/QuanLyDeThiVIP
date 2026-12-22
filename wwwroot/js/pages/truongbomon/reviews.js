@@ -3,10 +3,19 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 10;
+  let PAGE_SIZE = 10;
 
   let all = [];
   let page = 1;
+  const orderRows = tableControls(
+    ['code', 'title', 'creatorName', 'examPeriodName', 'questionCount', 'status', 'submittedAt'],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      render();
+    },
+    PAGE_SIZE
+  );
   let requestNo = 0;
   let isHead = false; // có phải Trưởng bộ môn được gán cho bộ môn không
   let currentExam = null; // đề đang mở trong hộp thoại
@@ -72,7 +81,7 @@ function start() {
       return;
     }
 
-    const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const slice = orderRows(list).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     $('rows').innerHTML = slice
       .map(
         (e) => `
@@ -186,6 +195,25 @@ function start() {
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
         ${ExamView.historyHtml(history)}`;
 
+      const items = [...$('dt-body').querySelectorAll('.q-item')];
+      if (items.length) {
+        const rail = document.createElement('div');
+        rail.className = 'review-rail';
+        rail.innerHTML =
+          '<strong>Đến câu</strong><select aria-label="Đến câu hỏi">' +
+          items.map((_, i) => `<option value="${i}">${i + 1} / ${items.length}</option>`).join('') +
+          '</select><button class="btn btn-secondary btn-sm">Xem</button><button class="btn btn-secondary btn-sm">Ẩn đáp án</button>';
+        const [go, toggle] = rail.querySelectorAll('button');
+        const select = rail.querySelector('select');
+        go.onclick = select.onchange = () => items[Number(select.value)].scrollIntoView({ block: 'start' });
+        toggle.onclick = () => {
+          const hide = $('dt-body').classList.toggle('hide-key');
+          toggle.textContent = hide ? 'Hiện đáp án' : 'Ẩn đáp án';
+        };
+        $('dt-body').classList.remove('hide-key');
+        $('dt-body').prepend(rail);
+        $('dt-body').scrollTop = 0;
+      }
       // Nút duyệt chỉ có khi đề đang chờ duyệt và bạn là Trưởng bộ môn được gán
       if (exam.status === 'Pending') {
         if (isHead) {
@@ -238,7 +266,8 @@ function start() {
   $('decision-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const comment = $('dc-comment').value.trim();
-    if (decision === 'reject' && !comment) return UI.error('Vui lòng nhập nhận xét khi yêu cầu chỉnh sửa');
+    if (decision === 'reject' && !comment)
+      return UI.fieldError('dc-comment', 'Vui lòng nhập nhận xét khi yêu cầu chỉnh sửa');
 
     const btn = $('dc-submit');
     UI.setLoading(btn, true, 'Đang xử lý...');
@@ -320,6 +349,9 @@ function start() {
           .join('');
       $('f-status').value = 'Pending'; // mặc định chỉ hiện đề chờ duyệt
 
+      const query = new URLSearchParams(location.search);
+      if ([...$('f-status').options].some((o) => o.value === query.get('status')))
+        $('f-status').value = query.get('status');
       await load();
 
       // Mở thẳng một đề: /truongbomon/reviews.html?open=3 (từ trang Lịch sử)

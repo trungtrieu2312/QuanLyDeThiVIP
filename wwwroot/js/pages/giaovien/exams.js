@@ -3,11 +3,20 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 10;
+  let PAGE_SIZE = 10;
   const isEditable = (status) => status === 'Draft' || status === 'NeedsRevision';
 
   let all = [];
   let page = 1;
+  const orderRows = tableControls(
+    ['code', 'title', 'examPeriodName', 'questionCount', 'status', 'updatedAt'],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      render();
+    },
+    PAGE_SIZE
+  );
   let requestNo = 0;
   let commentCache = {}; // id đề -> nhận xét gần nhất khi bị trả về
 
@@ -78,7 +87,7 @@ function start() {
       return;
     }
 
-    const slice = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const slice = orderRows(all).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     $('rows').innerHTML = slice.map(rowHtml).join('');
     Pager.render($('pager'), { page, pageSize: PAGE_SIZE, total: all.length }, (p) => {
       page = p;
@@ -305,7 +314,13 @@ function start() {
   });
 
   loadLookups()
-    .then(load)
+    .then(async () => {
+      const query = new URLSearchParams(location.search);
+      if ([...$('f-status').options].some((o) => o.value === query.get('status')))
+        $('f-status').value = query.get('status');
+      await load();
+      if (Number(query.get('open'))) openDetail(Number(query.get('open')));
+    })
     .catch((err) => {
       UI.error(err.message);
       $('rows').innerHTML =

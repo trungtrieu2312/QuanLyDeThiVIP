@@ -1,3 +1,4 @@
+import { stash, discard, recover, overview, showPreview } from './studio.js';
 import { MC, ESSAY, toCents, fmt, newQuestion, setType } from './questions.js';
 import { questionHtml } from './question-view.js';
 import { collect, submitProblems } from './exam-validation.js';
@@ -35,14 +36,69 @@ function start() {
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  const folded = new WeakSet();
+  function fold(i, closed) {
+    const card = $('q-' + i),
+      btn = card.querySelector('[data-fold]');
+    if (closed) folded.add(questions[i]);
+    else folded.delete(questions[i]);
+    card.querySelector('.q-card-body').hidden = closed;
+    btn.setAttribute('aria-expanded', String(!closed));
+    btn.title = closed ? 'Mở câu hỏi' : 'Thu gọn câu hỏi';
+    btn.firstElementChild.className = closed ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+  }
+  function jumpTo(i) {
+    fold(i, false);
+    $('q-' + i).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    $('q-' + i)
+      .querySelector('textarea')
+      .focus({ preventScroll: true });
+  }
+  $('jump').onclick = (e) => {
+    if (e.target.dataset.index) jumpTo(+e.target.dataset.index);
+  };
+  let from = null;
+  $('jump').ondragstart = (e) => {
+    from = Number(e.target.dataset.index);
+    e.dataTransfer.setData('text/plain', String(from));
+  };
+  $('jump').ondragend = () => {
+    from = null;
+  };
+  $('jump').ondragover = (e) => {
+    if (from !== null) e.preventDefault();
+  };
+  $('jump').ondrop = (e) => {
+    e.preventDefault();
+    const to = Number(e.target.dataset.index);
+    if (from === null || !questions[to] || to === from) return;
+    questions.splice(to, 0, questions.splice(from, 1)[0]);
+    from = null;
+    changed();
+    render();
+    jumpTo(to);
+  };
+  $('view-paper').onclick = () => showPreview(questions);
+  $('check-paper').onclick = () => {
+    setNotice('', '');
+    const body = collect(questions);
+    if (!body) return;
+    const issues = submitProblems(body);
+    if (issues.length) setNotice('warning', issues.join('\n'));
+    else UI.success('Đề đã đủ thông tin để gửi duyệt');
+  };
   function render() {
     $('q-list').innerHTML = questions.length
       ? questions.map((q, i) => questionHtml(q, i, currentType, questions.length)).join('')
       : `<div class="empty"><i class="bi bi-question-circle"></i>Đề chưa có câu hỏi. Bấm nút bên dưới để thêm câu hỏi.</div>`;
 
+    questions.forEach((q, i) => {
+      if (folded.has(q)) fold(i, true);
+    });
     $('add-mc').classList.toggle('hidden', currentType === ESSAY);
     $('add-essay').classList.toggle('hidden', currentType === MC);
     updateSummary();
+    overview(questions);
   }
 
   function updateSummary() {
@@ -97,12 +153,18 @@ function start() {
   });
 
   list.addEventListener('click', async (e) => {
+    const toggle = e.target.closest('[data-fold]');
+    if (toggle) {
+      const i = +toggle.dataset.fold;
+      fold(i, !folded.has(questions[i]));
+      return;
+    }
     const btn = e.target.closest('button[data-act]');
     if (!btn || btn.disabled) return;
     const i = Number(btn.dataset.q);
     const q = questions[i];
     if (!q) return;
-    dirty = true;
+    changed();
 
     switch (btn.dataset.act) {
       case 'up':
@@ -150,7 +212,7 @@ function start() {
   // ---------- Thêm câu hỏi ----------
   function addQuestion(type) {
     questions.push(newQuestion(type));
-    dirty = true;
+    changed();
     render();
     const card = $('q-' + (questions.length - 1));
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -194,7 +256,7 @@ function start() {
     questions.forEach((q, i) => {
       q.score = String((base + (i === n - 1 ? rest : 0)) / 100);
     });
-    dirty = true;
+    changed();
     render();
     UI.success('Đã chia đều điểm cho các câu');
   });
@@ -202,6 +264,8 @@ function start() {
   // ---------- Lưu ----------
   // Lần đầu: POST (tạo). Từ lần sau: PUT (sửa). Trả về đề đã lưu, hoặc null nếu lỗi.
   async function save(body) {
+    const savedVersion = version,
+      oldId = currentId;
     let result;
     if (currentId) {
       result = await API.put(`/api/exams/${currentId}`, body);
@@ -211,7 +275,10 @@ function start() {
       history.replaceState(null, '', `?id=${currentId}`); // từ giờ coi như đang sửa đề này
       $('page-title').textContent = 'Sửa đề ' + result.code;
     }
-    dirty = false;
+    discard(me, oldId);
+    dirty = version !== savedVersion;
+    if (dirty && Auth.getUser()?.id === me.id) stash(me, currentId, questions);
+    else $('saved').textContent = 'Đã lưu trên máy chủ · ' + new Date().toLocaleTimeString('vi-VN');
     return result;
   }
 
@@ -225,7 +292,7 @@ function start() {
     UI.setLoading($('btn-save'), true, 'Đang lưu...');
     try {
       await save(body);
-      UI.success('Đã lưu đề thi');
+      UI.success(dirty ? 'Đã lưu phiên bản trước. Bạn còn thay đổi mới chưa lưu.' : 'Đã lưu đề thi');
     } catch (err) {
       UI.error(err.message);
     } finally {
@@ -246,13 +313,15 @@ function start() {
       return;
     }
 
+    const checkedVersion = version;
     const ok = await UI.confirm({
       title: 'Gửi duyệt',
       message: 'Lưu đề và gửi cho Trưởng bộ môn duyệt? Trong lúc chờ duyệt bạn không sửa được đề.',
       confirmText: 'Gửi duyệt'
     });
     if (!ok) return;
-
+    if (version !== checkedVersion || busy) return UI.error('Đề vừa thay đổi. Hãy kiểm tra và gửi lại.');
+    $('body').inert = true;
     busy = true;
     UI.setLoading($('btn-submit'), true, 'Đang gửi...');
     try {
@@ -262,6 +331,7 @@ function start() {
       location.href = '/giaovien/exams.html?sent=1';
     } catch (err) {
       // Nếu đã lưu được nhưng gửi lỗi, nội dung vẫn an toàn ở dạng nháp
+      $('body').inert = false;
       setNotice('error', err.message);
       UI.setLoading($('btn-submit'), false);
       busy = false;
@@ -269,20 +339,35 @@ function start() {
   });
 
   // ---------- Cảnh báo khi rời trang mà chưa lưu ----------
-  $('content').addEventListener('input', () => {
+  let version = 0,
+    timer;
+  function flush() {
+    if (dirty && Auth.getUser()?.id === me.id) stash(me, currentId, questions);
+  }
+  function changed() {
+    version++;
     dirty = true;
-  });
-  $('content').addEventListener('change', () => {
-    dirty = true;
+    $('saved').textContent = 'Chưa lưu lên máy chủ';
+    clearTimeout(timer);
+    timer = setTimeout(flush, 600);
+  }
+  for (const event of ['input', 'change'])
+    $('body').addEventListener(event, () => {
+      changed();
+      overview(questions);
+    });
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flush();
   });
   window.addEventListener('beforeunload', (e) => {
     if (dirty) {
+      flush();
       e.preventDefault();
       e.returnValue = '';
     }
   });
 
-  // ---------- Nạp dữ liệu ban đầu ----------
   async function init() {
     try {
       // Lấy lại thông tin mới nhất (Admin có thể vừa đổi bộ môn của bạn)
@@ -364,6 +449,12 @@ function start() {
         }
       }
 
+      const draft = await recover(me, examId);
+      if (draft) {
+        questions = draft;
+        currentType = $('f-type').value;
+        dirty = true;
+      }
       $('loading').classList.add('hidden');
       $('body').classList.remove('hidden');
       render();

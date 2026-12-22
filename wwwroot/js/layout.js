@@ -107,6 +107,8 @@ const Layout = {
             <button class="quick-open" type="button" aria-label="Tìm chức năng" aria-haspopup="dialog">
               <i class="bi bi-grid-fill"></i><span>Chức năng</span><kbd>/</kbd>
             </button>
+            <button type="button" class="btn-icon" id="theme" aria-label="Đổi giao diện"></button>
+            <button type="button" class="btn-icon" id="bell" aria-label="Thông báo" title="Thông báo"><i class="bi bi-bell"></i></button>
             <div class="hd-user-wrap">
               <button class="hd-user" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-dropdown">
                 <span class="hd-avatar">${UI.esc(initials)}</span>
@@ -165,6 +167,20 @@ const Layout = {
 
         document.title = (title ? title + ' - ' : '') + 'Quản lý đề thi';
         Layout.bindEvents(shell);
+        const theme = shell.querySelector('#theme');
+        const paint = () => {
+            const dark = localStorage.getItem('theme') === 'dark';
+            document.documentElement.classList.toggle('dark', dark);
+            theme.innerHTML = dark ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon-stars"></i>';
+            theme.title = dark ? 'Chế độ sáng' : 'Chế độ tối';
+        };
+        theme.onclick = () => {
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+            paint();
+        };
+        paint();
+        if (!user.mustChangePassword) import('./activity.js').then(m => m.initBell(user));
+        else shell.querySelector('#bell').hidden = true;
         return user;
     },
 

@@ -3,7 +3,7 @@
   --primary: #0866d9;
   --primary-dark: #074eae;
   --primary-soft: #eff6ff;
-  --bg: #f3f8fd;
+  --bg: #f4f8fc;
   --surface: #ffffff;
   --border: #dbe7f2;
   --text: #122e50;
@@ -31,7 +31,7 @@ body {
 
 body {
   font-family:
-    'Segoe UI',
+    'Be Vietnam Pro', 'Segoe UI',
     system-ui,
     -apple-system,
     Roboto,

@@ -1,0 +1,176 @@
+/* Chế độ tối cho các trang đã đăng nhập */
+html.dark {
+  color-scheme: dark;
+  --bg: #0b182a;
+  --surface: #13263c;
+  --text: #ecf5ff;
+  --muted: #b3c7dc;
+  --border: #304760;
+  --primary-soft: #1c3856;
+  --primary: #1674df;
+  --danger: #ff828c;
+  --success: #34d399;
+  --divider: #304760;
+}
+.dark .shell {
+  --divider: var(--border);
+}
+.dark
+  :is(
+    .sidebar,
+    .app-header,
+    .ft,
+    .toolbar,
+    .card,
+    .summary-bar,
+    .modal,
+    .modal-foot,
+    .finder,
+    .finder-search,
+    .hd-drop,
+    .hd-user,
+    .form-control,
+    .btn-secondary,
+    .quick-open,
+    .finder a,
+    .nav-link:not([aria-current]),
+    .quick-open kbd,
+    .toast,
+    .q-card,
+    .q-item,
+    .add-bar,
+    .page-header:not(.welcome)
+  ) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+.dark
+  :is(
+    .hd-title,
+    .brand-text b,
+    .hd-user,
+    .hd-user-text b,
+    .nav-link i,
+    .ft-brand,
+    .ft-links a,
+    .hd-drop a,
+    .hd-drop button,
+    .menu-toggle,
+    .card-title,
+    .table td,
+    .stat-card,
+    .stat-num,
+    .feature,
+    .form-group label,
+    .q-content,
+    .q-no,
+    .bar-label,
+    .bar-count,
+    .finder input,
+    .hd-date,
+    .nav > small,
+    .btn-icon
+  ) {
+  color: var(--text);
+}
+.dark
+  :is(
+    .table th,
+    .modal-head,
+    .q-card-head,
+    .table tbody tr:hover,
+    .sidebar .nav-link:hover,
+    .finder a:hover,
+    .btn-secondary:hover,
+    .btn-icon:hover,
+    .hd-user:hover,
+    .hd-drop-head,
+    .finder .finder-search,
+    .opt-row.correct .form-control,
+    .tl-comment,
+    .finder a[aria-current],
+    .toolbar .filtered
+  ) {
+  background: var(--primary-soft);
+  color: var(--text);
+  border-color: var(--border);
+}
+.dark :is(.keys span:first-child, .opt.correct) {
+  color: #60eac4;
+}
+.dark .keys span:last-child {
+  color: #ffb768;
+}
+.dark .hide-key .opt.correct {
+  color: inherit;
+}
+.dark .form-control::placeholder,
+.dark .hd-title a,
+.dark .hd-title i {
+  color: var(--muted);
+}
+.dark a:not([class]),
+.dark .ft-links a,
+.dark .card-title i,
+.dark .hd-date i {
+  color: #94caff;
+}
+.dark .btn-danger {
+  background: #bc2943;
+}
+.dark .btn-success {
+  background: #057855;
+}
+.dark .welcome .role-tag {
+  color: white;
+}
+.dark .bar-track {
+  background: #28435d;
+}
+.dark .finder a:hover,
+.dark .toolbar .filtered {
+  border-color: #378deb;
+}
+.dark .nav-link:not([aria-current]):hover,
+.dark .hd-drop a:hover,
+.dark .hd-drop button:hover,
+.dark .quick-open:hover {
+  background: #223d5b;
+}
+.dark .nav-link[aria-current] i {
+  color: white;
+}
+.dark .form-control,
+.dark .stat-icon,
+.dark .bar-label,
+.dark .hd-drop-info b {
+  color: var(--text);
+}
+.dark .stat-icon {
+  background: #1e4163;
+  color: #94d6ff;
+}
+.dark .card .feature-icon {
+  background: #1c416a;
+  color: #96daff;
+}
+.dark .btn-danger:hover {
+  background: #9f1b36;
+}
+.dark .form-control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.dark .table tbody tr:hover td {
+  background: var(--primary-soft);
+}
+.dark .hd-role,
+.dark .tl-comment,
+.dark .info-item,
+.dark .opt-label,
+.dark .q-card .q-no {
+  color: var(--text);
+}
+.dark .hd-role {
+  background: var(--bg);
+}

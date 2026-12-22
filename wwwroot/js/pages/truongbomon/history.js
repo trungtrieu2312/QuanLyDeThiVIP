@@ -3,11 +3,20 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 15;
+  let PAGE_SIZE = 15;
   const COLS = 6;
 
   let all = [];
   let page = 1;
+  const orderRows = tableControls(
+    ['createdAt', 'examCode', 'subjectName', 'action', 'performerName', 'comment'],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      render();
+    },
+    PAGE_SIZE
+  );
 
   const errorRow = (msg) =>
     `<tr><td colspan="${COLS}"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(msg)}</div></td></tr>`;
@@ -82,7 +91,7 @@ function start() {
       return;
     }
 
-    const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const slice = orderRows(list).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     $('rows').innerHTML = slice
       .map(
         (h) => `

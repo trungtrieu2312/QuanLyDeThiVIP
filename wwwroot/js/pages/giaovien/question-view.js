@@ -35,6 +35,7 @@ export function questionHtml(q, i, currentType, count) {
   return `
     <div class="q-card" id="q-${i}">
       <div class="q-card-head">
+        <button type="button" class="btn-icon" data-fold="${i}" aria-expanded="true" title="Thu gọn câu hỏi"><i class="bi bi-chevron-up"></i></button>
         <span class="q-no">Câu ${i + 1}</span>
         <select class="form-control" data-q="${i}" data-field="questionType" ${locked ? 'disabled' : ''}>
           <option value="MultipleChoice" ${sel(MC, q.questionType)}>Trắc nghiệm</option>
@@ -56,7 +57,7 @@ export function questionHtml(q, i, currentType, count) {
           <button type="button" class="btn-icon" data-act="del" data-q="${i}" title="Xóa câu hỏi" style="color: var(--danger)"><i class="bi bi-trash"></i></button>
         </span>
       </div>
-      <div class="q-card-body">
+      <div class="question-error"></div><div class="q-card-body">
         <div class="form-group">
           <textarea class="form-control" rows="3" data-q="${i}" data-field="content" placeholder="Nhập nội dung câu hỏi">${UI.esc(q.content)}</textarea>
         </div>

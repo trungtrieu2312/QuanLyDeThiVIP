@@ -1,5 +1,10 @@
 ﻿const UI = {
-    openModal(id) { document.getElementById(id).classList.remove('hidden'); },
+    openModal(id) {
+        const modal = document.getElementById(id);
+        modal.querySelectorAll('form').forEach(f => editedForms.delete(f));
+        modal.querySelectorAll('[aria-invalid]').forEach(clearFeedback);
+        modal.classList.remove('hidden');
+    },
     closeModal(id) { document.getElementById(id).classList.add('hidden'); },
 
     // QUAN TRỌNG: luôn dùng hàm này khi chèn dữ liệu từ API vào innerHTML,
@@ -63,7 +68,7 @@
     error(message) { UI.toast(message, 'error'); },
 
     // ---------- Hộp thoại xác nhận: const ok = await UI.confirm({...}) ----------
-    confirm({ title = 'Xác nhận', message = '', confirmText = 'Đồng ý', cancelText = 'Hủy', danger = false } = {}) {
+    confirm({ title = 'Xác nhận', message = '', confirmText = 'Đồng ý', cancelText = 'Hủy', danger = false, explicit = false } = {}) {
         return new Promise(resolve => {
             const wrap = document.createElement('div');
             wrap.className = 'modal-backdrop';
@@ -81,7 +86,7 @@
           </div>
         </div>`;
 
-            const onKey = (e) => { if (e.key === 'Escape') close(false); };
+            const onKey = (e) => { if (!explicit && e.key === 'Escape') close(false); };
             const close = (result) => {
                 document.removeEventListener('keydown', onKey);
                 wrap.remove();
@@ -89,7 +94,7 @@
             };
 
             wrap.addEventListener('click', (e) => {
-                if (e.target === wrap) return close(false);          // bấm ra ngoài = hủy
+                if (!explicit && e.target === wrap) return close(false);          // bấm ra ngoài = hủy
                 const btn = e.target.closest('[data-r]');
                 if (btn) close(btn.dataset.r === '1');
             });
@@ -135,3 +140,49 @@ document.addEventListener('click', event => {
     const button = event.target.closest('[data-close]');
     if (button) UI.closeModal(button.dataset.close);
 });
+
+function clearFeedback(field){
+ field.removeAttribute('aria-invalid');
+ field.removeAttribute('aria-errormessage');
+ document.getElementById('feedback-'+field.id)?.remove();
+}
+UI.fieldError=(id,message)=>{
+ const field=document.getElementById(id);
+ if(!field)return UI.error(message);
+ clearFeedback(field);
+ const hint=document.createElement('div');
+ hint.className='field-error';
+ hint.id='feedback-'+id;
+ hint.setAttribute('role','alert');
+ hint.textContent=message;
+ (field.closest('.input-icon')||field).after(hint);
+ field.setAttribute('aria-invalid','true');
+ field.setAttribute('aria-errormessage',hint.id);
+ field.focus();
+};
+document.addEventListener('input',e=>{
+ if(e.target.hasAttribute('aria-invalid'))clearFeedback(e.target);
+});
+
+// Hủy bằng nút hoặc phím Escape đều phải kiểm tra nội dung chưa lưu.
+const editedForms=new WeakSet();
+document.addEventListener('input',e=>{
+ const form=e.target.closest('.modal form');
+ if(form)editedForms.add(form);
+});
+function mayCancel(modal){
+ const form=modal?.querySelector('form');
+ if(!form||!editedForms.has(form))return true;
+ if(!window.confirm('Bạn có thay đổi chưa lưu. Bỏ các thay đổi và đóng cửa sổ?'))return false;
+ editedForms.delete(form);
+ return true;
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-close]');
+ if(button&&!mayCancel(document.getElementById(button.dataset.close)))e.stopImmediatePropagation();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+ const modal=[...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1);
+ if(!mayCancel(modal)){e.preventDefault();e.stopImmediatePropagation()}
+},true);

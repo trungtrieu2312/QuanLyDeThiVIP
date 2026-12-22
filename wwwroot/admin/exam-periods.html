@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đợt thi</title>
     <link rel="stylesheet" href="/css/icons.css">
-    <link rel="stylesheet" href="/css/Style.css?v=modules1">
+    <link rel="stylesheet" href="/css/Style.css?v=clinical4">
 </head>
 <body>
     <main id="content">
@@ -56,17 +56,17 @@
                 <div class="modal-body" style="color: var(--text); white-space: normal">
                     <div class="form-group">
                         <label for="p-name">Tên đợt thi</label>
-                        <input id="p-name" class="form-control" maxlength="150" placeholder="Thi cuối kỳ I năm học 2026-2027">
+                        <input id="p-name" aria-required="true" class="form-control" maxlength="150" placeholder="Thi cuối kỳ I năm học 2026-2027">
                     </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="p-year">Năm học</label>
-                            <input id="p-year" class="form-control" maxlength="9" placeholder="2026-2027">
+                            <input id="p-year" aria-required="true" class="form-control" maxlength="9" placeholder="2026-2027">
                             <div class="hint">Dạng 2026-2027 (hai năm liên tiếp).</div>
                         </div>
                         <div class="form-group">
                             <label for="p-sem">Học kỳ</label>
-                            <select id="p-sem" class="form-control">
+                            <select id="p-sem" aria-required="true" class="form-control">
                                 <option value="">-- Chọn --</option>
                                 <option value="1">Học kỳ 1</option>
                                 <option value="2">Học kỳ 2</option>
@@ -95,8 +95,9 @@
     </div>
 
     <script src="/js/api.js"></script>
-    <script src="/js/ui.js?v=modules1"></script>
-    <script src="/js/layout.js?v=nav3"></script>
+    <script src="/js/ui.js?v=clinical4"></script>
+    <script src="/js/layout.js?v=clinical4"></script>
+    <script src="/js/tables.js?v=clinical4"></script>
     <script type="module" src="/js/pages/admin/exam-periods.js"></script>
 </body>
 </html>

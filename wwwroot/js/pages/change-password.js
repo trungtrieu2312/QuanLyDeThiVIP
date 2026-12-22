@@ -13,10 +13,10 @@ if (user) {
     const newPw = document.getElementById('new').value;
     const confirmPw = document.getElementById('confirm').value;
 
-    if (!current) return UI.error('Vui lòng nhập mật khẩu hiện tại');
-    if (newPw.length < 6) return UI.error('Mật khẩu mới tối thiểu 6 ký tự');
-    if (newPw === current) return UI.error('Mật khẩu mới phải khác mật khẩu hiện tại');
-    if (newPw !== confirmPw) return UI.error('Nhập lại mật khẩu mới chưa khớp');
+    if (!current) return UI.fieldError('current', 'Vui lòng nhập mật khẩu hiện tại');
+    if (newPw.length < 6) return UI.fieldError('new', 'Mật khẩu mới tối thiểu 6 ký tự');
+    if (newPw === current) return UI.fieldError('new', 'Mật khẩu mới phải khác mật khẩu hiện tại');
+    if (newPw !== confirmPw) return UI.fieldError('confirm', 'Nhập lại mật khẩu mới chưa khớp');
 
     UI.setLoading(submitBtn, true);
     try {

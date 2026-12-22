@@ -19,6 +19,7 @@ const Auth = {
     },
 
     clear() {
+        Object.keys(sessionStorage).filter(k=>k.startsWith('exam-draft:')).forEach(k=>sessionStorage.removeItem(k));
         ['token', 'expiresAt', 'user'].forEach(k => localStorage.removeItem(k));
     },
 

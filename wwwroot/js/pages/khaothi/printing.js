@@ -3,12 +3,29 @@ if (me) start();
 
 function start() {
   const $ = (id) => document.getElementById(id);
-  const PAGE_SIZE = 10;
+  let PAGE_SIZE = 10;
   const COLS = 8;
   const SHOWN_STATUS = ['Approved', 'ReadyToPrint', 'Printed']; // Khảo thí chỉ thấy từ trạng thái Đã duyệt
 
   let all = [];
   let page = 1;
+  const orderRows = tableControls(
+    [
+      'code',
+      'title',
+      (e) => deptMap[e.departmentId],
+      'examPeriodName',
+      'questionCount',
+      'status',
+      'approvedAt'
+    ],
+    (n) => {
+      PAGE_SIZE = n;
+      page = 1;
+      render();
+    },
+    PAGE_SIZE
+  );
   let requestNo = 0;
   let deptMap = {};
   let currentExam = null; // đề đang mở trong hộp thoại
@@ -83,7 +100,7 @@ function start() {
       return;
     }
 
-    const slice = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const slice = orderRows(list).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     $('rows').innerHTML = slice
       .map(
         (e) => `
@@ -397,7 +414,11 @@ function start() {
         SHOWN_STATUS.map((k) => `<option value="${k}">${UI.esc(UI.STATUS[k].text)}</option>`).join('');
       $('f-status').value = 'Approved'; // mặc định hiện đề đang chờ kiểm tra
 
+      const query = new URLSearchParams(location.search);
+      if ([...$('f-status').options].some((o) => o.value === query.get('status')))
+        $('f-status').value = query.get('status');
       await load();
+      if (Number(query.get('open'))) openDetail(Number(query.get('open')));
     } catch (err) {
       UI.error(err.message);
       $('rows').innerHTML = errorRow(err.message);
