@@ -5,11 +5,7 @@ using Microsoft.OpenApi.Models;
 using QuanLyDeThiAPI.Repositories;
 using QuanLyDeThiAPI.Services;
 
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-{
-    Args = args,
-    WebRootPath = "GUI/wwwroot"
-});
+var builder = WebApplication.CreateBuilder(args);
 
 // ================== ĐĂNG KÝ DỊCH VỤ ==================
 builder.Services.AddControllers();

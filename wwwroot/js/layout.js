@@ -58,20 +58,27 @@ const Layout = {
         }
 
         const current = (active || path).toLowerCase();
-        const link = (href, icon, text) =>
-            `<a ${current === href ? 'aria-current="page"' : ''} class="nav-link ${current === href ? 'active' : ''}" href="${href}">
-         <i class="bi bi-${icon}"></i><span>${text}</span></a>`;
-
-        const nav = [link(HOME_URL, 'house', 'Trang chủ')];
-        for (const it of Layout.menuFor(user.role)) {
+        const items = [
+            { href: HOME_URL, icon: 'house-door', text: 'Trang chủ', ready: true },
+            ...Layout.menuFor(user.role)
+        ];
+        const nav = [];
+        const shortcuts = [];
+        for (const it of items) {
             if (it.href === '/admin/users.html') nav.push('<small>Quản lý</small>');
             if (it.href === '/admin/history.html') nav.push('<small>Theo dõi</small>');
-            nav.push(it.ready
-                ? link(it.href, it.icon, it.text)
-                : `<span class="nav-link disabled" title="Chức năng đang được xây dựng">
-             <i class="bi bi-${it.icon}"></i><span>${it.text}</span><small class="soon">Sắp có</small></span>`);
+            const icon = `<i class="bi bi-${it.icon}" aria-hidden="true"></i>`;
+            if (!it.ready) {
+                nav.push(`<span class="nav-link disabled">${icon}<span>${it.text}</span><small class="soon">Sắp có</small></span>`);
+                continue;
+            }
+            const active = current === it.href ? 'aria-current="page"' : '';
+            nav.push(`<a class="nav-link" ${active} href="${it.href}" title="${it.text}" aria-label="${it.text}">
+                ${icon}<span>${it.text}</span></a>`);
+            shortcuts.push(`<a ${active} href="${it.href}">${icon}<span>${it.text}</span></a>`);
         }
-                // Chữ cái đầu của họ và tên để làm avatar, ví dụ "Nguyễn Văn An" -> "NA"
+
+        // Chữ cái đầu của họ và tên để làm avatar
         const words = (user.fullName || '').normalize('NFC').trim().split(/\s+/).filter(Boolean);
         const initials = words.length === 0 ? '?'
             : (words.length === 1 ? words[0][0] : words[0][0] + words[words.length - 1][0]).toLocaleUpperCase('vi');
@@ -82,26 +89,23 @@ const Layout = {
         const shell = document.createElement('div');
         shell.className = 'shell';
         shell.innerHTML = `
-      <aside class="sidebar" id="sidebar">
-        <div class="brand">
+      <header class="app-header">
+        <a class="brand" href="${HOME_URL}" aria-label="Quản lý đề thi – Trang chủ">
           <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
           <span class="brand-text"><b>Quản lý đề thi</b><small>Hệ thống khảo thí</small></span>
-        </div>
-        <nav class="nav" aria-label="Điều hướng chính"><small>Không gian làm việc</small>${nav.join('')}</nav>
-      </aside>
-      <div class="sidebar-overlay" id="sidebar-overlay"></div>
-
-      <div class="main">
-        <header class="hd">
-          <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Mở menu" aria-controls="sidebar"><i class="bi bi-list"></i></button>
+        </a>
+        <div class="hd">
+          <button class="btn-icon menu-toggle" id="menu-toggle" type="button" aria-controls="sidebar">
+            <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+          </button>
           <div class="hd-title">
-            <a href="${HOME_URL}" aria-label="Trang chủ"><i class="bi bi-house-door-fill"></i></a>
-            <i class="bi bi-chevron-right"></i><h2>${UI.esc(title)}</h2>
+            ${path === HOME_URL ? '' : `<a href="${HOME_URL}">Trang chủ</a><i class="bi bi-chevron-right"></i>`}
+            <h2>${UI.esc(title)}</h2>
           </div>
           <div class="hd-right">
             <span class="hd-date"><i class="bi bi-calendar3"></i>${UI.esc(today)}</span>
             <button class="quick-open" type="button" aria-label="Tìm chức năng" aria-haspopup="dialog">
-              <i class="bi bi-search"></i><span>Tìm chức năng</span><kbd>/</kbd>
+              <i class="bi bi-grid-fill"></i><span>Chức năng</span><kbd>/</kbd>
             </button>
             <div class="hd-user-wrap">
               <button class="hd-user" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-dropdown">
@@ -123,8 +127,14 @@ const Layout = {
               </div>
             </div>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <aside class="sidebar" id="sidebar">
+        <nav class="nav" aria-label="Điều hướng chính"><small>Không gian làm việc</small>${nav.join('')}</nav>
+      </aside>
+      <div class="sidebar-overlay" id="sidebar-overlay"></div>
+      <div class="main">
         <div class="content-wrap" id="content-slot"></div>
 
         <footer class="ft">
@@ -136,12 +146,15 @@ const Layout = {
           </nav>
         </footer>
         <dialog class="finder" aria-label="Tìm chức năng">
-          <form method="dialog"><i class="bi bi-search"></i>
-            <input type="search" autofocus placeholder="Tìm chức năng…" aria-label="Tìm chức năng">
-            <button class="btn-icon" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
-          </form>
-          <nav>${nav.join('')}</nav>
-          <p hidden>Không tìm thấy chức năng phù hợp.</p>
+          <div class="finder-head">
+            <h2><i class="bi bi-grid-fill"></i> Chọn chức năng</h2>
+            <button type="button" class="btn-icon" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+          </div>
+          <div class="finder-search"><i class="bi bi-search"></i>
+            <input type="search" autofocus placeholder="Tìm theo tên chức năng…" aria-label="Tìm chức năng">
+          </div>
+          <nav aria-label="Chọn chức năng">${shortcuts.join('')}</nav>
+          <p hidden role="status">Không tìm thấy chức năng phù hợp.</p>
         </dialog>
       </div>`;
 
@@ -171,19 +184,41 @@ const Layout = {
             links.forEach(a => a.hidden = !normalize(a.textContent).includes(term));
             finder.querySelector('p').hidden = links.some(a => !a.hidden);
         };
+        finder.querySelector('button').onclick = () => finder.close();
+        finder.addEventListener('click', e => {
+            if (e.target !== finder) return;
+            const box = finder.getBoundingClientRect();
+            if (e.clientX < box.left || e.clientX > box.right ||
+                e.clientY < box.top || e.clientY > box.bottom) finder.close();
+        });
         const showFinder = () => {
+            setSidebar(false);
+            setDropdown(false);
             input.value = '';
             filter();
             finder.showModal();
         };
         input.addEventListener('input', filter);
-        input.addEventListener('keydown', e => {
+        finder.addEventListener('keydown', e => {
+            if (e.isComposing) return;
+            if (e.key.startsWith('Arrow')) {
+                if (e.target === input && !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+                const visible = links.filter(a => !a.hidden);
+                if (!visible.length) return;
+                const columns = getComputedStyle(finder.querySelector('nav')).gridTemplateColumns.split(' ').length;
+                const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key];
+                const index = visible.indexOf(e.target);
+                const next = index < 0 ? (step > 0 ? 0 : visible.length - 1) : index + step;
+                e.preventDefault();
+                (visible[next] || input).focus();
+                return;
+            }
             if (e.key === 'Escape') {
                 e.preventDefault();
                 finder.close();
                 return;
             }
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && e.target === input) {
                 e.preventDefault();
                 links.find(a => !a.hidden)?.click();
             }
@@ -196,20 +231,37 @@ const Layout = {
             showFinder();
         });
 
-        const setSidebar = (open) => {
-            sidebar.classList.toggle('open', open);
-            overlay.classList.toggle('open', open);
+        const toggle = shell.querySelector('#menu-toggle');
+        const mobile = matchMedia('(max-width: 900px)');
+        const setSidebar = open => {
+            const small = mobile.matches;
+            const compact = !small && localStorage.getItem('compactNav') === '1';
+            shell.classList.toggle('compact', compact);
+            sidebar.classList.toggle('open', small && open);
+            sidebar.inert = small && !open;
+            overlay.classList.toggle('open', small && open);
+            const label = small ? (open ? 'Đóng menu' : 'Mở menu') : (compact ? 'Mở rộng menu' : 'Thu gọn menu');
+            toggle.title = label;
+            toggle.setAttribute('aria-label', label);
+            toggle.setAttribute('aria-expanded', String(small ? open : !compact));
+            toggle.firstElementChild.className = small ? (open ? 'bi bi-x-lg' : 'bi bi-list') : 'bi bi-layout-sidebar-inset';
         };
+        setSidebar(false);
+        mobile.addEventListener('change', () => setSidebar(false));
         const setDropdown = (open) => {
             dropdown.classList.toggle('open', open);
             userBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         };
 
-        shell.querySelector('#menu-toggle').addEventListener('click', () => setSidebar(!sidebar.classList.contains('open')));
+        toggle.addEventListener('click', () => {
+            if (!mobile.matches) localStorage.setItem('compactNav', shell.classList.contains('compact') ? '0' : '1');
+            setSidebar(!sidebar.classList.contains('open'));
+        });
         overlay.addEventListener('click', () => setSidebar(false));
 
         userBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            setSidebar(false);
             setDropdown(!dropdown.classList.contains('open'));
         });
         dropdown.addEventListener('click', (e) => e.stopPropagation());
