@@ -32,12 +32,12 @@ Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. 
 
 ## Tiện ích làm việc
 
-- Trang chủ và chuông dùng chung js/activity.js, đọc các API sẵn có theo vai trò. Chuông hiển thị tối đa 20 cập nhật gần nhất, làm mới khi vào trang chủ hoặc mở chuông. Trạng thái đã đọc lưu trên trình duyệt theo tài khoản. Đây là danh sách cập nhật theo yêu cầu, không có kết nối đẩy thời gian thực.
+- Trang chủ dùng js/activity.js để tải hoạt động và công việc theo vai trò.
 - Dashboard lọc các biểu đồ về đề thi theo năm học và đợt thi. Các số liệu tổng hợp ở đầu trang, người dùng và lịch sử gần đây luôn tính toàn hệ thống. Biểu đồ tháng dùng ngày tạo đề. Khi lọc, cửa sổ 12 tháng kết thúc ở tháng tạo đề gần nhất trong kết quả. Ngày kết thúc đợt thi không được coi là hạn nộp đề.
 - js/tables.js xử lý sắp xếp và phân trang. Lịch sử toàn hệ thống và nhật ký hoạt động nhận từng trang từ API nên giữ thứ tự của máy chủ.
 - js/pages/giaovien/studio.js quản lý tiến độ, xem trước và bản nháp tạm. Sau 600 ms không nhập liệu, nội dung được lưu vào sessionStorage theo người dùng và mã đề. Khi tải lại cùng tab, người dùng có thể khôi phục hoặc bỏ bản nháp. Nhấn Lưu để ghi lên máy chủ trước khi đóng tab hoặc đăng xuất. Không mở cùng đề ở nhiều tab để chỉnh sửa đồng thời.
-- css/workspace.css định dạng trang chủ, biểu đồ, bảng và thông báo. css/editor.css dành cho soạn và duyệt đề. css/theme.css quy định chế độ tối. css/typography.css nạp Be Vietnam Pro từ thư mục fonts theo giấy phép SIL Open Font License.
+- css/workspace.css định dạng trang chủ, biểu đồ, bảng và bộ lọc. css/editor.css dành cho soạn và duyệt đề. css/theme.css quy định chế độ tối. css/typography.css nạp Be Vietnam Pro từ thư mục fonts theo giấy phép SIL Open Font License.
 
 ## Kiểm tra sau khi sửa
 
-Dùng dữ liệu thử nghiệm với đủ bốn vai trò. Thử chọn năm học và đợt thi, mở đề từ chuông, đổi số dòng, sắp xếp và đóng biểu mẫu có thay đổi. Khi soạn đề, thử cả hai loại câu, đổi thứ tự, chia điểm, tải lại và khôi phục. Đối chiếu nội dung sau khi lưu trên máy chủ, xem trước không kèm đáp án và kiểm tra đề trước khi gửi. Trong màn hình duyệt, kiểm tra chuyển câu và ẩn đáp án trước khi đưa ra quyết định.
+Dùng dữ liệu thử nghiệm với đủ bốn vai trò. Thử chọn năm học và đợt thi, mở đề từ trang chủ, đổi số dòng, sắp xếp và đóng biểu mẫu có thay đổi. Khi soạn đề, thử cả hai loại câu, đổi thứ tự, chia điểm, tải lại và khôi phục. Đối chiếu nội dung sau khi lưu trên máy chủ, xem trước không kèm đáp án và kiểm tra đề trước khi gửi. Trong màn hình duyệt, kiểm tra chuyển câu và ẩn đáp án trước khi đưa ra quyết định.

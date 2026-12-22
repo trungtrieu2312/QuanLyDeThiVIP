@@ -1,25 +1,11 @@
-/* Điều hướng và bảng thông báo */
+/* Điều hướng và hộp xem trước */
 .hd-right {
   gap: 12px;
 }
-#bell,
 #theme {
   position: relative;
   min-width: 35px;
   padding: 6px;
-}
-#bell[data-count]:not([data-count=''])::after {
-  content: attr(data-count);
-  position: absolute;
-  top: -2px;
-  right: -3px;
-  min-width: 17px;
-  padding: 0 3px;
-  line-height: 17px;
-  border-radius: 12px;
-  background: #d93952;
-  color: white;
-  font: 600 11px/17px 'Be Vietnam Pro';
 }
 .panel-dialog {
   background: var(--surface);
@@ -86,23 +72,8 @@
   color: var(--muted);
   font-size: 12px;
 }
-.panel-dialog .feed a,
 .period-line {
   display: block;
-}
-.feed .unread {
-  position: relative;
-  padding-left: 16px;
-}
-.unread::before {
-  position: absolute;
-  top: 22px;
-  left: 0;
-  content: '';
-  background: var(--primary);
-  height: 8px;
-  width: 8px;
-  border-radius: 50%;
 }
 .period-line {
   border-left: 3px solid #1b8be3;

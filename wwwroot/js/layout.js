@@ -108,7 +108,6 @@ const Layout = {
               <i class="bi bi-grid-fill"></i><span>Chức năng</span><kbd>/</kbd>
             </button>
             <button type="button" class="btn-icon" id="theme" aria-label="Đổi giao diện"></button>
-            <button type="button" class="btn-icon" id="bell" aria-label="Thông báo" title="Thông báo"><i class="bi bi-bell"></i></button>
             <div class="hd-user-wrap">
               <button class="hd-user" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-dropdown">
                 <span class="hd-avatar">${UI.esc(initials)}</span>
@@ -179,8 +178,6 @@ const Layout = {
             paint();
         };
         paint();
-        if (!user.mustChangePassword) import('./activity.js').then(m => m.initBell(user));
-        else shell.querySelector('#bell').hidden = true;
         return user;
     },
 
