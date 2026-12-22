@@ -59,7 +59,7 @@ const Layout = {
 
         const current = (active || path).toLowerCase();
         const link = (href, icon, text) =>
-            `<a class="nav-link ${current === href ? 'active' : ''}" href="${href}">
+            `<a ${current === href ? 'aria-current="page"' : ''} class="nav-link ${current === href ? 'active' : ''}" href="${href}">
          <i class="bi bi-${icon}"></i><span>${text}</span></a>`;
 
         const nav = [link(HOME_URL, 'house', 'Trang chủ')];
@@ -85,7 +85,7 @@ const Layout = {
           <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
           <span class="brand-text"><b>Quản lý đề thi</b><small>Hệ thống khảo thí</small></span>
         </div>
-        <nav class="nav">${nav.join('')}</nav>
+        <nav class="nav" aria-label="Điều hướng chính"><small>Danh mục</small>${nav.join('')}</nav>
       </aside>
       <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
