@@ -85,14 +85,20 @@ async function goiApi(phuongThuc, url, noiDungGui, cauHinhGui = {}) {
   const tieuDeYeuCau = {};
   const token = cauHinhGui.auth === false ? null : XacThuc.layToken();
   if (token) tieuDeYeuCau['Authorization'] = 'Bearer ' + token;
-  if (noiDungGui !== undefined) tieuDeYeuCau['Content-Type'] = 'application/json';
+  if (noiDungGui !== undefined && !(noiDungGui instanceof FormData))
+    tieuDeYeuCau['Content-Type'] = 'application/json';
 
   let phanHoi;
   try {
     phanHoi = await fetch(url, {
       method: phuongThuc,
       headers: tieuDeYeuCau,
-      body: noiDungGui !== undefined ? JSON.stringify(noiDungGui) : undefined
+      body:
+        noiDungGui instanceof FormData
+          ? noiDungGui
+          : noiDungGui !== undefined
+            ? JSON.stringify(noiDungGui)
+            : undefined
     });
   } catch {
     throw new LoiApi(0, 'Không kết nối được máy chủ, hãy kiểm tra lại');

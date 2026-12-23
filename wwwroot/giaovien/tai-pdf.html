@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tải đề PDF</title>
+    <link rel="stylesheet" href="/css/icons.css" />
+    <link rel="stylesheet" href="/css/Style.css" />
+    <link rel="stylesheet" href="/css/tai-lieu.css" />
+  </head>
+  <body>
+    <main id="content">
+      <header class="page-header">
+        <div>
+          <h1 id="tieu-de">Tải đề PDF</h1>
+          <p id="don-vi">Đang đọc thông tin giáo viên…</p>
+        </div>
+        <a href="/giaovien/exams.html" class="btn btn-secondary">Đề thi của tôi</a>
+      </header>
+      <div class="luoi-pdf">
+        <form id="mau" class="card">
+          <label
+            >Tên đề thi<input
+              class="form-control"
+              name="tieuDe"
+              required
+              maxlength="200"
+              placeholder="Ví dụ: Thi cuối kỳ Cơ sở dữ liệu"
+          /></label>
+          <label
+            >Môn học<select class="form-control" name="mon" required>
+              <option value="">Chọn môn học</option>
+            </select></label
+          >
+          <label
+            >Đợt thi · Năm học · Học kỳ<select class="form-control" name="dot" required>
+              <option value="">Chọn đợt thi</option>
+            </select></label
+          >
+          <label
+            >Hình thức<select class="form-control" name="loai">
+              <option value="Mixed">Kết hợp</option>
+              <option value="Essay">Tự luận</option>
+              <option value="MultipleChoice">Trắc nghiệm</option>
+            </select></label
+          >
+          <div class="cap-pdf">
+            <label
+              >Thời gian (phút)<input
+                class="form-control"
+                type="number"
+                name="phut"
+                value="90"
+                required
+                min="1"
+                max="600"
+            /></label>
+            <label
+              >Tổng điểm<input
+                class="form-control"
+                type="number"
+                name="diem"
+                required
+                min="0.01"
+                max="999"
+                step="0.01"
+                value="10"
+            /></label>
+          </div>
+          <label class="tep-pdf"
+            >Đề thi · PDF bắt buộc<input name="de" type="file" accept=".pdf" required
+          /></label>
+          <label class="tep-pdf">Đáp án · Không bắt buộc<input name="dapAn" type="file" accept=".pdf" /></label>
+          <p class="hint">Mỗi tệp tối đa 20 MB và 300 trang. Bản mới cần đính kèm lại cả đáp án nếu có.</p>
+          <label>Ghi chú<textarea class="form-control" name="ghiChu" maxlength="2000" rows="2"></textarea></label>
+          <div class="nut-pdf">
+            <button class="btn btn-secondary" type="submit">Lưu nháp</button
+            ><button id="gui" class="btn" type="submit">Lưu và gửi duyệt</button>
+          </div>
+          <p role="status" id="bao"></p>
+        </form>
+        <section class="card">
+          <div class="hang-pdf">
+            <h2>Xem trước</h2>
+            <a id="mo" hidden target="_blank" rel="noopener">Mở riêng ↗</a>
+          </div>
+          <div id="chon" class="nut-pdf"></div>
+          <div id="trong" class="nen-pdf">
+            <i class="bi bi-file-earmark-text"></i>Chọn tệp để kiểm tra nội dung trước khi gửi.
+          </div>
+          <iframe class="khung-pdf" hidden id="khung" title="Xem trước tệp đã chọn"></iframe>
+          <div id="cu"></div>
+        </section>
+      </div>
+    </main>
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/layout.js"></script>
+    <script type="module" src="/js/pages/giaovien/tai-pdf.js"></script>
+  </body>
+</html>

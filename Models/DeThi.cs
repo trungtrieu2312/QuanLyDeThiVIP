@@ -4,6 +4,13 @@ namespace QuanLyDeThiAPI.Models;
 
 public class DeThi
 {
+    public int BanPdf { get; set; }
+    public int? BanDuyet { get; set; }
+    public string? NamHoc { get; set; }
+    public int? HocKy { get; set; }
+    public string TenBoMon { get; set; } = "";
+    public string TenKhoa { get; set; } = "";
+    public int MaKhoa { get; set; }
     public int PhienBan { get; set; }
     public int Id { get; set; }
     [JsonPropertyName("code")]

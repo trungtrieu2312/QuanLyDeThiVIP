@@ -417,6 +417,10 @@ function batDau() {
         maDeThi ? API.get('/api/exams/' + maDeThi) : Promise.resolve(null)
       ]);
 
+      if (deThi?.banPdf) {
+        location.replace('/giaovien/tai-pdf.html?id=' + deThi.id);
+        return;
+      }
       if (deThi && deThi.status !== 'Draft' && deThi.status !== 'NeedsRevision') {
         const ten = (GiaoDien.STATUS[deThi.status] || { text: deThi.status }).text;
         GiaoDien.baoLoi(`Đề đang ở trạng thái "${ten}" nên không thể sửa`);

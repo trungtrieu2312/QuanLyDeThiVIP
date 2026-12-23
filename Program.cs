@@ -22,6 +22,7 @@ trinhTao.Services.AddHttpContextAccessor();   // để ActivityLogger lấy đư
 trinhTao.Services.AddScoped<NhatKyHoatDongDAL>();
 trinhTao.Services.AddScoped<ThongKeDAL>();
 trinhTao.Services.AddScoped<KhoaDAL>();
+trinhTao.Services.AddSingleton<KhoPdf>();
 trinhTao.Services.AddScoped<GhiNhatKy>();
 
 // Tạo JWT

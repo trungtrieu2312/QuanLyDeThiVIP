@@ -1,3 +1,4 @@
+import { xemPdf } from '../../tai-lieu.js';
 const toi = BoCuc.khoiTao({ title: 'Đề thi của tôi', roles: ['GiaoVien'] });
 if (toi) batDau();
 
@@ -113,12 +114,12 @@ function batDau() {
           ${e.status === 'NeedsRevision' ? `<div id="cm-${e.id}" style="font-size: 13px; color: var(--danger)"></div>` : ''}
         </td>
         <td>${khongCoDot}</td>
-        <td>${e.questionCount}</td>
+        <td>${e.banPdf ? 'PDF V' + e.banPdf : e.questionCount}</td>
         <td>${GiaoDien.nhanTrangThai(e.status)}</td>
         <td>${GiaoDien.dinhDangNgayGio(e.updatedAt)}</td>
         <td class="actions">
           <button class="btn-icon" data-act="view" data-id="${e.id}" title="Xem chi tiết"><i class="bi bi-eye"></i></button>
-          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/exam-edit.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
+          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/${e.banPdf ? 'tai-pdf' : 'exam-edit'}.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
           ${coTheSua ? `<button class="btn-icon" data-act="send" data-id="${e.id}" title="Gửi duyệt"><i class="bi bi-send"></i></button>` : ''}
         </td>
       </tr>`;
@@ -263,21 +264,28 @@ function batDau() {
           ${thongTin('Loại đề', GiaoDien.maHoaHtml(Nhan.EXAM_TYPE[deThi.examType] || deThi.examType))}
           ${thongTin('Thời gian làm bài', deThi.durationMinutes + ' phút')}
           ${thongTin('Tổng điểm', deThi.totalScore)}
-          ${thongTin('Tổng điểm các câu', tong)}
+          ${deThi.banPdf ? thongTin('Bản PDF', 'V' + deThi.banPdf) : thongTin('Tổng điểm các câu', tong)}
           ${thongTin('Gửi duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.submittedAt))}
           ${thongTin('Duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.approvedAt))}
         </div>
         ${deThi.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${GiaoDien.maHoaHtml(deThi.notes)}</div></div>` : ''}
 
+        ${
+          deThi.banPdf
+            ? '<div id="tai-lieu"></div>'
+            : `
         <div class="section-title"><i class="bi bi-list-ol"></i> Câu hỏi (${deThi.questions.length})</div>
         ${deThi.questions.length ? deThi.questions.map(taoHtmlCauHoi).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}
 
+`
+        }
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
         ${taoHtmlLichSu(lichSu)}`;
 
+      if (deThi.banPdf) xemPdf($('tai-lieu'), deThi);
       if (duocSua(deThi.status)) {
         $('dt-actions').innerHTML = `
-          <a class="btn btn-secondary" href="/giaovien/exam-edit.html?id=${deThi.id}"><i class="bi bi-pencil-square"></i> Sửa đề</a>
+          <a class="btn btn-secondary" href="/giaovien/${deThi.banPdf ? 'tai-pdf' : 'exam-edit'}.html?id=${deThi.id}"><i class="bi bi-pencil-square"></i> Sửa đề</a>
           <button class="btn" id="dt-send"><i class="bi bi-send"></i> Gửi duyệt</button>`;
         $('dt-send').addEventListener('click', async () => {
           if (await guiDe(deThi)) {

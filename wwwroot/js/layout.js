@@ -88,6 +88,13 @@ const TRINH_DON = {
       text: 'Soạn đề mới',
       desc: 'Tạo đề và soạn câu hỏi',
       ready: true
+    },
+    {
+      href: '/giaovien/tai-pdf.html',
+      icon: 'cloud-arrow-up',
+      text: 'Tải đề PDF',
+      desc: 'Tải lên đề thi và đáp án',
+      ready: true
     }
   ],
   TruongBoMon: [

@@ -96,7 +96,7 @@ public class DeThiController : ControllerBase
         var (deThi, loiTai) = TaiDeThiCuaMinh(id);
         if (loiTai != null) return loiTai;
 
-        if (yeuCau.PhienBan != deThi!.PhienBan)
+        if (deThi!.BanPdf > 0 || yeuCau.PhienBan != deThi.PhienBan)
             return XungDotPhienBan();
 
         if (!QuyTrinhDeThi.CoTheGiaoVienSua(deThi!.TrangThai))
@@ -129,7 +129,7 @@ public class DeThiController : ControllerBase
     // ===== GIÁO VIÊN: GỬI ĐỀ DUYỆT =====
     [HttpPost("{id:int}/submit")]
     [Authorize(Roles = VaiTroHeThong.GiaoVien)]
-    public IActionResult GuiDuyet(int id, [FromQuery] int? phienBan)
+    public IActionResult GuiDuyet([FromServices] KhoPdf kho, int id, [FromQuery] int? phienBan)
     {
         var (deThi, loiTai) = TaiDeThiCuaMinh(id, true);
         if (loiTai != null) return loiTai;
@@ -140,6 +140,16 @@ public class DeThiController : ControllerBase
         if (!QuyTrinhDeThi.CoTheGiaoVienSua(deThi!.TrangThai))
             return BadRequest(new { message = "Chỉ gửi duyệt được đề ở trạng thái Nháp hoặc Yêu cầu chỉnh sửa" });
 
+        if (deThi.BanPdf > 0)
+        {
+            var ban = _deThi.CacBan(id).FirstOrDefault(b => b.SoBan == deThi.BanPdf);
+            if (ban == null || ban.LucGui != null || kho.Doc(ban) == null || (ban.CoDapAn && kho.Doc(ban,true) == null))
+                return BadRequest(new { message = "Hãy tải lên bản PDF mới hợp lệ trước khi gửi." });
+            if (_nguoiDung.LayTheoId(MaNguoiDungHienTai)?.MaBoMon != deThi.MaBoMon ||
+                _monHoc.LayTheoId(deThi.MaMonHoc)?.MaBoMon != deThi.MaBoMon ||
+                _dotThi.LayTheoId(deThi.MaDotThi ?? 0)?.DaDong != false)
+                return BadRequest(new { message = "Bộ môn hoặc đợt thi không còn phù hợp." });
+        }
         var danhSachLoi = QuyTrinhDeThi.KiemTraNoiDung(deThi);
         if (danhSachLoi.Count > 0)
             return BadRequest(new { message = "Đề chưa đủ điều kiện gửi duyệt", errors = danhSachLoi });
@@ -148,7 +158,7 @@ public class DeThiController : ControllerBase
         if (boMon?.MaTruongBoMon == null)
             return BadRequest(new { message = "Bộ môn chưa có Trưởng bộ môn, hãy liên hệ Admin" });
 
-        bool thanhCong = _deThi.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, null);
+        bool thanhCong = _deThi.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, deThi.BanPdf>0 ? $"PDF V{deThi.BanPdf}" : null);
         if (!thanhCong)
             return Conflict(new { message = "Trạng thái đề vừa bị thay đổi, hãy tải lại rồi thử lại" });
 

@@ -13,6 +13,11 @@ public static class QuyTrinhDeThi
     {
         var loi = new List<string>();
 
+        if (deThi.BanPdf > 0)
+        {
+            if (!deThi.MaDotThi.HasValue) loi.Add("Đề PDF cần có đợt thi");
+            return loi;
+        }
         if (deThi.CacCauHoi.Count == 0)
         {
             loi.Add("Đề chưa có câu hỏi nào");
