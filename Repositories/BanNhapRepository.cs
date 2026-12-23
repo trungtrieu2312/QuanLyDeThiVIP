@@ -20,7 +20,7 @@ public class BanNhapRepository(TroGiupCSDL cs)
         using var db = cs.TaoKetNoi();
         using var tx = db.BeginTransaction();
         var k = new KhoLamViec(db, tx);
-        if (id > 0 && s != null && k.GiaTri("SELECT id FROM de_thi WHERE id=@p0 AND created_by=@p1 AND phien_ban=@p2 AND status IN ('Draft','NeedsRevision') AND ban_pdf=0 FOR UPDATE", id, toi, n.PhienBan) == null) return false;
+        if (id > 0 && k.GiaTri("SELECT id FROM de_thi WHERE id=@p0 AND created_by=@p1 AND deleted_at IS NULL AND (@p3=1 OR (phien_ban=@p2 AND status IN ('Draft','NeedsRevision') AND ban_pdf=0)) FOR UPDATE", id, toi, n.PhienBan, s == null ? 1 : 0) == null) return false;
         k.Ghi("INSERT IGNORE INTO ban_nhap_de_thi(nguoi,de_id,lan) VALUES(@p0,@p1,0)", toi, id);
         if (k.Ghi("UPDATE ban_nhap_de_thi SET lan=lan+1,du_lieu=@p0 WHERE nguoi=@p1 AND de_id=@p2 AND lan=@p3", s, toi, id, n.Lan) != 1) return false;
         tx.Commit(); return true;

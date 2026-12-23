@@ -16,7 +16,7 @@ public partial class DeThiRepository
     private const string LenhTruyVan =
         "SELECT e.id, e.code, e.title, e.subject_id, e.exam_period_id, e.created_by, e.exam_type, " +
         "e.duration_minutes, e.total_score, e.notes, e.status, e.submitted_at, e.approved_at, " +
-        "e.created_at, e.updated_at, e.phien_ban,e.ban_pdf,e.ban_duyet,p.academic_year,p.semester, " +
+        "e.created_at, COALESCE(e.deleted_at,e.updated_at) AS updated_at, e.phien_ban,e.ban_pdf,e.ban_duyet,p.academic_year,p.semester, " +
         "b.name AS ten_bm,k.name AS ten_khoa,k.id AS khoa_id, " +
         "s.code AS subject_code, s.name AS subject_name, b.id AS department_id, " +
         "p.name AS period_name, u.full_name AS creator_name, " +
@@ -31,10 +31,13 @@ public partial class DeThiRepository
 
     // Tham số nào null thì bỏ qua điều kiện đó
     public List<DeThi> TimKiem(int? nguoiTao, string? tuKhoa, int? maMonHoc, int? maDot, string? trangThai,
-        int? maBoMon = null, bool boQuaNhap = false, string? namHoc = null, int? hocKy = null, int? maKhoa = null)
+        int? maBoMon = null, bool boQuaNhap = false, string? namHoc = null, int? hocKy = null, int? maKhoa = null, bool thungRac = false)
     {
         var danhSach = new List<DeThi>();
-        var sql = LenhTruyVan + "WHERE 1 = 1 ";
+        if (thungRac && !nguoiTao.HasValue) throw new ArgumentException("Thùng rác cần mã người tạo.");
+        var sql = LenhTruyVan + (thungRac
+            ? "WHERE e.deleted_at IS NOT NULL AND e.status = 'Draft' "
+            : "WHERE e.deleted_at IS NULL ");
 
         using var ketNoi = _csdl.TaoKetNoi();
         using var lenh = new MySqlCommand { Connection = ketNoi };
@@ -95,6 +98,35 @@ public partial class DeThiRepository
         return danhSach;
     }
 
+    // Cùng khóa và phiên bản với thao tác sửa, gửi duyệt để tránh ghi đè giữa các tab.
+    public bool ChuyenDeNhap(int id, int nguoiTao, int phienBan, bool khoiPhuc)
+    {
+        using var db = _csdl.TaoKetNoi();
+        using var tx = db.BeginTransaction();
+        var kho = new KhoLamViec(db, tx);
+        int soDong = kho.Ghi("""
+            UPDATE de_thi SET deleted_at = IF(@p3, NULL, NOW()), phien_ban = phien_ban + 1
+            WHERE id = @p0 AND created_by = @p1 AND phien_ban = @p2
+              AND status = 'Draft' AND (deleted_at IS NOT NULL) = @p3
+            """, id, nguoiTao, phienBan, khoiPhuc ? 1 : 0);
+        if (soDong != 1) return false;
+
+        // Tăng lần lưu để chặn tab cũ. Chỉ cập nhật phiên bản nháp khớp với đề ngay trước khi xóa.
+        kho.Ghi("""
+            UPDATE ban_nhap_de_thi SET lan = lan + 1,
+              du_lieu = CASE
+                WHEN @p2 = 1 AND JSON_VALID(du_lieu) THEN
+                  IF(JSON_EXTRACT(du_lieu, '$.phienBan') = @p3,
+                     JSON_SET(du_lieu, '$.phienBan', @p4), du_lieu)
+                ELSE du_lieu END
+            WHERE nguoi = @p0 AND de_id = @p1
+            """, nguoiTao, id, khoiPhuc ? 1 : 0, phienBan - 1, phienBan + 1);
+        ThemLichSuDe(db, tx, id, HanhDongDeThi.CapNhat, TrangThaiDeThi.Nhap, TrangThaiDeThi.Nhap,
+            nguoiTao, khoiPhuc ? "Khôi phục đề từ Thùng rác" : "Chuyển đề vào Thùng rác");
+        tx.Commit();
+        return true;
+    }
+
     public DeThi? LayTheoId(int id, bool kemCauHoi = false)
     {
         using var ketNoi = _csdl.TaoKetNoi();
@@ -109,7 +141,7 @@ public partial class DeThiRepository
     private static DeThi? DocDeThi(MySqlConnection ketNoi, MySqlTransaction giaoDich, int id, bool kemCauHoi)
     {
         DeThi? deThi;
-        using (var lenh = new MySqlCommand(LenhTruyVan + "WHERE e.id = @id", ketNoi, giaoDich))
+        using (var lenh = new MySqlCommand(LenhTruyVan + "WHERE e.id = @id AND e.deleted_at IS NULL", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@id", id);
             using var boDoc = lenh.ExecuteReader();
@@ -350,7 +382,7 @@ public partial class DeThiRepository
             "UPDATE de_thi SET title = @title, subject_id = @subject, exam_period_id = @period, " +
             "exam_type = @type, duration_minutes = @duration, total_score = @score, notes = @notes, " +
             "status=IF(@ban>0,'Draft',status),ban_pdf=@ban, phien_ban = phien_ban + 1 WHERE id = @id AND ban_pdf=@cu AND created_by = @nguoi " +
-            "AND status = @trangThai AND status IN ('Draft', 'NeedsRevision') AND phien_ban = @phienBan", ketNoi, giaoDich))
+            "AND deleted_at IS NULL AND status = @trangThai AND status IN ('Draft', 'NeedsRevision') AND phien_ban = @phienBan", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@title", deThi.TieuDe);
             lenh.Parameters.AddWithValue("@subject", deThi.MaMonHoc);
@@ -393,7 +425,7 @@ public partial class DeThiRepository
 
         int soDong;
         using (var lenh = new MySqlCommand(
-            "UPDATE de_thi SET phien_ban = phien_ban + 1, status = @to" + phanBoSung + " WHERE id = @id AND status = @from AND phien_ban = @phienBan", ketNoi, giaoDich))
+            "UPDATE de_thi SET phien_ban = phien_ban + 1, status = @to" + phanBoSung + " WHERE id = @id AND deleted_at IS NULL AND status = @from AND phien_ban = @phienBan", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@phienBan", phienBan);
             lenh.Parameters.AddWithValue("@to", trangThaiMoi);

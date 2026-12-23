@@ -1,9 +1,18 @@
 import { xemPdf } from '../../tai-lieu.js';
-const toi = BoCuc.khoiTao({ title: 'Đề thi của tôi', roles: ['GiaoVien'] });
+const thungRac = new URLSearchParams(location.search).get('trash') === '1';
+const toi = BoCuc.khoiTao({ title: thungRac ? 'Thùng rác' : 'Đề thi của tôi', roles: ['GiaoVien'] });
 if (toi) batDau();
 
 function batDau() {
   const $ = (id) => document.getElementById(id);
+  if (thungRac) {
+    document.title = 'Thùng rác · Đề thi của tôi';
+    $('exam-heading').textContent = 'Thùng rác';
+    $('trash-link').href = location.pathname;
+    $('trash-link').innerHTML = '<i class="bi bi-arrow-left"></i> Đề thi của tôi';
+    $('date-heading').textContent = 'Ngày xóa';
+    $('f-status').classList.add('hidden');
+  }
   let SO_DONG = 10;
   const duocSua = (trangThai) => trangThai === 'Draft' || trangThai === 'NeedsRevision';
 
@@ -24,7 +33,7 @@ function batDau() {
   const DANG_TAI = `<tr><td colspan="7"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
 
   // Gửi đề từ trang đăng sang (exam-edit.html) báo về bằng ?sent=1
-  if (new URLSearchParams(location.search).get('sent')) {
+  if (!thungRac && new URLSearchParams(location.search).get('sent')) {
     GiaoDien.thanhCong('Đã gửi đề cho Trưởng bộ môn duyệt');
     history.replaceState(null, '', location.pathname);
   }
@@ -63,7 +72,8 @@ function batDau() {
             keyword: $('kw').value.trim(),
             subjectId: $('f-subject').value,
             examPeriodId: $('f-period').value,
-            status: $('f-status').value
+            thungRac: thungRac || undefined,
+            status: thungRac ? undefined : $('f-status').value
           })
       );
       if (soThuTu !== soYeuCau) return;
@@ -82,11 +92,13 @@ function batDau() {
 
   function hienThi() {
     const dangLoc = $('kw').value.trim() || $('f-subject').value || $('f-period').value || $('f-status').value;
-    $('summary').textContent = dangLoc ? `Tìm thấy ${tatCa.length} đề thi` : `Bạn có ${tatCa.length} đề thi`;
+    $('summary').textContent = thungRac
+      ? `${tatCa.length} đề nháp${dangLoc ? ' phù hợp' : ''}. Khôi phục để tiếp tục soạn đề.`
+      : dangLoc ? `Tìm thấy ${tatCa.length} đề thi` : `Bạn có ${tatCa.length} đề thi`;
 
     if (tatCa.length === 0) {
       $('rows').innerHTML =
-        `<tr><td colspan="7"><div class="empty"><i class="bi bi-file-earmark-text"></i>${dangLoc ? 'Không có đề thi phù hợp' : 'Bạn chưa soạn đề nào. Bấm "Soạn đề mới" để bắt đầu.'}</div></td></tr>`;
+        `<tr><td colspan="7"><div class="empty"><i class="bi bi-file-earmark-text"></i>${dangLoc ? 'Không có đề thi phù hợp' : thungRac ? 'Thùng rác trống' : 'Bạn chưa soạn đề nào. Bấm "Soạn đề mới" để bắt đầu.'}</div></td></tr>`;
       $('pager').innerHTML = '';
       return;
     }
@@ -105,6 +117,13 @@ function batDau() {
     const khongCoDot = e.examPeriodName
       ? GiaoDien.maHoaHtml(e.examPeriodName)
       : '<span class="text-muted">Chưa chọn</span>';
+    const thaoTac = thungRac
+      ? `<button class="btn btn-secondary" data-act="restore" data-id="${e.id}"><i class="bi bi-arrow-counterclockwise"></i> Khôi phục</button>`
+      : `
+          <button class="btn-icon" data-act="view" data-id="${e.id}" title="Xem chi tiết"><i class="bi bi-eye"></i></button>
+          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/${e.banPdf ? 'tai-pdf' : 'exam-edit'}.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
+          ${coTheSua ? `<button class="btn-icon" data-act="send" data-id="${e.id}" title="Gửi duyệt"><i class="bi bi-send"></i></button>` : ''}
+          ${e.status === 'Draft' ? `<button class="btn-icon" style="color: var(--danger)" data-act="trash" data-id="${e.id}" title="Xóa đề nháp" aria-label="Xóa đề nháp ${GiaoDien.maHoaHtml(e.code)}"><i class="bi bi-trash"></i></button>` : ''}`;
     return `
       <tr>
         <td><b>${GiaoDien.maHoaHtml(e.code)}</b></td>
@@ -117,11 +136,7 @@ function batDau() {
         <td>${e.banPdf ? 'PDF V' + e.banPdf : e.questionCount}</td>
         <td>${GiaoDien.nhanTrangThai(e.status)}</td>
         <td>${GiaoDien.dinhDangNgayGio(e.updatedAt)}</td>
-        <td class="actions">
-          <button class="btn-icon" data-act="view" data-id="${e.id}" title="Xem chi tiết"><i class="bi bi-eye"></i></button>
-          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/${e.banPdf ? 'tai-pdf' : 'exam-edit'}.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
-          ${coTheSua ? `<button class="btn-icon" data-act="send" data-id="${e.id}" title="Gửi duyệt"><i class="bi bi-send"></i></button>` : ''}
-        </td>
+        <td class="actions">${thaoTac}</td>
       </tr>`;
   }
 
@@ -304,13 +319,40 @@ function batDau() {
     }
   }
 
+  async function chuyenDeNhap(deThi) {
+    const ten = `${deThi.code} – ${deThi.title}`;
+    const dongY = await GiaoDien.xacNhan({
+      title: thungRac ? 'Khôi phục đề nháp?' : 'Xóa đề nháp?',
+      message: thungRac
+        ? `Đưa “${ten}” trở lại danh sách Đề thi của tôi?`
+        : `Chuyển “${ten}” vào Thùng rác? Bạn có thể khôi phục đề sau. Các câu hỏi trong ngân hàng vẫn được giữ nguyên.`,
+      confirmText: thungRac ? 'Khôi phục' : 'Chuyển vào Thùng rác',
+      danger: !thungRac,
+      focusCancel: !thungRac
+    });
+    if (!dongY) return;
+
+    const url = `/api/exams/${deThi.id}${thungRac ? '/restore' : ''}?phienBan=${deThi.phienBan}`;
+    try {
+      if (thungRac) await API.post(url);
+      else await API.delete(url);
+      GiaoDien.thanhCong(thungRac ? 'Đã khôi phục đề nháp' : 'Đã chuyển đề nháp vào Thùng rác');
+    } catch (loi) {
+      GiaoDien.baoLoi(loi.message);
+    }
+    await taiDuLieu();
+  }
+
   // ---------- Bấm nút trong bảng ----------
   $('rows').addEventListener('click', async (e) => {
     const nut = e.target.closest('button[data-act]');
     if (!nut) return;
     const id = Number(nut.dataset.id);
 
-    if (nut.dataset.act === 'view') moChiTiet(id);
+    if (nut.dataset.act === 'trash' || nut.dataset.act === 'restore') {
+      const deThi = tatCa.find((x) => x.id === id && x.status === 'Draft');
+      if (deThi) await chuyenDeNhap(deThi);
+    } else if (nut.dataset.act === 'view') moChiTiet(id);
     else if (nut.dataset.act === 'send') {
       const deThi = tatCa.find((x) => x.id === id);
       if (deThi && (await guiDe(deThi))) taiDuLieu();
@@ -331,10 +373,10 @@ function batDau() {
   taiDanhMuc()
     .then(async () => {
       const truyVan = new URLSearchParams(location.search);
-      if ([...$('f-status').options].some((o) => o.value === truyVan.get('status')))
+      if (!thungRac && [...$('f-status').options].some((o) => o.value === truyVan.get('status')))
         $('f-status').value = truyVan.get('status');
       await taiDuLieu();
-      if (Number(truyVan.get('open'))) moChiTiet(Number(truyVan.get('open')));
+      if (!thungRac && Number(truyVan.get('open'))) moChiTiet(Number(truyVan.get('open')));
     })
     .catch((loiGapPhai) => {
       GiaoDien.baoLoi(loiGapPhai.message);

@@ -10,7 +10,11 @@ namespace QuanLyDeThiAPI.Services;
 
 public class BanNhapService(BanNhapRepository kho, PhanQuyenService quyen, DeThiRepository de)
 {
-    public object Doc(int id) => kho.Doc(quyen.Toi, id);
+    public object Doc(int id)
+    {
+        if (id != 0 && de.LayTheoId(id)?.NguoiTao != quyen.Toi) throw new LoiNghiepVu("Không tìm thấy đề", 404);
+        return kho.Doc(quyen.Toi, id);
+    }
     public object Luu(int id, Nhap n)
     {
         bool xoa = n.Data.ValueKind == JsonValueKind.Null;

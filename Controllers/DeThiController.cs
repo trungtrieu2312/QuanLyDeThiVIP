@@ -37,9 +37,28 @@ public class DeThiController : ControllerBase
     [HttpGet]
     [Authorize(Roles = VaiTroHeThong.GiaoVien)]
     public IActionResult LayDeCuaToi([FromQuery(Name = "keyword")] string? tuKhoa, [FromQuery(Name = "subjectId")] int? maMonHoc,
-        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai)
+        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai,
+        [FromQuery] bool thungRac = false)
     {
-        return Ok(_deThi.TimKiem(MaNguoiDungHienTai, tuKhoa, maMonHoc, maDotThi, trangThai));
+        return Ok(_deThi.TimKiem(MaNguoiDungHienTai, tuKhoa, maMonHoc, maDotThi, trangThai, thungRac: thungRac));
+    }
+
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = VaiTroHeThong.GiaoVien)]
+    public IActionResult XoaDeNhap(int id, [FromQuery] int phienBan)
+        => ChuyenDeNhap(id, phienBan, khoiPhuc: false);
+
+    [HttpPost("{id:int}/restore")]
+    [Authorize(Roles = VaiTroHeThong.GiaoVien)]
+    public IActionResult KhoiPhucDeNhap(int id, [FromQuery] int phienBan)
+        => ChuyenDeNhap(id, phienBan, khoiPhuc: true);
+
+    private IActionResult ChuyenDeNhap(int id, int phienBan, bool khoiPhuc)
+    {
+        if (phienBan < 1) return BadRequest(new { message = "Thiếu phiên bản đề thi." });
+        if (!_deThi.ChuyenDeNhap(id, MaNguoiDungHienTai, phienBan, khoiPhuc))
+            return Conflict(new { message = "Đề đã thay đổi hoặc không còn là bản nháp của bạn. Hãy kiểm tra lại danh sách." });
+        return NoContent();
     }
 
     // Xem chi tiết đề kèm câu hỏi và đáp án
