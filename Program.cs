@@ -113,7 +113,19 @@ if (ungDung.Environment.IsDevelopment())
 
 ungDung.UseHttpsRedirection();
 ungDung.UseDefaultFiles();   // vào "/" thì tự mở index.html
-ungDung.UseStaticFiles();    // phục vụ file trong wwwroot
+// Không dùng lại HTML cũ với mã JavaScript của bản cập nhật mới.
+// Ảnh và phông chữ vẫn dùng bộ nhớ đệm mặc định.
+ungDung.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = tep =>
+    {
+        var duoi = Path.GetExtension(tep.File.Name).ToLowerInvariant();
+        if (duoi == ".html")
+            tep.Context.Response.Headers.CacheControl = "no-store";
+        else if (duoi is ".js" or ".css")
+            tep.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
+    }
+});
 
 ungDung.UseRouting();
 ungDung.UseMiddleware<TruyVet>();

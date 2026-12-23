@@ -8,29 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="wwwroot\admin\dashboard.html" />
-    <None Include="wwwroot\admin\departments.html" />
-    <None Include="wwwroot\admin\exam-periods.html" />
-    <None Include="wwwroot\admin\exams.html" />
-    <None Include="wwwroot\admin\history.html" />
-    <None Include="wwwroot\admin\logs.html" />
-    <None Include="wwwroot\admin\subjects.html" />
-    <None Include="wwwroot\admin\users.html" />
-    <None Include="wwwroot\change-password.html" />
-    <None Include="wwwroot\css\Style.css" />
-    <None Include="wwwroot\giaovien\exam-edit.html" />
-    <None Include="wwwroot\giaovien\exams.html" />
-    <None Include="wwwroot\home.html" />
-    <None Include="wwwroot\index.html" />
-    <None Include="wwwroot\js\api.js" />
-    <None Include="wwwroot\js\exam-view.js" />
-    <None Include="wwwroot\js\layout.js" />
-    <None Include="wwwroot\js\tables.js" />
-    <None Include="wwwroot\js\ui.js" />
-    <None Include="wwwroot\khaothi\printing.html" />
-    <None Include="wwwroot\login.html" />
-    <None Include="wwwroot\truongbomon\history.html" />
-    <None Include="wwwroot\truongbomon\reviews.html" />
+    <!-- Bản chạy từ bin cũng cần đủ HTML, mô-đun JS, CSS và phông chữ của cùng bản dựng. -->
+    <Content Update="wwwroot/**/*" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
   </ItemGroup>
 
   <ItemGroup>

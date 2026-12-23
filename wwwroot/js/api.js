@@ -1,4 +1,49 @@
-﻿// ================== QUẢN LÝ ĐĂNG NHẬP (lưu trong localStorage) ==================
+﻿// Các trang cũ nạp api.js không có mã phiên bản và gọi Layout.init thay cho BoCuc.khoiTao.
+// Đổi URL một lần để lấy lại HTML mới, giữ nguyên mã đề, bộ lọc và vị trí đang xem.
+(function kiemTraGiaoDien() {
+  const diaChi = new URL(location.href);
+  const daThuLai = diaChi.searchParams.has('taiLaiGiaoDien');
+  const trangCu = !new URL(document.currentScript.src).searchParams.has('v');
+
+  function taiLai() {
+    diaChi.searchParams.set('taiLaiGiaoDien', Date.now());
+    location.replace(diaChi.href);
+  }
+
+  function baoLoi() {
+    const thongBao = document.createElement('section');
+    thongBao.className = 'card card-body';
+    thongBao.setAttribute('role', 'alert');
+    thongBao.innerHTML = `
+      <h2>Không tải được giao diện</h2>
+      <p>Hãy kiểm tra kết nối và chạy lại ứng dụng từ bản mới nhất của dự án.</p>
+      <div><button type="button" class="btn">Tải lại trang</button></div>`;
+    thongBao.querySelector('button').onclick = taiLai;
+    document.body.replaceChildren(thongBao);
+  }
+
+  if (trangCu && !daThuLai) {
+    taiLai();
+    return;
+  }
+  let loiKhoiTao = false;
+  const ghiLoi = (suKien) => {
+    if (suKien.target instanceof HTMLScriptElement || suKien instanceof ErrorEvent) loiKhoiTao = true;
+  };
+  window.addEventListener('error', ghiLoi, true);
+  document.addEventListener('DOMContentLoaded', () => {
+    window.removeEventListener('error', ghiLoi, true);
+    if (trangCu || (loiKhoiTao && !document.querySelector('.shell'))) {
+      if (daThuLai) baoLoi();
+      else taiLai();
+    } else if (daThuLai) {
+      diaChi.searchParams.delete('taiLaiGiaoDien');
+      history.replaceState(history.state, '', diaChi.href);
+    }
+  }, { once: true });
+})();
+
+// ================== QUẢN LÝ ĐĂNG NHẬP (lưu trong localStorage) ==================
 const XacThuc = {
   layToken() {
     return localStorage.getItem('token');
@@ -42,7 +87,7 @@ const XacThuc = {
 
   // Trang nào cần đăng nhập thì gọi hàm này; chưa đăng nhập sẽ bị đưa về trang login
   yeuCauDangNhap() {
-    if (!this.daDangNhap()) {
+    if (!this.daDangNhap() || !this.layNguoiDung()?.role) {
       this.dangXuat();
       return null;
     }

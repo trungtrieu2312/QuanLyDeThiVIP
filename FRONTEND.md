@@ -49,3 +49,16 @@ Chọn đúng cơ sở dữ liệu MySQL của ứng dụng và chạy `database
 - Khi sửa, gửi trường `phienBan` lấy từ đề đã mở trong nội dung PUT. Khi gửi duyệt, dùng `POST /api/exams/{id}/submit?phienBan=N` với phiên bản vừa lưu.
 - Mở cùng một đề nháp ở hai tab. Lưu ở tab đầu rồi thử lưu ở tab thứ hai. Kiểm tra phản hồi 409, nội dung và lịch sử trên máy chủ. Nếu cần giữ cả hai bản, sao chép phần sửa ở tab thứ hai, tải lại, chọn bỏ bản nháp cũ rồi ghép thay đổi vào đề mới nhất.
 - Thử làm chậm mạng, bấm Lưu và gõ thêm. Trang phải cảnh báo khi rời đi. Tải lại cùng tab và khôi phục để kiểm tra phần vừa gõ. Sau khi lưu hết thay đổi, trang không được cảnh báo nữa.
+
+## Khi trang mất menu và dừng ở “Đang tải…”
+
+HTML cũ gọi `Layout.init`, còn mã mới dùng `BoCuc.khoiTao`. Hãy dừng tiến trình đang chạy, cập nhật mã nguồn rồi chạy từ thư mục có `QuanLyDeThiAPI.csproj`.
+
+```sh
+git pull --ff-only origin master
+dotnet run --project QuanLyDeThiAPI.csproj --no-launch-profile --urls http://localhost:5000
+```
+
+Mở `http://localhost:5000/login.html` và dùng Ctrl + F5 một lần nếu trình duyệt còn giữ bản cũ. Khi phát hành, dùng toàn bộ thư mục do `dotnet publish` tạo ra, gồm cả `wwwroot`. Giữ nguyên cấu hình kết nối và kho PDF của máy chủ.
+
+Các trang nạp CSS và JavaScript kèm tham số phiên bản `?v=6`. Trang mới cần giữ tham số này trên đường dẫn `/js/api.js`. Máy chủ yêu cầu kiểm tra lại JS, CSS và không lưu HTML trong bộ nhớ đệm. Nếu phát hiện HTML cũ, trang chỉ tự tải lại một lần và giữ các tham số như mã đề.
