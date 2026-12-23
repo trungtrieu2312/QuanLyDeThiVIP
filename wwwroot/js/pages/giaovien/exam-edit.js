@@ -413,13 +413,7 @@ function batDau() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) luuNhapNgay();
   });
-  window.addEventListener('beforeunload', (e) => {
-    if (chuaLuu || noiDungDangGui !== null) {
-      luuNhapNgay();
-      e.preventDefault();
-      e.returnValue = '';
-    }
-  });
+  BoCuc.canhBaoRoiTrang(() => chuaLuu || noiDungDangGui !== null, luuNhapNgay);
 
   async function khoiTao() {
     try {

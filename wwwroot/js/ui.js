@@ -87,13 +87,14 @@
     confirmText: chuXacNhan = 'Đồng ý',
     cancelText: chuHuy = 'Hủy',
     danger: nguyHiem = false,
+    focusCancel: uuTienHuy = false,
     explicit: batBuocChon = false
   } = {}) {
     return new Promise((traKetQua) => {
       const khung = document.createElement('div');
       khung.className = 'modal-backdrop';
       khung.innerHTML = `
-        <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-label="${GiaoDien.maHoaHtml(tieuDe)}">
           <div class="modal-head">
             <i class="bi bi-${nguyHiem ? 'exclamation-triangle-fill' : 'question-circle-fill'}"
                style="color: var(--${nguyHiem ? 'danger' : 'primary'})"></i>
@@ -106,12 +107,21 @@
           </div>
         </div>`;
 
+      const truocDo = document.activeElement;
+      const nen = uuTienHuy ? [...document.querySelectorAll('.shell:not([inert]), .modal-backdrop:not(.hidden, [inert])')] : [];
+      nen.forEach((el) => (el.inert = true));
       const khiNhanPhim = (e) => {
-        if (!batBuocChon && e.key === 'Escape') dong(false);
+        if (e.key !== 'Escape' || khung !== [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1)) return;
+        // Esc chỉ tác động lên hộp thoại trên cùng, không đóng biểu mẫu bên dưới.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!batBuocChon) dong(false);
       };
       const dong = (ketQua) => {
-        document.removeEventListener('keydown', khiNhanPhim);
+        window.removeEventListener('keydown', khiNhanPhim, true);
         khung.remove();
+        nen.forEach((el) => (el.inert = false));
+        if (uuTienHuy) truocDo?.focus({ preventScroll: true });
         traKetQua(ketQua);
       };
 
@@ -120,9 +130,9 @@
         const nut = e.target.closest('[data-r]');
         if (nut) dong(nut.dataset.r === '1');
       });
-      document.addEventListener('keydown', khiNhanPhim);
+      window.addEventListener('keydown', khiNhanPhim, true);
       document.body.appendChild(khung);
-      khung.querySelector('[data-r="1"]').focus();
+      khung.querySelector(uuTienHuy ? '[data-r="0"]' : '[data-r="1"]').focus();
     });
   },
 
@@ -192,18 +202,30 @@ document.addEventListener('input', (e) => {
   const bieuMau = e.target.closest('.modal form');
   if (bieuMau) bieuMauDaSua.add(bieuMau);
 });
-function coTheHuy(hopThoaiMo) {
+async function xacNhanHuy(e, hopThoaiMo) {
   const bieuMau = hopThoaiMo?.querySelector('form');
-  if (!bieuMau || !bieuMauDaSua.has(bieuMau)) return true;
-  if (!window.confirm('Bạn có thay đổi chưa lưu. Bỏ các thay đổi và đóng cửa sổ?')) return false;
-  bieuMauDaSua.delete(bieuMau);
-  return true;
+  if (!bieuMau || !bieuMauDaSua.has(bieuMau)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (hopThoaiMo.inert) return;
+  const dongY = await GiaoDien.xacNhan({
+    title: 'Bỏ thay đổi chưa lưu?',
+    message: 'Nếu đóng biểu mẫu, bạn sẽ mất những thay đổi vừa nhập.',
+    cancelText: 'Tiếp tục sửa',
+    confirmText: 'Bỏ thay đổi',
+    danger: true,
+    focusCancel: true
+  });
+  if (dongY) {
+    bieuMauDaSua.delete(bieuMau);
+    hopThoaiMo.classList.add('hidden');
+  }
 }
 document.addEventListener(
   'click',
   (e) => {
     const nutBam = e.target.closest('[data-close]');
-    if (nutBam && !coTheHuy(document.getElementById(nutBam.dataset.close))) e.stopImmediatePropagation();
+    if (nutBam) xacNhanHuy(e, document.getElementById(nutBam.dataset.close));
   },
   true
 );
@@ -211,11 +233,7 @@ document.addEventListener(
   'keydown',
   (e) => {
     if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    const hopThoaiMo = [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1);
-    if (!coTheHuy(hopThoaiMo)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
+    xacNhanHuy(e, [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1));
   },
   true
 );

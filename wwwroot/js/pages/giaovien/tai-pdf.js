@@ -40,12 +40,7 @@ async function khoiTao() {
     xemPdf(lay('cu'), de);
   }
   mau.oninput = () => (daSua = true);
-  window.addEventListener('beforeunload', (e) => {
-    if (daSua) {
-      e.preventDefault();
-      e.returnValue = '';
-    }
-  });
+  BoCuc.canhBaoRoiTrang(() => daSua);
   for (const tep of [o.de, o.dapAn])
     tep.onchange = () => {
       daSua = true;

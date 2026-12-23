@@ -264,11 +264,7 @@ const BoCuc = {
 
         <footer class="ft">
           <div class="ft-brand"><i class="bi bi-mortarboard-fill"></i><div>Hệ thống quản lý đề thi<small>© ${nam} · Hệ thống khảo thí</small></div></div>
-          <nav class="ft-links" aria-label="Chân trang">
-            <a href="${TRANG_CHU}"><i class="bi bi-house-door"></i> Trang chủ</a>
-            <a href="/change-password.html"><i class="bi bi-key"></i> Đổi mật khẩu</a>
-            <button type="button" class="btn-icon" id="to-top" aria-label="Về đầu trang" title="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
-          </nav>
+          <button type="button" class="btn-icon" id="to-top" aria-label="Về đầu trang" title="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
         </footer>
         <dialog class="finder" aria-label="Tìm chức năng">
           <div class="finder-head">
@@ -303,6 +299,51 @@ const BoCuc = {
     };
     ve();
     return nguoiDung;
+  },
+
+  // Chỉ bỏ qua cảnh báo của trình duyệt cho lần chuyển trang vừa được xác nhận.
+  canhBaoRoiTrang(coThayDoi, truocKhiRoi = () => {}) {
+    this.coThayDoi = coThayDoi;
+    let daXacNhan = false;
+    this.choPhepRoiTrang = () => {
+      daXacNhan = true;
+    };
+    window.addEventListener('pageshow', () => {
+      daXacNhan = false;
+    });
+    window.addEventListener('beforeunload', (e) => {
+      const daHoi = daXacNhan;
+      daXacNhan = false;
+      if (daHoi || !coThayDoi()) return;
+      truocKhiRoi();
+      e.preventDefault();
+      e.returnValue = '';
+    });
+
+    const khung = document.querySelector('.shell');
+    khung.addEventListener('click', async (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const link = e.target.closest('a[href]');
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+      if (link.origin !== location.origin || !coThayDoi()) return;
+      if (link.href.includes('#') && link.href.split('#')[0] === location.href.split('#')[0]) return;
+
+      e.preventDefault();
+      if (khung.inert) return;
+      // Hộp tìm chức năng dùng showModal(), phải đóng trước khi hiện xác nhận.
+      link.closest('dialog[open]')?.close();
+      const dongY = await GiaoDien.xacNhan({
+        title: 'Rời trang khi chưa lưu?',
+        message: 'Đề thi có thay đổi chưa lưu lên máy chủ. Bạn có thể ở lại để lưu trước khi rời trang.',
+        cancelText: 'Ở lại',
+        confirmText: 'Rời trang',
+        focusCancel: true
+      });
+      if (!dongY) return;
+      truocKhiRoi();
+      this.choPhepRoiTrang();
+      location.assign(link.href);
+    });
   },
 
   ganSuKien(khungTrang) {
@@ -415,7 +456,10 @@ const BoCuc = {
       datThanhBen(false);
       datDanhSachMo(!danhSachMo.classList.contains('open'));
     });
-    danhSachMo.addEventListener('click', (e) => e.stopPropagation());
+    danhSachMo.addEventListener('click', (e) => {
+      // Cho liên kết đi qua bộ xử lý cảnh báo rời trang của khung.
+      if (!e.target.closest('a[href]')) e.stopPropagation();
+    });
     document.addEventListener('click', () => datDanhSachMo(false));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -426,9 +470,13 @@ const BoCuc = {
 
     khungTrang.querySelector('#logout-btn').addEventListener('click', async () => {
       datDanhSachMo(false);
+      const chuaLuu = BoCuc.coThayDoi?.();
       const thanhCong = await GiaoDien.xacNhan({
         title: 'Đăng xuất',
-        message: 'Bạn có chắc muốn đăng xuất?',
+        message: chuaLuu
+          ? 'Đăng xuất sẽ xóa bản nháp trong tab và làm mất các thay đổi chưa lưu. Bạn vẫn muốn đăng xuất?'
+          : 'Bạn có chắc muốn đăng xuất?',
+        focusCancel: chuaLuu,
         confirmText: 'Đăng xuất',
         danger: true
       });
@@ -439,6 +487,7 @@ const BoCuc = {
           GiaoDien.baoLoi(loi.message);
           return;
         }
+        if (chuaLuu) BoCuc.choPhepRoiTrang();
         XacThuc.dangXuat();
       }
     });
