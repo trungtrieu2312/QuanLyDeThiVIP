@@ -20,7 +20,7 @@
         <div class="toolbar">
             <div class="input-icon grow">
                 <i class="bi bi-search"></i>
-                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo mã hoặc tên bộ môn">
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo mã, bộ môn hoặc khoa">
             </div>
             <select id="f-status" class="form-control">
                 <option value="">Tất cả trạng thái</option>
@@ -35,7 +35,7 @@
                     <thead>
                         <tr>
                             <th>Mã</th>
-                            <th>Tên bộ môn</th>
+                            <th>Tên bộ môn</th><th>Khoa</th>
                             <th>Trưởng bộ môn</th>
                             <th>Số môn học</th>
                             <th>Trạng thái</th>
@@ -54,6 +54,10 @@
             <div class="modal-head"><i class="bi bi-diagram-3" style="color: var(--primary)"></i><span id="dm-title"></span></div>
             <form id="dept-form" novalidate>
                 <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <div class="form-group">
+                        <label for="d-khoa">Khoa</label>
+                        <select id="d-khoa" class="form-control"></select>
+                    </div>
                     <div class="form-group">
                         <label for="d-code">Mã bộ môn</label>
                         <input id="d-code" aria-required="true" class="form-control" maxlength="20" style="text-transform: uppercase">

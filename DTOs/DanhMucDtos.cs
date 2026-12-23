@@ -6,6 +6,8 @@ namespace QuanLyDeThiAPI.DTOs;
 
 public class YeuCauBoMon
 {
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn khoa")]
+    public int MaKhoa { get; set; }
     [JsonPropertyName("code")]
     [Required(ErrorMessage = "Vui lòng nhập mã bộ môn")]
     [StringLength(20)]

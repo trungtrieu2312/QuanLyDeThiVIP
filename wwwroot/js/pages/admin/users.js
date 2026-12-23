@@ -28,12 +28,23 @@ function batDau() {
     $('f-role').innerHTML = '<option value="">Tất cả vai trò</option>' + luaChonVaiTro;
     $('u-role').innerHTML = '<option value="">-- Chọn vai trò --</option>' + luaChonVaiTro;
 
-    const nhanBoMon = (d) => d.name + (d.isActive ? '' : ' (đã ẩn)');
+    const nhanBoMon = (d) => d.tenKhoa + ' · ' + d.name + (d.isActive ? '' : ' (đã ẩn)');
     const luaChonBoMon = cacBoMon
       .map((d) => `<option value="${d.id}">${GiaoDien.maHoaHtml(nhanBoMon(d))}</option>`)
       .join('');
     $('f-dept').innerHTML = '<option value="">Tất cả bộ môn</option>' + luaChonBoMon;
-    $('u-dept').innerHTML = '<option value="">-- Chọn bộ môn --</option>' + luaChonBoMon;
+    const cacKhoa = new Map(cacBoMon.filter((d) => d.isActive).map((d) => [d.maKhoa, d.tenKhoa]));
+    $('u-khoa').replaceChildren(
+      new Option('Chọn khoa', ''),
+      ...Array.from(cacKhoa, ([id, ten]) => new Option(ten, id))
+    );
+    $('u-khoa').onchange = () =>
+      $('u-dept').replaceChildren(
+        new Option('Chọn bộ môn', ''),
+        ...cacBoMon
+          .filter((d) => d.isActive && d.maKhoa === Number($('u-khoa').value))
+          .map((d) => new Option(d.name, d.id))
+      );
   }
 
   // ---------- Nạp danh sách người dùng ----------
@@ -146,6 +157,8 @@ function batDau() {
     $('u-role').value = nguoiDung ? nguoiDung.role : '';
     $('u-role').disabled = !!banThan; // không tự đổi vai trò của mình
     $('u-role-hint').classList.toggle('hidden', !banThan);
+    $('u-khoa').value = cacBoMon.find((d) => d.id === nguoiDung?.departmentId)?.maKhoa || '';
+    $('u-khoa').onchange();
     $('u-dept').value = nguoiDung && nguoiDung.departmentId ? String(nguoiDung.departmentId) : '';
     dongBoBoMon();
 

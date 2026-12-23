@@ -25,6 +25,13 @@ const TRINH_DON = {
       ready: true
     },
     {
+      href: '/admin/khoa.html',
+      icon: 'buildings',
+      text: 'Khoa',
+      desc: 'Quản lý khoa và thống kê bộ môn',
+      ready: true
+    },
+    {
       href: '/admin/departments.html',
       icon: 'diagram-3',
       text: 'Bộ môn',

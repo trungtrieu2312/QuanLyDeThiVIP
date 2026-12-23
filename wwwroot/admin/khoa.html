@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Khoa</title>
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="/css/Style.css?v=clinical4">
+</head>
+<body>
+    <main id="content">
+        <div class="page-header">
+            <div>
+                <h1>Quản lý khoa</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+            <button class="btn" id="add-btn"><i class="bi bi-plus-lg"></i> Thêm khoa</button>
+        </div>
+
+        <div class="toolbar">
+            <div class="input-icon grow">
+                <i class="bi bi-search"></i>
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo mã hoặc tên khoa">
+            </div>
+            <select id="f-status" class="form-control">
+                <option value="">Tất cả trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="hidden">Đã ẩn</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên khoa</th>
+                            <th>Bộ môn</th>
+                            <th>Giáo viên</th><th>Đề thi</th>
+                            <th>Trạng thái</th>
+                            <th class="text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hộp thoại Thêm / Sửa -->
+    <div id="dept-modal" class="modal-backdrop hidden">
+        <div class="modal">
+            <div class="modal-head"><i class="bi bi-diagram-3" style="color: var(--primary)"></i><span id="dm-title"></span></div>
+            <form id="dept-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <div class="form-group">
+                        <label for="d-code">Mã khoa</label>
+                        <input id="d-code" aria-required="true" class="form-control" maxlength="20" style="text-transform: uppercase">
+                        <div class="hint">Ví dụ: CNTT. Mã tự động viết hoa và không được trùng.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="d-name">Tên khoa</label>
+                        <input id="d-name" aria-required="true" class="form-control" maxlength="150">
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="dept-modal">Hủy</button>
+                    <button type="submit" class="btn" id="dm-submit"><i class="bi bi-check-lg"></i> Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js?v=clinical4"></script>
+    <script src="/js/layout.js?v=clinical5"></script>
+    <script src="/js/tables.js?v=clinical4"></script>
+    <script type="module" src="/js/pages/admin/khoa.js"></script>
+</body>
+</html>

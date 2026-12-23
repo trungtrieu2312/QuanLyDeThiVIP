@@ -13,9 +13,9 @@ public class BoMonDAL
     }
 
     private const string LenhTruyVan =
-        "SELECT d.id, d.code, d.name, d.head_user_id, d.is_active, d.created_at, " +
+        "SELECT d.khoa_id,k.name AS ten_khoa,d.id, d.code, d.name, d.head_user_id, d.is_active, d.created_at, " +
         "u.full_name AS head_user_name " +
-        "FROM bo_mon d LEFT JOIN nguoi_dung u ON u.id = d.head_user_id ";
+        "FROM bo_mon d JOIN khoa k ON k.id=d.khoa_id LEFT JOIN nguoi_dung u ON u.id = d.head_user_id ";
 
     public List<BoMon> LayTatCa(bool chiHoatDong = false)
     {
@@ -65,23 +65,25 @@ public class BoMonDAL
         return Convert.ToInt32(lenh.ExecuteScalar()) > 0;
     }
 
-    public int Them(string ma, string ten)
+    public int Them(string ma, string ten, int maKhoa)
     {
         using var ketNoi = _csdl.TaoKetNoi();
         using var lenh = new MySqlCommand(
-            "INSERT INTO bo_mon (code, name) VALUES (@code, @name); SELECT LAST_INSERT_ID();", ketNoi);
+            "INSERT INTO bo_mon (code, name,khoa_id) VALUES (@code, @name,@khoa); SELECT LAST_INSERT_ID();", ketNoi);
         lenh.Parameters.AddWithValue("@code", ma);
         lenh.Parameters.AddWithValue("@name", ten);
+        lenh.Parameters.AddWithValue("@khoa", maKhoa);
         return Convert.ToInt32(lenh.ExecuteScalar());
     }
 
-    public void Sua(int id, string ma, string ten)
+    public void Sua(int id, string ma, string ten, int maKhoa)
     {
         using var ketNoi = _csdl.TaoKetNoi();
         using var lenh = new MySqlCommand(
-            "UPDATE bo_mon SET code = @code, name = @name WHERE id = @id", ketNoi);
+            "UPDATE bo_mon SET khoa_id=@khoa, code = @code, name = @name WHERE id = @id", ketNoi);
         lenh.Parameters.AddWithValue("@code", ma);
         lenh.Parameters.AddWithValue("@name", ten);
+        lenh.Parameters.AddWithValue("@khoa", maKhoa);
         lenh.Parameters.AddWithValue("@id", id);
         lenh.ExecuteNonQuery();
     }
@@ -114,6 +116,8 @@ public class BoMonDAL
         return new BoMon
         {
             Id = boDoc.GetInt32("id"),
+            MaKhoa = boDoc.GetInt32("khoa_id"),
+            TenKhoa = boDoc.GetString("ten_khoa"),
             Ma = boDoc.GetString("code"),
             Ten = boDoc.GetString("name"),
             MaTruongBoMon = boDoc.IsDBNull(truongBoMon) ? null : boDoc.GetInt32(truongBoMon),

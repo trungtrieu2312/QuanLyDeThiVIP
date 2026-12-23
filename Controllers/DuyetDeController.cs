@@ -32,8 +32,8 @@ public class DuyetDeController : ControllerBase
         [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai)
     {
         var toi = _nguoiDung.LayTheoId(MaNguoiDungHienTai);
-        if (toi?.MaBoMon == null)
-            return BadRequest(new { message = "Tài khoản chưa thuộc bộ môn nào, hãy liên hệ Admin" });
+        if (toi?.MaBoMon == null || _boMon.LayTheoId(toi.MaBoMon.Value)?.MaTruongBoMon != toi.Id)
+            return BadRequest(new { message = "Tài khoản chưa được phân công phụ trách bộ môn" });
 
         var danhSach = _deThi.TimKiem(null, tuKhoa, maMonHoc, maDotThi, trangThai,
             maBoMon: toi.MaBoMon, boQuaNhap: true);
@@ -75,8 +75,8 @@ public class DuyetDeController : ControllerBase
     public IActionResult LayDaXuLy()
     {
         var toi = _nguoiDung.LayTheoId(MaNguoiDungHienTai);
-        if (toi?.MaBoMon == null)
-            return BadRequest(new { message = "Tài khoản chưa thuộc bộ môn nào, hãy liên hệ Admin" });
+        if (toi?.MaBoMon == null || _boMon.LayTheoId(toi.MaBoMon.Value)?.MaTruongBoMon != toi.Id)
+            return BadRequest(new { message = "Tài khoản chưa được phân công phụ trách bộ môn" });
 
         return Ok(_deThi.LayDaXuLyTheoBoMon(toi.MaBoMon.Value));
     }
@@ -124,8 +124,8 @@ public class DuyetDeController : ControllerBase
     private (DeThi? deThi, NguoiDung? toi, IActionResult? loi) TaiDeThi(int id, bool kemCauHoi = false)
     {
         var toi = _nguoiDung.LayTheoId(MaNguoiDungHienTai);
-        if (toi?.MaBoMon == null)
-            return (null, null, BadRequest(new { message = "Tài khoản chưa thuộc bộ môn nào, hãy liên hệ Admin" }));
+        if (toi?.MaBoMon == null || _boMon.LayTheoId(toi.MaBoMon.Value)?.MaTruongBoMon != toi.Id)
+            return (null, null, BadRequest(new { message = "Tài khoản chưa được phân công phụ trách bộ môn" }));
 
         var deThi = _deThi.LayTheoId(id, kemCauHoi);
 

@@ -21,6 +21,7 @@ trinhTao.Services.AddSingleton<DichVuXuatPdf>();
 trinhTao.Services.AddHttpContextAccessor();   // để ActivityLogger lấy được người dùng và IP
 trinhTao.Services.AddScoped<NhatKyHoatDongDAL>();
 trinhTao.Services.AddScoped<ThongKeDAL>();
+trinhTao.Services.AddScoped<KhoaDAL>();
 trinhTao.Services.AddScoped<GhiNhatKy>();
 
 // Tạo JWT
@@ -31,6 +32,19 @@ trinhTao.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(tuyChon =>
     {
+        // Chặn ngay phiên đăng nhập cũ khi tài khoản bị khóa hoặc đổi vai trò.
+        tuyChon.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = nguCanh =>
+            {
+                var taiKhoan = nguCanh.HttpContext.RequestServices.GetRequiredService<NguoiDungDAL>();
+                if (!int.TryParse(nguCanh.Principal?.FindFirst("sub")?.Value, out var id)
+                    || taiKhoan.LayTheoId(id) is not { DaKhoa: false } nguoiDung
+                    || nguoiDung.TenVaiTro != nguCanh.Principal?.FindFirst("role")?.Value)
+                    nguCanh.Fail("Tài khoản đã thay đổi. Hãy đăng nhập lại.");
+                return Task.CompletedTask;
+            }
+        };
         tuyChon.MapInboundClaims = false;   // giữ nguyên tên claim: sub, role, name...
         tuyChon.TokenValidationParameters = new TokenValidationParameters
         {

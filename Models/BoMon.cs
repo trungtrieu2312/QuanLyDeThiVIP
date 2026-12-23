@@ -4,6 +4,8 @@ namespace QuanLyDeThiAPI.Models;
 
 public class BoMon
 {
+    public int MaKhoa { get; set; }
+    public string TenKhoa { get; set; } = "";
     public int Id { get; set; }
     [JsonPropertyName("code")]
     public string Ma { get; set; } = null!;

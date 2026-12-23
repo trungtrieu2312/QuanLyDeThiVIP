@@ -78,6 +78,10 @@ public class NguoiDungController : ControllerBase
         var loi = KiemTraVaiTroVaBoMon(yeuCau.VaiTro, yeuCau.MaBoMon, out var maBoMon);
         if (loi != null) return BadRequest(new { message = loi });
 
+        if (_boMon.LayTatCa().Any(b => b.MaTruongBoMon == id &&
+            (b.Id != maBoMon || yeuCau.VaiTro != VaiTroHeThong.TruongBoMon)))
+            return BadRequest(new { message = "Hãy bỏ gán trưởng bộ môn trước khi chuyển tài khoản." });
+
         _nguoiDung.Sua(id, yeuCau.HoTen.Trim(), yeuCau.VaiTro, maBoMon);
 
         _ghiNhatKy.Ghi("UpdateUser", "User", id, $"Sửa tài khoản {nguoiDung.Email}, vai trò mới {yeuCau.VaiTro}");
@@ -94,6 +98,8 @@ public class NguoiDungController : ControllerBase
         if (id == MaNguoiDungHienTai)
             return BadRequest(new { message = "Không thể tự khóa tài khoản của chính mình" });
 
+        if (yeuCau.DaKhoa && _boMon.LayTatCa().Any(b => b.MaTruongBoMon == id))
+            return BadRequest(new { message = "Hãy bỏ gán trưởng bộ môn trước khi khóa tài khoản." });
         _nguoiDung.DatTrangThaiKhoa(id, yeuCau.DaKhoa);
 
         _ghiNhatKy.Ghi(yeuCau.DaKhoa ? "LockUser" : "UnlockUser", "User", id, $"{(yeuCau.DaKhoa ? "Khóa" : "Mở khóa")} tài khoản");
@@ -129,8 +135,8 @@ public class NguoiDungController : ControllerBase
 
         if (maBoMon == null)
             return "Giáo viên và Trưởng bộ môn phải thuộc một bộ môn";
-        if (!_boMon.TonTai(maBoMon.Value))
-            return "Bộ môn không tồn tại";
+        if (_boMon.LayTheoId(maBoMon.Value)?.DangHoatDong != true)
+            return "Bộ môn không tồn tại hoặc đã ngừng hoạt động";
 
         maBoMonSauCung = maBoMon;
         return null;

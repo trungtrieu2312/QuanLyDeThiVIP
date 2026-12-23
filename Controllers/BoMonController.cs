@@ -11,11 +11,13 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]   // mọi người đã đăng nhập được xem; thêm/sửa chỉ Admin (đặt riêng từng hàm)
 public class BoMonController : ControllerBase
 {
+    private readonly KhoaDAL _khoa;
     private readonly BoMonDAL _boMon;
     private readonly NguoiDungDAL _nguoiDung;
 
-    public BoMonController(BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
+    public BoMonController(KhoaDAL khoa, BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
     {
+        _khoa = khoa;
         _boMon = danhSachBoMon;
         _nguoiDung = danhSachNguoiDung;
     }
@@ -37,11 +39,13 @@ public class BoMonController : ControllerBase
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
     public IActionResult Tao(YeuCauBoMon yeuCau)
     {
+        if (!_khoa.LayTatCa().Any(k => k.Id == yeuCau.MaKhoa && k.HoatDong))
+            return BadRequest(new { message = "Hãy chọn khoa đang hoạt động" });
         var ma = yeuCau.Ma.Trim().ToUpperInvariant();
         if (_boMon.MaDaTonTai(ma))
             return BadRequest(new { message = "Mã bộ môn đã tồn tại" });
 
-        int id = _boMon.Them(ma, yeuCau.Ten.Trim());
+        int id = _boMon.Them(ma, yeuCau.Ten.Trim(), yeuCau.MaKhoa);
         return CreatedAtAction(nameof(LayTheoId), new { id }, _boMon.LayTheoId(id));
     }
 
@@ -51,11 +55,13 @@ public class BoMonController : ControllerBase
     {
         if (!_boMon.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
 
+        if (!_khoa.LayTatCa().Any(k => k.Id == yeuCau.MaKhoa && k.HoatDong))
+            return BadRequest(new { message = "Hãy chọn khoa đang hoạt động" });
         var ma = yeuCau.Ma.Trim().ToUpperInvariant();
         if (_boMon.MaDaTonTai(ma, id))
             return BadRequest(new { message = "Mã bộ môn đã tồn tại" });
 
-        _boMon.Sua(id, ma, yeuCau.Ten.Trim());
+        _boMon.Sua(id, ma, yeuCau.Ten.Trim(), yeuCau.MaKhoa);
         return Ok(_boMon.LayTheoId(id));
     }
 
@@ -69,6 +75,8 @@ public class BoMonController : ControllerBase
         if (!yeuCau.DangHoatDong && _boMon.CoMonDangHoatDong(id))
             return BadRequest(new { message = "Bộ môn còn môn học đang hoạt động, hãy ẩn các môn học trước" });
 
+        if (yeuCau.DangHoatDong && !_khoa.LayTatCa().Any(k => k.Id == _boMon.LayTheoId(id)?.MaKhoa && k.HoatDong))
+            return BadRequest(new { message = "Khoa đã ngừng hoạt động" });
         _boMon.DatHoatDong(id, yeuCau.DangHoatDong);
         return Ok(new { message = yeuCau.DangHoatDong ? "Đã kích hoạt bộ môn" : "Đã ẩn bộ môn" });
     }

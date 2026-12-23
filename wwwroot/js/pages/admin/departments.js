@@ -8,19 +8,24 @@ function batDau() {
   let maDangSua = null; // null = thêm mới
   let boMonPhuTrach = null; // bộ môn đang gán Trưởng bộ môn
 
-  const DANG_TAI = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+  const DANG_TAI = `<tr><td colspan="7"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
   const dongLoi = (loiNhan) =>
-    `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiNhan)}</div></td></tr>`;
+    `<tr><td colspan="7"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiNhan)}</div></td></tr>`;
 
   // ---------- Nạp dữ liệu ----------
   async function taiDuLieu() {
     $('rows').innerHTML = DANG_TAI;
     try {
-      const [danhSachBoMon, cacMonHoc] = await Promise.all([
+      const [danhSachBoMon, cacMonHoc, cacKhoa] = await Promise.all([
         API.get('/api/departments'),
-        API.get('/api/subjects' + taoTruyVan({ onlyActive: true }))
+        API.get('/api/subjects' + taoTruyVan({ onlyActive: true })),
+        API.get('/api/khoa')
       ]);
       cacBoMon = danhSachBoMon;
+      $('d-khoa').replaceChildren(
+        new Option('Chọn khoa', ''),
+        ...cacKhoa.filter((k) => k.hoatDong).map((k) => new Option(k.ten, k.id))
+      );
       soMonHoc = {};
       cacMonHoc.forEach((s) => {
         soMonHoc[s.departmentId] = (soMonHoc[s.departmentId] || 0) + 1;
@@ -38,6 +43,7 @@ function batDau() {
     return cacBoMon.filter(
       (d) =>
         (!tuKhoaTimKiem ||
+          d.tenKhoa.toLowerCase().includes(tuKhoaTimKiem) ||
           d.code.toLowerCase().includes(tuKhoaTimKiem) ||
           d.name.toLowerCase().includes(tuKhoaTimKiem)) &&
         (!trangThaiDe || (trangThaiDe === 'active') === d.isActive)
@@ -45,7 +51,7 @@ function batDau() {
   }
 
   const dongTrongTrang = danhMuc(
-    ['code', 'name', 'headUserName', (d) => soMonHoc[d.id] || 0, 'isActive'],
+    ['code', 'name', 'tenKhoa', 'headUserName', (d) => soMonHoc[d.id] || 0, 'isActive'],
     hienThi
   );
   function hienThi() {
@@ -57,7 +63,7 @@ function batDau() {
 
     if (danhSach.length === 0) {
       $('rows').innerHTML =
-        `<tr><td colspan="6"><div class="empty"><i class="bi bi-diagram-3"></i>Không có bộ môn phù hợp</div></td></tr>`;
+        `<tr><td colspan="7"><div class="empty"><i class="bi bi-diagram-3"></i>Không có bộ môn phù hợp</div></td></tr>`;
       return;
     }
     $('rows').innerHTML = dongTrongTrang(danhSach).map(taoHtmlDong).join('');
@@ -75,7 +81,7 @@ function batDau() {
       <tr>
         <td><b>${GiaoDien.maHoaHtml(d.code)}</b></td>
         <td>${GiaoDien.maHoaHtml(d.name)}</td>
-        <td>${truongBoMon}</td>
+        <td>${GiaoDien.maHoaHtml(d.tenKhoa)}</td><td>${truongBoMon}</td>
         <td>${soMonHoc[d.id] || 0}</td>
         <td>${trangThai}</td>
         <td class="actions">
@@ -102,6 +108,7 @@ function batDau() {
     maDangSua = boMon ? boMon.id : null;
     $('dm-title').textContent = boMon ? 'Sửa bộ môn' : 'Thêm bộ môn';
     $('d-code').value = boMon ? boMon.code : '';
+    $('d-khoa').value = boMon?.maKhoa || '';
     $('d-name').value = boMon ? boMon.name : '';
     moHopThoai('dept-modal');
     $('d-code').focus();
@@ -110,6 +117,8 @@ function batDau() {
 
   $('dept-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const maKhoa = Number($('d-khoa').value);
+    if (!maKhoa) return GiaoDien.loiTruong('d-khoa', 'Hãy chọn khoa đang hoạt động');
     const ma = $('d-code').value.trim();
     const ten = $('d-name').value.trim();
     if (!ma) return GiaoDien.loiTruong('d-code', 'Vui lòng nhập mã bộ môn');
@@ -119,10 +128,10 @@ function batDau() {
     GiaoDien.datTrangThaiTai(nut, true, 'Đang lưu...');
     try {
       if (maDangSua) {
-        await API.put(`/api/departments/${maDangSua}`, { code: ma, name: ten });
+        await API.put(`/api/departments/${maDangSua}`, { code: ma, name: ten, maKhoa });
         GiaoDien.thanhCong('Đã cập nhật bộ môn');
       } else {
-        await API.post('/api/departments', { code: ma, name: ten });
+        await API.post('/api/departments', { code: ma, name: ten, maKhoa });
         GiaoDien.thanhCong('Đã thêm bộ môn');
       }
       dongHopThoai('dept-modal');
