@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lịch sử in</title>
+    <link rel="stylesheet" href="/css/icons.css" />
+    <link rel="stylesheet" href="/css/Style.css" />
+  </head>
+  <body>
+    <main id="content">
+      <div class="page-header">
+        <div>
+          <h1>Lịch sử in và xuất PDF</h1>
+          <p>Số bản do người dùng yêu cầu. Máy in không gửi lại số bản thực tế.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="input-icon grow">
+          <i class="bi bi-search"></i>
+          <input
+            id="tu"
+            class="form-control"
+            placeholder="Tìm mã đề, tên đề hoặc người thực hiện"
+            style="width: 100%"
+          />
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Đề thi</th>
+                <th>Người thực hiện</th>
+                <th>Thao tác</th>
+                <th>Số bản</th>
+                <th>Lý do</th>
+              </tr>
+            </thead>
+            <tbody id="dong"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button class="btn btn-secondary" id="truoc">Trang trước</button><span id="trang"></span
+          ><button class="btn btn-secondary" id="sau">Trang sau</button>
+        </div>
+      </div>
+    </main>
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/layout.js"></script>
+    <script type="module" src="/js/pages/lich-su-in.js"></script>
+  </body>
+</html>

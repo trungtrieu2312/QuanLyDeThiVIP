@@ -1,11 +1,12 @@
-const toi = BoCuc.khoiTao({ title: 'Kiểm tra và in đề', roles: ['KhaoThi'] });
+import { xemPdf } from '../../tai-lieu.js';
+const toi = BoCuc.khoiTao({ title: 'Tra cứu và in đề', roles: ['KhaoThi'] });
 if (toi) batDau();
 
 function batDau() {
   const $ = (id) => document.getElementById(id);
   let SO_DONG = 10;
   const CAC_COT = 8;
-  const TRANG_THAI_HIEN_THI = ['Approved', 'ReadyToPrint', 'Printed']; // Khảo thí chỉ thấy từ trạng thái Đã duyệt
+  const TRANG_THAI_HIEN_THI = ['Pending', 'NeedsRevision', 'Approved', 'ReadyToPrint', 'Printed'];
 
   let tatCa = [];
   let trang = 1;
@@ -36,6 +37,11 @@ function batDau() {
       const duLieu = await API.get(
         '/api/printing' +
           taoTruyVan({
+            namHoc: $('nam').value,
+            hocKy: $('ky').value,
+            maKhoa: $('khoa').value,
+            maBoMon: $('bo-mon').value,
+            giaoVien: $('giao-vien').value,
             keyword: $('kw').value.trim(),
             subjectId: $('f-subject').value,
             examPeriodId: $('f-period').value,
@@ -55,6 +61,8 @@ function batDau() {
   }
 
   function nutThaoTac(e) {
+    if (['Pending', 'NeedsRevision'].includes(e.status))
+      return `<button class="btn btn-sm btn-secondary" data-id="${e.id}">Xem đề</button>`;
     if (e.status === 'Approved')
       return `<button class="btn btn-sm" data-id="${e.id}"><i class="bi bi-shield-check"></i> Kiểm tra</button>`;
     if (e.status === 'ReadyToPrint')
@@ -64,7 +72,11 @@ function batDau() {
 
   function hienThi() {
     const trangThai = $('f-status').value;
-    const dangLoc = $('kw').value.trim() || $('f-subject').value || $('f-period').value;
+    const dangLoc =
+      ['nam', 'ky', 'khoa', 'bo-mon', 'giao-vien'].some((id) => $(id).value) ||
+      $('kw').value.trim() ||
+      $('f-subject').value ||
+      $('f-period').value;
 
     // Đề đã duyệt chờ kiểm tra: đề duyệt sớm nhất đứng đầu
     const danhSach =
@@ -78,9 +90,7 @@ function batDau() {
         : 'Không có đề nào đang chờ kiểm tra';
     } else {
       $('summary').textContent =
-        dangLoc || trangThai
-          ? `Tìm thấy ${danhSach.length} đề thi`
-          : `Có ${danhSach.length} đề thi từ trạng thái đã duyệt`;
+        dangLoc || trangThai ? `Tìm thấy ${danhSach.length} đề thi` : `Có ${danhSach.length} đề thi đã gửi`;
     }
 
     if (danhSach.length === 0) {
@@ -100,11 +110,11 @@ function batDau() {
         <td><b>${GiaoDien.maHoaHtml(e.code)}</b></td>
         <td>
           <div>${GiaoDien.maHoaHtml(e.title)}</div>
-          <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(e.subjectCode)} · ${GiaoDien.maHoaHtml(e.subjectName)}</div>
+          <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(e.subjectCode)} · ${GiaoDien.maHoaHtml(e.subjectName)} · ${GiaoDien.maHoaHtml(e.creatorName)}</div>
         </td>
         <td>${GiaoDien.maHoaHtml(bangBoMon[e.departmentId] || '—')}</td>
-        <td>${e.examPeriodName ? GiaoDien.maHoaHtml(e.examPeriodName) : '<span class="badge badge-red"><i class="bi bi-exclamation-triangle"></i>Thiếu</span>'}</td>
-        <td>${e.questionCount}</td>
+        <td>${e.examPeriodName ? GiaoDien.maHoaHtml(e.examPeriodName + ' · HK' + e.hocKy + ' · ' + e.namHoc) : '<span class="badge badge-red"><i class="bi bi-exclamation-triangle"></i>Thiếu</span>'}</td>
+        <td>${e.banPdf ? 'PDF V' + e.banPdf : e.questionCount}</td>
         <td>${GiaoDien.nhanTrangThai(e.status)}</td>
         <td>${GiaoDien.dinhDangNgayGio(e.approvedAt)}</td>
         <td class="actions">${nutThaoTac(e)}</td>
@@ -207,9 +217,10 @@ function batDau() {
               </div>
             </div>
           </div>
+          ${deThi.status === 'Printed' ? '<label>Lý do in hoặc xuất lại<input class="form-control" maxlength="300" id="ly-do" required></label>' : ''}
           <button type="button" class="btn" id="btn-print"><i class="bi bi-printer"></i> In / xuất PDF</button>
           <div class="hint">
-            File PDF chứa một bản đề và không có đáp án đúng. Số bản được ghi vào nhật ký, còn số tờ in thực tế chọn ở hộp thoại in.
+            Hệ thống chỉ xuất tệp đề. Số bản được ghi vào nhật ký, còn số tờ in thực tế chọn ở hộp thoại in.
             ${deThi.status === 'ReadyToPrint' ? 'Lần xuất đầu tiên sẽ chuyển đề sang trạng thái Đã in.' : 'Đề đã in vẫn in lại được, mỗi lần đều được ghi vào lịch sử.'}
           </div>`;
       } else {
@@ -228,23 +239,28 @@ function batDau() {
           ${HienThiDe.thongTin('Đợt thi', deThi.examPeriodName ? GiaoDien.maHoaHtml(deThi.examPeriodName) : '<span class="badge badge-red">Thiếu</span>')}
           ${HienThiDe.thongTin('Loại đề', GiaoDien.maHoaHtml(Nhan.EXAM_TYPE[deThi.examType] || deThi.examType))}
           ${HienThiDe.thongTin('Thời gian làm bài', deThi.durationMinutes + ' phút')}
-          ${HienThiDe.thongTin('Số câu / tổng điểm', `${deThi.questions.length} câu / ${deThi.totalScore} điểm`)}
+          ${deThi.banPdf ? HienThiDe.thongTin('Bản PDF', 'V' + deThi.banPdf + ' · ' + deThi.totalScore + ' điểm') : HienThiDe.thongTin('Số câu / tổng điểm', `${deThi.questions.length} câu / ${deThi.totalScore} điểm`)}
           ${HienThiDe.thongTin('Duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.approvedAt))}
         </div>
         ${deThi.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${GiaoDien.maHoaHtml(deThi.notes)}</div></div>` : ''}
 
-        ${mucKiemTra}
+        ${daDuyet || coTheIn ? mucKiemTra : ''}
         ${vungIn}
 
-        <details class="mt-24">
+        ${
+          deThi.banPdf
+            ? '<div id="tai-lieu"></div>'
+            : `<details class="mt-24">
           <summary style="cursor: pointer; font-weight: 600"><i class="bi bi-list-ol"></i> Xem nội dung đề (${deThi.questions.length} câu)</summary>
           <div class="mt-16">${deThi.questions.length ? deThi.questions.map(HienThiDe.taoHtmlCauHoi).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}</div>
-        </details>
+        </details>`
+        }
 
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
         <div id="hist-box">${HienThiDe.taoHtmlLichSu(lichSu)}</div>`;
 
-      $('btn-validate').addEventListener('click', kiemTraDuLieu);
+      if (deThi.banPdf) xemPdf($('tai-lieu'), deThi);
+      $('btn-validate')?.addEventListener('click', kiemTraDuLieu);
       if ($('btn-ready')) $('btn-ready').addEventListener('click', danhDauSanSang);
       if ($('btn-print')) $('btn-print').addEventListener('click', thucHienIn);
     } catch (loiGapPhai) {
@@ -321,6 +337,8 @@ function batDau() {
     const soBan = Number($('p-copies').value);
     if (!Number.isInteger(soBan) || soBan < 1 || soBan > 500)
       return GiaoDien.baoLoi('Số bản phải là số nguyên từ 1 đến 500');
+    const lyDo = $('ly-do')?.value.trim();
+    if ($('ly-do') && !lyDo) return GiaoDien.loiTruong('ly-do', 'Nhập lý do in lại');
     const loai = document.querySelector('input[name="p-type"]:checked').value; // PDF | Print
 
     // Cửa sổ mới phải được mở NGAY khi bấm nút (trước khi chờ máy chủ),
@@ -340,7 +358,7 @@ function batDau() {
     GiaoDien.datTrangThaiTai(nut, true, 'Đang tạo PDF...');
     try {
       const { blob: duLieuTep } = await taiTep(
-        `/api/printing/${deHienTai.id}/pdf` + taoTruyVan({ copies: soBan, outputType: loai })
+        `/api/printing/${deHienTai.id}/pdf` + taoTruyVan({ copies: soBan, outputType: loai, lyDo })
       );
 
       if (loai === 'Print') {
@@ -373,10 +391,10 @@ function batDau() {
   ['f-subject', 'f-period', 'f-status'].forEach((id) => $(id).addEventListener('change', taiDuLieu));
   $('clear-filter').addEventListener('click', () => {
     $('kw').value = '';
-    ['f-subject', 'f-period'].forEach((id) => {
+    ['f-subject', 'f-period', 'nam', 'ky', 'khoa', 'bo-mon', 'giao-vien'].forEach((id) => {
       $(id).value = '';
     });
-    $('f-status').value = 'Approved';
+    $('f-status').value = '';
     taiDuLieu();
   });
 
@@ -392,23 +410,109 @@ function batDau() {
         bangBoMon[d.id] = d.name;
       });
 
-      $('f-subject').innerHTML =
-        '<option value="">Tất cả môn học</option>' +
-        cacMonHoc
-          .map(
-            (s) => `<option value="${s.id}">${GiaoDien.maHoaHtml(s.code)} - ${GiaoDien.maHoaHtml(s.name)}</option>`
-          )
-          .join('');
-      $('f-period').innerHTML =
-        '<option value="">Tất cả đợt thi</option>' +
-        cacDotThi.map((p) => `<option value="${p.id}">${GiaoDien.maHoaHtml(p.name)}</option>`).join('');
-      // Khảo thí chỉ thấy đề từ trạng thái Đã duyệt trở đi
+      const cacDe = await API.get('/api/printing');
+      function dien(id, ten, danhSach) {
+        const cu = $(id).value;
+        $(id).replaceChildren(
+          new Option('Tất cả ' + ten, ''),
+          ...Array.from(new Map(danhSach), ([ma, nhan]) => new Option(nhan, ma))
+        );
+        if ([...$(id).options].some((o) => o.value === cu)) $(id).value = cu;
+      }
+      dien(
+        'nam',
+        'năm học',
+        cacDotThi.map((d) => [d.academicYear, d.academicYear])
+      );
+      dien(
+        'khoa',
+        'khoa',
+        danhSachBoMon.map((d) => [d.maKhoa, d.tenKhoa])
+      );
+      function dongBo() {
+        const khoa = Number($('khoa').value),
+          nam = $('nam').value,
+          ky = Number($('ky').value);
+        const ds = danhSachBoMon.filter((d) => !khoa || d.maKhoa === khoa);
+        dien(
+          'bo-mon',
+          'bộ môn',
+          ds.map((d) => [d.id, d.name])
+        );
+        const bm = Number($('bo-mon').value);
+        dien(
+          'giao-vien',
+          'giáo viên',
+          cacDe
+            .filter((d) => (!khoa || d.maKhoa === khoa) && (!bm || d.departmentId === bm))
+            .map((d) => [d.createdBy, d.creatorName])
+        );
+        dien(
+          'f-subject',
+          'môn học',
+          cacMonHoc
+            .filter((m) => (bm ? m.departmentId === bm : ds.some((d) => d.id === m.departmentId)))
+            .map((m) => [m.id, m.code + ' · ' + m.name])
+        );
+        dien(
+          'f-period',
+          'đợt thi',
+          cacDotThi
+            .filter((d) => (!nam || d.academicYear === nam) && (!ky || d.semester === ky))
+            .map((d) => [d.id, d.name])
+        );
+      }
+      dongBo();
+      for (const id of ['nam', 'ky', 'khoa', 'bo-mon', 'giao-vien'])
+        $(id).onchange = () => {
+          dongBo();
+          taiDuLieu();
+        };
+      $('clear-filter').addEventListener('click', dongBo);
+      $('xuat').onclick = () => {
+        const cot = [
+          'Mã đề',
+          'Tên đề',
+          'Giáo viên',
+          'Khoa',
+          'Bộ môn',
+          'Môn',
+          'Năm học',
+          'Học kỳ',
+          'Đợt thi',
+          'Trạng thái'
+        ];
+        const dong = tatCa.map((d) => [
+          d.code,
+          d.title,
+          d.creatorName,
+          d.tenKhoa,
+          d.tenBoMon,
+          d.subjectName,
+          d.namHoc,
+          d.hocKy,
+          d.examPeriodName,
+          GiaoDien.STATUS[d.status].text
+        ]);
+        const baoVe = (x) =>
+          '"' +
+          String(x ?? '')
+            .replace(/^([\s]*[=+@-])/, "'$1")
+            .replaceAll('"', '""') +
+          '"';
+        luuTep(
+          new Blob(['\uFEFF' + [cot, ...dong].map((h) => h.map(baoVe).join(',')).join('\r\n')], {
+            type: 'text/csv;charset=utf-8'
+          }),
+          'Danh-sach-de.csv'
+        );
+      };
       $('f-status').innerHTML =
         '<option value="">Tất cả trạng thái</option>' +
         TRANG_THAI_HIEN_THI.map(
           (k) => `<option value="${k}">${GiaoDien.maHoaHtml(GiaoDien.STATUS[k].text)}</option>`
         ).join('');
-      $('f-status').value = 'Approved'; // mặc định hiện đề đang chờ kiểm tra
+      $('f-status').value = '';
 
       const truyVan = new URLSearchParams(location.search);
       if ([...$('f-status').options].some((o) => o.value === truyVan.get('status')))

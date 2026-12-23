@@ -113,3 +113,48 @@
     padding: 12px;
   }
 }
+.loc-thi.toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+}
+.loc-thi.toolbar .form-control,
+.loc-thi.toolbar .grow {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+@media (min-width: 750px) {
+  .loc-thi .grow {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1040px) {
+  .duyet-pdf .modal.modal-lg {
+    width: min(96vw, 1440px);
+    max-width: 96vw;
+  }
+  .duyet-pdf #dt-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .duyet-pdf .xem-pdf {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    position: sticky;
+    top: 0;
+  }
+  .duyet-pdf .khung-pdf {
+    height: 50vh;
+  }
+  .duyet-pdf aside {
+    grid-column: 2;
+  }
+  .duyet-pdf .info-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.xem-pdf [hidden], .luoi-pdf [hidden] {display:none!important}

@@ -114,7 +114,7 @@ function batDau() {
         <td>${GiaoDien.maHoaHtml(bangBoMon[e.departmentId] || '—')}</td>
         <td>${GiaoDien.maHoaHtml(e.creatorName)}</td>
         <td>${e.examPeriodName ? GiaoDien.maHoaHtml(e.examPeriodName) : '<span class="text-muted">—</span>'}</td>
-        <td>${e.questionCount}</td>
+        <td>${e.banPdf ? 'PDF V' + e.banPdf : e.questionCount}</td>
         <td>${GiaoDien.nhanTrangThai(e.status)}</td>
         <td>${GiaoDien.dinhDangNgayGio(e.updatedAt)}</td>
         <td class="actions"><button class="btn-icon" data-id="${e.id}" title="Xem chi tiết"><i class="bi bi-eye"></i></button></td>
@@ -192,12 +192,6 @@ function batDau() {
         API.get(`/api/admin/exams/${id}/history`)
       ]);
 
-      const tong = deThi.questions.reduce((t, q) => t + Number(q.score), 0);
-      const canhBaoTong =
-        Math.abs(tong - Number(deThi.totalScore)) > 0.001
-          ? ` <span class="badge badge-red"><i class="bi bi-exclamation-triangle"></i>Không khớp</span>`
-          : '';
-
       $('dt-title').textContent = `${deThi.code} - ${deThi.title}`;
       $('dt-body').innerHTML = `
         <div class="info-grid">
@@ -209,16 +203,14 @@ function batDau() {
           ${thongTin('Loại đề', GiaoDien.maHoaHtml(Nhan.EXAM_TYPE[deThi.examType] || deThi.examType))}
           ${thongTin('Thời gian làm bài', deThi.durationMinutes + ' phút')}
           ${thongTin('Tổng điểm', deThi.totalScore)}
-          ${thongTin('Tổng điểm các câu', tong + canhBaoTong)}
+          ${thongTin('Nội dung', deThi.banPdf ? 'PDF V' + deThi.banPdf : deThi.questionCount + ' câu hỏi')}
           ${thongTin('Tạo lúc', GiaoDien.dinhDangNgayGio(deThi.createdAt))}
           ${thongTin('Gửi duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.submittedAt))}
           ${thongTin('Duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.approvedAt))}
         </div>
         ${deThi.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${GiaoDien.maHoaHtml(deThi.notes)}</div></div>` : ''}
 
-        <div class="section-title"><i class="bi bi-list-ol"></i> Câu hỏi (${deThi.questions.length})</div>
-        ${deThi.questions.length ? deThi.questions.map(taoHtmlCauHoi).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}
-
+        <p class="text-muted">Quản trị viên chỉ xem thông tin quản lý và lịch sử xử lý.</p>
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
         ${taoHtmlLichSu(lichSu)}`;
     } catch (loiGapPhai) {

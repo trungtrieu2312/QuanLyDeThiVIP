@@ -12,12 +12,14 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize(Roles = VaiTroHeThong.TruongBoMon)]   // cả controller chỉ Trưởng bộ môn được vào
 public class DuyetDeController : ControllerBase
 {
+    private readonly KhoPdf _kho;
     private readonly DeThiDAL _deThi;
     private readonly BoMonDAL _boMon;
     private readonly NguoiDungDAL _nguoiDung;
 
-    public DuyetDeController(DeThiDAL danhSachDeThi, BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
+    public DuyetDeController(KhoPdf kho, DeThiDAL danhSachDeThi, BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
     {
+        _kho = kho;
         _deThi = danhSachDeThi;
         _boMon = danhSachBoMon;
         _nguoiDung = danhSachNguoiDung;
@@ -85,7 +87,7 @@ public class DuyetDeController : ControllerBase
     [HttpPost("{id:int}/approve")]
     public IActionResult Duyet(int id, YeuCauDuyet yeuCau)
     {
-        return XuLyDuyet(id, TrangThaiDeThi.DaDuyet, HanhDongDeThi.Duyet,
+        return XuLyDuyet(id, yeuCau.PhienBan, TrangThaiDeThi.DaDuyet, HanhDongDeThi.Duyet,
             string.IsNullOrWhiteSpace(yeuCau.NhanXet) ? null : yeuCau.NhanXet.Trim(),
             "Đã duyệt đề thi");
     }
@@ -94,14 +96,14 @@ public class DuyetDeController : ControllerBase
     [HttpPost("{id:int}/reject")]
     public IActionResult TuChoi(int id, YeuCauTuChoi yeuCau)
     {
-        return XuLyDuyet(id, TrangThaiDeThi.CanSua, HanhDongDeThi.TuChoi,
+        return XuLyDuyet(id, yeuCau.PhienBan, TrangThaiDeThi.CanSua, HanhDongDeThi.TuChoi,
             yeuCau.NhanXet.Trim(), "Đã yêu cầu giáo viên chỉnh sửa");
     }
 
     // ===== HÀM PHỤ =====
 
     // Duyệt và trả về dùng chung một luồng, chỉ khác trạng thái đích
-    private IActionResult XuLyDuyet(int id, string trangThaiMoi, string hanhDong, string? nhanXet, string thongBaoThanhCong)
+    private IActionResult XuLyDuyet(int id, int? phienBan, string trangThaiMoi, string hanhDong, string? nhanXet, string thongBaoThanhCong)
     {
         var (deThi, toi, loi) = TaiDeThi(id);
         if (loi != null) return loi;
@@ -112,6 +114,17 @@ public class DuyetDeController : ControllerBase
 
         if (deThi!.TrangThai != TrangThaiDeThi.ChoDuyet)
             return BadRequest(new { message = "Chỉ xử lý được đề đang ở trạng thái Chờ duyệt" });
+
+        if (deThi.NguoiTao == toi.Id) return Forbid();
+        if (phienBan != deThi.PhienBan)
+            return Conflict(new { message = "Phiên bản đã thay đổi. Hãy mở lại đề trước khi duyệt." });
+        if (deThi.BanPdf > 0)
+        {
+            var ban = _deThi.CacBan(id).FirstOrDefault(b => b.SoBan == deThi.BanPdf && b.LucGui != null);
+            if (trangThaiMoi == TrangThaiDeThi.DaDuyet &&
+                (ban == null || _kho.Doc(ban) == null || (ban.CoDapAn && _kho.Doc(ban, true) == null)))
+                return Conflict(new { message = "Tệp bị thiếu hoặc không khớp với bản gửi duyệt." });
+        }
 
         bool thanhCong = _deThi.DoiTrangThai(id, deThi.PhienBan, TrangThaiDeThi.ChoDuyet, trangThaiMoi, hanhDong, toi.Id, nhanXet);
         if (!thanhCong)

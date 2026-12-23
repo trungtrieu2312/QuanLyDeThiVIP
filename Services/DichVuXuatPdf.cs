@@ -14,10 +14,10 @@ public class DichVuXuatPdf
     {
         // Bản Community miễn phí cho dự án học tập
         QuestPDF.Settings.License = LicenseType.Community;
-        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.UseSystemFonts = false;
     }
 
-    // exam phải được nạp đủ câu hỏi và đáp án (GetById với withQuestions = true)
+    // Nạp đủ câu hỏi và đáp án trước khi tạo đề in.
     public byte[] TaoPdfDeThi(DeThi deThi)
     {
         var taiLieu = Document.Create(khung =>
@@ -26,8 +26,8 @@ public class DichVuXuatPdf
             {
                 trang.Size(PageSizes.A4);
                 trang.Margin(2, Unit.Centimetre);
-                // Arial có đủ dấu tiếng Việt trên Windows
-                trang.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(12));
+                // Dùng phông đi kèm QuestPDF để không phụ thuộc máy chủ.
+                trang.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(12));
 
                 trang.Content().Column(cot =>
                 {
@@ -55,8 +55,8 @@ public class DichVuXuatPdf
                     // ----- Câu hỏi -----
                     foreach (var cauHoi in deThi.CacCauHoi)
                     {
-                        // ShowEntire: không để một câu bị cắt đôi giữa 2 trang
-                        cot.Item().ShowEntire().Column(qc =>
+                        // Chừa chỗ cho đầu câu nhưng vẫn cho phép câu dài tràn sang trang tiếp.
+                        cot.Item().EnsureSpace(45).Column(qc =>
                         {
                             qc.Spacing(3);
 

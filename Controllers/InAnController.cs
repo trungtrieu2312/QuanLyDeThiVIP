@@ -11,7 +11,7 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize(Roles = VaiTroHeThong.KhaoThi)]   // cả controller chỉ Khảo thí được vào
 public class InAnController : ControllerBase
 {
-    // Khảo thí chỉ thấy đề từ trạng thái Đã duyệt trở đi
+    private readonly KhoPdf _kho;
     private static readonly string[] TrangThaiHienThi =
         { TrangThaiDeThi.DaDuyet, TrangThaiDeThi.SanSangIn, TrangThaiDeThi.DaIn };
 
@@ -19,8 +19,9 @@ public class InAnController : ControllerBase
     private readonly DichVuXuatPdf _pdf;
     private readonly GhiNhatKy _ghiNhatKy;
 
-    public InAnController(DeThiDAL danhSachDeThi, DichVuXuatPdf pdf, GhiNhatKy nhatKy )
+    public InAnController(KhoPdf kho, DeThiDAL danhSachDeThi, DichVuXuatPdf pdf, GhiNhatKy nhatKy)
     {
+        _kho = kho;
         _deThi = danhSachDeThi;
         _pdf = pdf;
         _ghiNhatKy = nhatKy;
@@ -28,13 +29,14 @@ public class InAnController : ControllerBase
 
     private int MaNguoiDungHienTai => int.Parse(User.FindFirst("sub")!.Value);
 
-    // ===== TRA CỨU ĐỀ ĐÃ DUYỆT =====
+    // ===== TRA CỨU ĐỀ ĐÃ GỬI =====
     // GET /api/printing?keyword=c#&subjectId=1&examPeriodId=1&status=Approved
     [HttpGet]
     public IActionResult TimKiem([FromQuery(Name = "keyword")] string? tuKhoa, [FromQuery(Name = "subjectId")] int? maMonHoc,
-        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai)
+        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai,
+        string? namHoc, int? hocKy, int? maKhoa, int? maBoMon, int? giaoVien)
     {
-        var danhSach = _deThi.TimKiem(null, tuKhoa, maMonHoc, maDotThi, trangThai, tuLucDuyet: true);
+        var danhSach = _deThi.TimKiem(giaoVien, tuKhoa, maMonHoc, maDotThi, trangThai, maBoMon, true, namHoc, hocKy, maKhoa);
         return Ok(danhSach);
     }
 
@@ -42,6 +44,9 @@ public class InAnController : ControllerBase
     public IActionResult LayTheoId(int id)
     {
         var deThi = TaiDeThi(id, true);
+        if (deThi != null)
+            foreach (var cau in deThi.CacCauHoi)
+                foreach (var dapAn in cau.CacDapAn) dapAn.Dung = false;
         return deThi == null ? NotFound(new { message = "Không tìm thấy đề thi" }) : Ok(deThi);
     }
 
@@ -60,7 +65,8 @@ public class InAnController : ControllerBase
         var deThi = TaiDeThi(id, true);
         if (deThi == null) return NotFound(new { message = "Không tìm thấy đề thi" });
 
-        var danhSach = QuyTrinhDeThi.KiemTraTruocKhiIn(deThi);
+        if (!TrangThaiHienThi.Contains(deThi.TrangThai)) return Forbid();
+        var danhSach = KiemTraIn(deThi);
         bool hopLe = danhSach.All(i => i.Dat);
 
         string tomTat = hopLe
@@ -82,7 +88,8 @@ public class InAnController : ControllerBase
             return BadRequest(new { message = "Đề đã được xác nhận đủ điều kiện in trước đó" });
 
         // Kiểm tra lại trên máy chủ, không tin vào lần gọi /validate trước đó
-        var danhSach = QuyTrinhDeThi.KiemTraTruocKhiIn(deThi);
+        if (!TrangThaiHienThi.Contains(deThi.TrangThai)) return Forbid();
+        var danhSach = KiemTraIn(deThi);
         if (danhSach.Any(i => !i.Dat))
             return BadRequest(new { message = "Đề chưa đủ điều kiện in", items = danhSach });
 
@@ -98,7 +105,7 @@ public class InAnController : ControllerBase
     // GET /api/printing/1/pdf?copies=3&outputType=PDF     (tải file về)
     // GET /api/printing/1/pdf?copies=3&outputType=Print   (mở trong trình duyệt để in)
     [HttpGet("{id:int}/pdf")]
-    public IActionResult LayPdf(int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF")
+    public IActionResult LayPdf(int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF", string? lyDo = null)
     {
         if (soBan < 1 || soBan > 500)
             return BadRequest(new { message = "Số bản phải từ 1 đến 500" });
@@ -111,28 +118,39 @@ public class InAnController : ControllerBase
         if (deThi.TrangThai != TrangThaiDeThi.SanSangIn && deThi.TrangThai != TrangThaiDeThi.DaIn)
             return BadRequest(new { message = "Chỉ in hoặc xuất PDF được đề đã xác nhận đủ điều kiện in" });
 
+        lyDo = lyDo?.Trim();
+        if (lyDo?.Length > 300 || (deThi.TrangThai == TrangThaiDeThi.DaIn && string.IsNullOrWhiteSpace(lyDo)))
+            return BadRequest(new { message = "Hãy nhập lý do in lại, tối đa 300 ký tự." });
+        Response.Headers.CacheControl = "private, no-store";
         // Tạo PDF trước, thành công mới ghi nhật ký (lỗi tạo PDF thì không bị tính là đã in)
         byte[] duLieuByte;
         try
         {
-            duLieuByte = _pdf.TaoPdfDeThi(deThi);
-        }
-        catch (Exception ngoaiLe)
-        {
-            return StatusCode(500, new
+            if (deThi.BanPdf > 0)
             {
-                message = "LỖI TẠO PDF: " + ngoaiLe.GetType().Name + " - " + ngoaiLe.Message
-                + (ngoaiLe.InnerException != null ? " | " + ngoaiLe.InnerException.Message : "")
-            });
+                var tep = BanDaDuyet(deThi);
+                if (tep == null) return Conflict(new { message = "Tệp đã duyệt bị thiếu hoặc không khớp." });
+                duLieuByte = tep;
+            }
+            else duLieuByte = _pdf.TaoPdfDeThi(deThi);
+        }
+        catch (Exception loi)
+        {
+            HttpContext.RequestServices.GetRequiredService<ILogger<InAnController>>().LogError(loi, "Không tạo được PDF đề {MaDe}", id);
+            return StatusCode(500, new { message = "Không tạo được tệp in." });
         }
 
         try
         {
-            _deThi.GhiNhanIn(id, deThi.TrangThai, MaNguoiDungHienTai, soBan, loaiDauRa);
+            _deThi.GhiNhanIn(id, deThi.TrangThai, MaNguoiDungHienTai, soBan, loaiDauRa, deThi.BanDuyet, lyDo);
         }
-        catch (Exception ngoaiLe)
+        catch (InvalidOperationException)
         {
-            return StatusCode(500, new { message = "LỖI GHI NHẬT KÝ IN: " + ngoaiLe.GetType().Name + " - " + ngoaiLe.Message });
+            return Conflict(new { message = "Trạng thái in đã thay đổi, hãy tải lại." });
+        }
+        catch (Exception)
+        {
+            return StatusCode(500, new { message = "Không ghi được nhật ký in." });
         }
 
         _ghiNhatKy.Ghi(loaiDauRa == "Print" ? "PrintExam" : "ExportPdf", "Exam", id, $"{deThi.Ma}: {soBan} bản");
@@ -146,10 +164,26 @@ public class InAnController : ControllerBase
         return File(duLieuByte, "application/pdf", tenTep);
     }
 
-    // Chỉ trả về đề thuộc nhóm Khảo thí được xem
+    private byte[]? BanDaDuyet(DeThi de)
+    {
+        if (de.BanDuyet != de.BanPdf) return null;
+        return _kho.Doc(_deThi.CacBan(de.Id).FirstOrDefault(b => b.SoBan == de.BanDuyet && b.LucGui != null));
+    }
+
+    private List<MucKiemTra> KiemTraIn(DeThi de)
+    {
+        var ketQua = QuyTrinhDeThi.KiemTraTruocKhiIn(de);
+        if (de.BanPdf > 0)
+        {
+            var dat = BanDaDuyet(de) != null;
+            ketQua[^1] = new MucKiemTra("Toàn vẹn PDF", dat, dat ? $"Đúng bản V{de.BanPdf} đã duyệt" : "Tệp bị thiếu hoặc đã thay đổi");
+        }
+        return ketQua;
+    }
+
     private DeThi? TaiDeThi(int id, bool kemCauHoi = false)
     {
         var deThi = _deThi.LayTheoId(id, kemCauHoi);
-        return deThi != null && TrangThaiHienThi.Contains(deThi.TrangThai) ? deThi : null;
+        return deThi != null && deThi.TrangThai != TrangThaiDeThi.Nhap ? deThi : null;
     }
 }

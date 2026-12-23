@@ -106,6 +106,8 @@ public class DeThiController : ControllerBase
         if (giaoVien?.MaBoMon == null)
             return BadRequest(new { message = "Tài khoản chưa thuộc bộ môn nào, hãy liên hệ Admin" });
 
+        if (giaoVien.MaBoMon != deThi.MaBoMon)
+            return BadRequest(new { message = "Đề thuộc bộ môn cũ, hãy liên hệ quản trị viên." });
         var loi = KiemTraYeuCau(yeuCau, giaoVien.MaBoMon.Value, deThi.MaDotThi);
         if (loi != null) return BadRequest(new { message = loi });
 
@@ -143,7 +145,7 @@ public class DeThiController : ControllerBase
         if (deThi.BanPdf > 0)
         {
             var ban = _deThi.CacBan(id).FirstOrDefault(b => b.SoBan == deThi.BanPdf);
-            if (ban == null || ban.LucGui != null || kho.Doc(ban) == null || (ban.CoDapAn && kho.Doc(ban,true) == null))
+            if (ban == null || ban.LucGui != null || kho.Doc(ban) == null || (ban.CoDapAn && kho.Doc(ban, true) == null))
                 return BadRequest(new { message = "Hãy tải lên bản PDF mới hợp lệ trước khi gửi." });
             if (_nguoiDung.LayTheoId(MaNguoiDungHienTai)?.MaBoMon != deThi.MaBoMon ||
                 _monHoc.LayTheoId(deThi.MaMonHoc)?.MaBoMon != deThi.MaBoMon ||
@@ -158,7 +160,7 @@ public class DeThiController : ControllerBase
         if (boMon?.MaTruongBoMon == null)
             return BadRequest(new { message = "Bộ môn chưa có Trưởng bộ môn, hãy liên hệ Admin" });
 
-        bool thanhCong = _deThi.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, deThi.BanPdf>0 ? $"PDF V{deThi.BanPdf}" : null);
+        bool thanhCong = _deThi.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, deThi.BanPdf > 0 ? $"PDF V{deThi.BanPdf}" : null);
         if (!thanhCong)
             return Conflict(new { message = "Trạng thái đề vừa bị thay đổi, hãy tải lại rồi thử lại" });
 

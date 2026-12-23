@@ -3,27 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kiểm tra và in đề</title>
+    <title>Tra cứu và in đề</title>
     <link rel="stylesheet" href="/css/icons.css">
     <link rel="stylesheet" href="/css/Style.css?v=clinical4">
+    <link rel="stylesheet" href="/css/tai-lieu.css">
 </head>
 <body>
     <main id="content">
         <div class="page-header">
             <div>
-                <h1>Kiểm tra và in đề</h1>
+                <h1>Tra cứu và in đề</h1>
                 <p id="summary">Đang tải...</p>
             </div>
         </div>
 
-        <div class="toolbar">
+        <div class="toolbar loc-thi">
             <div class="input-icon grow">
                 <i class="bi bi-search"></i>
                 <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo mã đề, tiêu đề hoặc tên môn">
             </div>
+            <select aria-label="Năm học" id="nam" class="form-control"><option value="">Tất cả năm học</option></select>
+            <select aria-label="Học kỳ" id="ky" class="form-control"><option value="">Tất cả học kỳ</option><option value="1">Học kỳ 1</option><option value="2">Học kỳ 2</option><option value="3">Học kỳ hè</option></select>
+            <select aria-label="Khoa" id="khoa" class="form-control"><option value="">Tất cả khoa</option></select>
+            <select aria-label="Bộ môn" id="bo-mon" class="form-control"><option value="">Tất cả bộ môn</option></select>
+            <select aria-label="Giáo viên" id="giao-vien" class="form-control"><option value="">Tất cả giáo viên</option></select>
             <select id="f-subject" class="form-control"><option value="">Tất cả môn học</option></select>
             <select id="f-period" class="form-control"><option value="">Tất cả đợt thi</option></select>
             <select id="f-status" class="form-control"></select>
+            <button class="btn btn-secondary" id="xuat">Xuất CSV</button>
             <button class="btn btn-secondary" id="clear-filter"><i class="bi bi-x-circle"></i> Xóa lọc</button>
         </div>
 
@@ -36,7 +43,7 @@
                             <th>Đề thi</th>
                             <th>Bộ môn</th>
                             <th>Đợt thi</th>
-                            <th>Số câu</th>
+                            <th>Số câu / PDF</th>
                             <th>Trạng thái</th>
                             <th>Duyệt lúc</th>
                             <th class="text-right">Thao tác</th>

@@ -58,8 +58,8 @@ public class KhoPdf
         Directory.CreateDirectory(dich);
         try
         {
-            await File.WriteAllBytesAsync(Path.Combine(dich,"DeThi.pdf"), noiDung);
-            if (loiGiai != null) await File.WriteAllBytesAsync(Path.Combine(dich,"DapAn.pdf"), loiGiai);
+            await File.WriteAllBytesAsync(Path.Combine(dich, "DeThi.pdf"), noiDung);
+            if (loiGiai != null) await File.WriteAllBytesAsync(Path.Combine(dich, "DapAn.pdf"), loiGiai);
             return ketQua;
         }
         catch { HuyBanTam(ketQua); throw; }

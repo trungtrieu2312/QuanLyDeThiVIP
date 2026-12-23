@@ -150,6 +150,10 @@ function batDau() {
 
   // ---------- Gửi duyệt ----------
   async function guiDe(deThi) {
+    if (deThi.banPdf && deThi.status === 'NeedsRevision') {
+      GiaoDien.baoLoi('Hãy chọn Sửa đề để tải lên bản PDF đã chỉnh sửa.');
+      return false;
+    }
     if (!deThi.examPeriodId) {
       GiaoDien.baoLoi(
         'Đề chưa chọn đợt thi. Hãy sửa đề và chọn đợt thi trước khi gửi duyệt (Khảo thí không in được đề thiếu đợt thi).'

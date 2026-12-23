@@ -67,6 +67,13 @@ const TRINH_DON = {
       ready: true
     },
     {
+      href: '/lich-su-in.html',
+      icon: 'clock-history',
+      text: 'Lịch sử in',
+      desc: 'Số bản yêu cầu, người in và lý do in lại',
+      ready: true
+    },
+    {
       href: '/admin/logs.html',
       icon: 'journal-text',
       text: 'Nhật ký hoạt động',
@@ -117,8 +124,15 @@ const TRINH_DON = {
     {
       href: '/khaothi/printing.html',
       icon: 'printer',
-      text: 'Kiểm tra và in đề',
+      text: 'Tra cứu và in đề',
       desc: 'Tra cứu, kiểm tra hợp lệ, in và xuất PDF',
+      ready: true
+    },
+    {
+      href: '/lich-su-in.html',
+      icon: 'clock-history',
+      text: 'Lịch sử in',
+      desc: 'Số bản yêu cầu, người in và lý do in lại',
       ready: true
     }
   ]

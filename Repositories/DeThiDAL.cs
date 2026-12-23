@@ -31,7 +31,7 @@ public class DeThiDAL
 
     // Tham số nào null thì bỏ qua điều kiện đó
     public List<DeThi> TimKiem(int? nguoiTao, string? tuKhoa, int? maMonHoc, int? maDot, string? trangThai,
-        int? maBoMon = null, bool boQuaNhap = false , bool tuLucDuyet = false)
+        int? maBoMon = null, bool boQuaNhap = false, string? namHoc = null, int? hocKy = null, int? maKhoa = null)
     {
         var danhSach = new List<DeThi>();
         var sql = LenhTruyVan + "WHERE 1 = 1 ";
@@ -53,9 +53,20 @@ public class DeThiDAL
         {
             sql += "AND e.status <> 'Draft' ";
         }
-        if (tuLucDuyet)
+        if (namHoc != null)
         {
-            sql += "AND e.status IN ('Approved', 'ReadyToPrint', 'Printed') ";
+            sql += "AND p.academic_year=@nam ";
+            lenh.Parameters.AddWithValue("@nam", namHoc);
+        }
+        if (hocKy != null)
+        {
+            sql += "AND p.semester=@ky ";
+            lenh.Parameters.AddWithValue("@ky", hocKy);
+        }
+        if (maKhoa != null)
+        {
+            sql += "AND b.khoa_id=@khoa ";
+            lenh.Parameters.AddWithValue("@khoa", maKhoa);
         }
         if (!string.IsNullOrWhiteSpace(tuKhoa))
         {
@@ -352,7 +363,7 @@ public class DeThiDAL
         }
 
         ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi);
-        ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, tep==null?deThi.TrangThai:TrangThaiDeThi.Nhap, maNguoiDung, tep==null?null:$"PDF V{tep.SoBan}");
+        ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, tep == null ? deThi.TrangThai : TrangThaiDeThi.Nhap, maNguoiDung, tep == null ? null : $"PDF V{tep.SoBan}");
 
         // Đọc lại trước khi nhả khóa để trả đúng phiên bản vừa ghi.
         var daLuu = DocDeThi(ketNoi, giaoDich, deThi.Id, true)
@@ -546,17 +557,27 @@ public class DeThiDAL
         giaoDich.Commit();
     }
     // Ghi nhật ký in; nếu là lần in đầu tiên thì chuyển đề sang Printed. Tất cả trong một transaction.
-    public void GhiNhanIn(int maDeThi, string trangThaiHienTai, int maNguoiDung, int soBan, string loaiDauRa)
+    public void GhiNhanIn(int maDeThi, string trangThaiHienTai, int maNguoiDung, int soBan, string loaiDauRa, int? banPdf, string? lyDo)
     {
         using var ketNoi = _csdl.TaoKetNoi();
         using var giaoDich = ketNoi.BeginTransaction();
 
+        // Khóa đề trước khi xác định đây có phải là lần in lại hay không.
+        using (var khoa = new MySqlCommand("SELECT status FROM de_thi WHERE id=@id AND (ban_duyet <=> @ban) FOR UPDATE", ketNoi, giaoDich))
+        {
+            khoa.Parameters.AddWithValue("@id", maDeThi);
+            khoa.Parameters.AddWithValue("@ban", (object?)banPdf ?? DBNull.Value);
+            if (khoa.ExecuteScalar() as string != trangThaiHienTai)
+                throw new InvalidOperationException("Hãy tải lại trạng thái in.");
+        }
         using (var lenh = new MySqlCommand(
-            "INSERT INTO nhat_ky_in (exam_id, printed_by, copies, output_type) " +
-            "VALUES (@exam, @user, @copies, @type)", ketNoi, giaoDich))
+            "INSERT INTO nhat_ky_in (exam_id, printed_by, copies, output_type,ban_pdf,ly_do) " +
+            "VALUES (@exam, @user, @copies, @type,@ban,@lydo)", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@exam", maDeThi);
             lenh.Parameters.AddWithValue("@user", maNguoiDung);
+            lenh.Parameters.AddWithValue("@ban", (object?)banPdf ?? DBNull.Value);
+            lenh.Parameters.AddWithValue("@lydo", (object?)lyDo ?? DBNull.Value);
             lenh.Parameters.AddWithValue("@copies", soBan);
             lenh.Parameters.AddWithValue("@type", loaiDauRa);
             lenh.ExecuteNonQuery();
@@ -573,7 +594,7 @@ public class DeThiDAL
         }
 
         string cachThuc = loaiDauRa == "Print" ? "in trực tiếp" : "xuất PDF";
-        ThemLichSuDe(ketNoi, giaoDich, maDeThi, HanhDongDeThi.In, tu, TrangThaiDeThi.DaIn, maNguoiDung, $"{soBan} bản, {cachThuc}");
+        ThemLichSuDe(ketNoi, giaoDich, maDeThi, HanhDongDeThi.In, tu, TrangThaiDeThi.DaIn, maNguoiDung, $"{soBan} bản, {cachThuc}" + (banPdf == null ? "" : $", PDF V{banPdf}") + (lyDo == null ? "" : $", {lyDo}"));
 
         giaoDich.Commit();
     }
@@ -583,26 +604,54 @@ public class DeThiDAL
         using var lenh = new MySqlCommand("""
             INSERT INTO phien_ban_pdf(de_id,so_ban,tieu_de,thu_muc,bam_de,bam_dap_an)
             VALUES(@id,@ban,@ten,@muc,@de,@dapAn)
-            """, ketNoi,giaoDich);
-        lenh.Parameters.AddWithValue("@id",id);
-        lenh.Parameters.AddWithValue("@ban",ban.SoBan);
-        lenh.Parameters.AddWithValue("@ten",ban.TieuDe);
-        lenh.Parameters.AddWithValue("@muc",ban.ThuMuc);
-        lenh.Parameters.AddWithValue("@de",ban.BamDe);
-        lenh.Parameters.AddWithValue("@dapAn",(object?)ban.BamDapAn ?? DBNull.Value);
+            """, ketNoi, giaoDich);
+        lenh.Parameters.AddWithValue("@id", id);
+        lenh.Parameters.AddWithValue("@ban", ban.SoBan);
+        lenh.Parameters.AddWithValue("@ten", ban.TieuDe);
+        lenh.Parameters.AddWithValue("@muc", ban.ThuMuc);
+        lenh.Parameters.AddWithValue("@de", ban.BamDe);
+        lenh.Parameters.AddWithValue("@dapAn", (object?)ban.BamDapAn ?? DBNull.Value);
         lenh.ExecuteNonQuery();
     }
 
     public List<BanPdf> CacBan(int id)
     {
         using var ketNoi = _csdl.TaoKetNoi();
-        using var lenh = new MySqlCommand("SELECT so_ban,tieu_de,luc_tao,luc_gui,thu_muc,bam_de,bam_dap_an FROM phien_ban_pdf WHERE de_id=@id ORDER BY so_ban DESC",ketNoi);
-        lenh.Parameters.AddWithValue("@id",id);
+        using var lenh = new MySqlCommand("SELECT so_ban,tieu_de,luc_tao,luc_gui,thu_muc,bam_de,bam_dap_an FROM phien_ban_pdf WHERE de_id=@id ORDER BY so_ban DESC", ketNoi);
+        lenh.Parameters.AddWithValue("@id", id);
         using var doc = lenh.ExecuteReader();
         var danhSach = new List<BanPdf>();
         while (doc.Read())
-            danhSach.Add(new(doc.GetInt32(0),doc.GetString(1),doc.GetDateTime(2),
-                doc.IsDBNull(3)?null:doc.GetDateTime(3),doc.GetString(4),doc.GetString(5),doc[6] as string));
+            danhSach.Add(new(doc.GetInt32(0), doc.GetString(1), doc.GetDateTime(2),
+                doc.IsDBNull(3) ? null : doc.GetDateTime(3), doc.GetString(4), doc.GetString(5), doc[6] as string));
         return danhSach;
+    }
+
+    public object LichSuIn(string tuKhoa, int trang)
+    {
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand("""
+            SELECT e.code,e.title,u.full_name,n.printed_at,n.copies,n.output_type,n.ban_pdf,n.ly_do
+            FROM nhat_ky_in n JOIN de_thi e ON e.id=n.exam_id JOIN nguoi_dung u ON u.id=n.printed_by
+            WHERE e.code LIKE @tu OR e.title LIKE @tu OR u.full_name LIKE @tu
+            ORDER BY n.id DESC LIMIT 21 OFFSET @boQua
+            """, ketNoi);
+        lenh.Parameters.AddWithValue("@tu", "%" + tuKhoa + "%");
+        lenh.Parameters.AddWithValue("@boQua", (trang - 1) * 20);
+        using var doc = lenh.ExecuteReader();
+        var dong = new List<object>();
+        while (doc.Read())
+            dong.Add(new
+            {
+                ma = doc.GetString(0),
+                ten = doc.GetString(1),
+                nguoi = doc.GetString(2),
+                luc = doc.GetDateTime(3),
+                soBan = doc.GetInt32(4),
+                loai = doc.GetString(5),
+                ban = doc.IsDBNull(6) ? (int?)null : doc.GetInt32(6),
+                lyDo = doc[7] as string
+            });
+        return new { conTiep = dong.Count > 20, danhSach = dong.Take(20) };
     }
 }

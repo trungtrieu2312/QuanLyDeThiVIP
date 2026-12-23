@@ -1,3 +1,4 @@
+import { xemPdf } from '../../tai-lieu.js';
 const toi = BoCuc.khoiTao({ title: 'Duyệt đề thi', roles: ['TruongBoMon'] });
 if (toi) batDau();
 
@@ -93,7 +94,7 @@ function batDau() {
         </td>
         <td>${GiaoDien.maHoaHtml(e.creatorName)}</td>
         <td>${e.examPeriodName ? GiaoDien.maHoaHtml(e.examPeriodName) : '<span class="text-muted">—</span>'}</td>
-        <td>${e.questionCount}</td>
+        <td>${e.banPdf ? 'PDF V' + e.banPdf : e.questionCount}</td>
         <td>${GiaoDien.nhanTrangThai(e.status)}</td>
         <td>${GiaoDien.dinhDangNgayGio(e.submittedAt)}</td>
         <td class="actions">
@@ -141,6 +142,7 @@ function batDau() {
       const deThi = phanHoi.exam;
       const s = phanHoi.summary;
       deHienTai = deThi;
+      $('detail-modal').classList.toggle('duyet-pdf', !!deThi.banPdf);
       canhBaoHienTai = s.contentWarnings || [];
 
       const diemHopLe = Math.abs(s.sumOfQuestionScores - s.examTotalScore) < 0.001;
@@ -178,6 +180,15 @@ function batDau() {
         </div>
         ${deThi.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${GiaoDien.maHoaHtml(deThi.notes)}</div></div>` : ''}
 
+        ${
+          deThi.banPdf
+            ? `<div class="info-grid">
+          ${HienThiDe.thongTin('Khoa', GiaoDien.maHoaHtml(deThi.tenKhoa))}
+          ${HienThiDe.thongTin('Bộ môn', GiaoDien.maHoaHtml(deThi.tenBoMon))}
+          ${HienThiDe.thongTin('Năm học', GiaoDien.maHoaHtml(deThi.namHoc) + ' · HK' + deThi.hocKy)}
+          ${HienThiDe.thongTin('Tài liệu', 'V' + deThi.banPdf + ' · ' + deThi.totalScore + ' điểm')}
+        </div>`
+            : `
         <div class="section-title"><i class="bi bi-bar-chart-line"></i> Thống kê để đánh giá</div>
         <div class="info-grid">
           ${HienThiDe.thongTin('Số câu hỏi', s.questionCount)}
@@ -196,9 +207,17 @@ function batDau() {
         <div class="section-title"><i class="bi bi-list-ol"></i> Câu hỏi (${deThi.questions.length})</div>
         ${deThi.questions.length ? deThi.questions.map(HienThiDe.taoHtmlCauHoi).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}
 
+`
+        }
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
         ${HienThiDe.taoHtmlLichSu(lichSu)}`;
 
+      if (deThi.banPdf) {
+        const thongTin = document.createElement('aside');
+        thongTin.append(...$('dt-body').childNodes);
+        $('dt-body').append(thongTin);
+        xemPdf($('dt-body'), deThi);
+      }
       const danhSach = [...$('dt-body').querySelectorAll('.q-item')];
       if (danhSach.length) {
         const thanhBen = document.createElement('div');
@@ -239,6 +258,14 @@ function batDau() {
 
   // ---------- Duyệt hoặc trả về ----------
   function moXetDuyet(kieu) {
+    if (deHienTai.banPdf && Number($('dt-body').querySelector('.xem-pdf select')?.value) !== deHienTai.banPdf)
+      return GiaoDien.baoLoi('Hãy chọn lại đúng bản PDF mới nhất trước khi xử lý.');
+    if (
+      deHienTai.banPdf &&
+      kieu === 'approve' &&
+      !$('dt-body').querySelector('.xem-pdf iframe[src]:not([hidden])')
+    )
+      return GiaoDien.baoLoi('Hãy tải và kiểm tra PDF trước khi duyệt.');
     quyetDinh = kieu;
     const duyet = kieu === 'approve';
 
@@ -276,7 +303,10 @@ function batDau() {
     const nut = $('dc-submit');
     GiaoDien.datTrangThaiTai(nut, true, 'Đang xử lý...');
     try {
-      await API.post(`/api/reviews/${deHienTai.id}/${quyetDinh}`, { comment: nhanXet || null });
+      await API.post(`/api/reviews/${deHienTai.id}/${quyetDinh}`, {
+        comment: nhanXet || null,
+        phienBan: deHienTai.phienBan
+      });
       GiaoDien.thanhCong(quyetDinh === 'approve' ? 'Đã duyệt đề thi' : 'Đã trả đề về cho giáo viên chỉnh sửa');
       dongHopThoai('decision-modal');
       dongHopThoai('detail-modal');
@@ -332,7 +362,7 @@ function batDau() {
         $('head-warning').innerHTML = `
           <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            <div>Bạn chưa được gán làm Trưởng bộ môn của <b>${GiaoDien.maHoaHtml(boMon.name)}</b> nên chỉ xem được đề, chưa duyệt được. Hãy liên hệ quản trị viên để được gán.</div>
+            <div>Bạn chưa được gán làm Trưởng bộ môn của <b>${GiaoDien.maHoaHtml(boMon.name)}</b> nên chưa thể xem và duyệt đề. Hãy liên hệ quản trị viên để được gán.</div>
           </div>`;
       }
 

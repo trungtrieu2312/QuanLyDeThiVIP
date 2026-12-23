@@ -34,7 +34,7 @@ public class QuanTriController : ControllerBase
     [HttpGet("exams/{id:int}")]
     public IActionResult LayDeThi(int id)
     {
-        var deThi = _deThi.LayTheoId(id, true);
+        var deThi = _deThi.LayTheoId(id);
         return deThi == null ? NotFound(new { message = "Không tìm thấy đề thi" }) : Ok(deThi);
     }
 

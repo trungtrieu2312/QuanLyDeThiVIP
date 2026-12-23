@@ -21,8 +21,8 @@ public class KhoaDAL(TroGiupCSDL csdl)
         using var doc = lenh.ExecuteReader();
         var ketQua = new List<Khoa>();
         while (doc.Read())
-            ketQua.Add(new(doc.GetInt32(0),doc.GetString(1),doc.GetString(2),doc.GetBoolean(3),
-                doc.GetInt32(4),doc.GetInt32(5),doc.GetInt32(6)));
+            ketQua.Add(new(doc.GetInt32(0), doc.GetString(1), doc.GetString(2), doc.GetBoolean(3),
+                doc.GetInt32(4), doc.GetInt32(5), doc.GetInt32(6)));
         return ketQua;
     }
 
