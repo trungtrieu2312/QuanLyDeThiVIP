@@ -62,3 +62,11 @@ dotnet run --project QuanLyDeThiAPI.csproj --no-launch-profile --urls http://loc
 Mở `http://localhost:5000/login.html` và dùng Ctrl + F5 một lần nếu trình duyệt còn giữ bản cũ. Khi phát hành, dùng toàn bộ thư mục do `dotnet publish` tạo ra, gồm cả `wwwroot`. Giữ nguyên cấu hình kết nối và kho PDF của máy chủ.
 
 Các trang nạp CSS và JavaScript kèm tham số phiên bản `?v=6`. Trang mới cần giữ tham số này trên đường dẫn `/js/api.js`. Máy chủ yêu cầu kiểm tra lại JS, CSS và không lưu HTML trong bộ nhớ đệm. Nếu phát hiện HTML cũ, trang chỉ tự tải lại một lần và giữ các tham số như mã đề.
+
+## Ngân hàng, ma trận và nhóm câu
+
+- `ngan-hang.js` dùng GET /api/kho/{mon} để lấy phần tóm tắt theo trang (20, 50, 100). POST /chon lấy chi tiết các ID đã chọn. Khi đổi bộ lọc, lựa chọn trên các trang khác vẫn còn.
+- Khi bổ sung từ ma trận, gửi danh sách ID nguồn đã có trong đề qua loaiTru. Máy chủ kiểm tra lại phiên bản câu vừa chọn trước khi trả nội dung.
+- Trong Soạn đề, dùng Nhóm câu hỏi để gộp một khoảng liên tiếp, sửa đoạn dẫn hoặc tách nhóm. Một câu khóa hay tự luận cố định vị trí của cả nhóm. Tự chọn đảo trong nhóm chỉ áp dụng cho nhóm được di chuyển.
+- Khi mất mạng, không đóng tab trước khi nháp đã đồng bộ. Nếu báo xung đột, lưu bản sao thay vì thay thế nháp máy chủ.
+- Chạy kiểm thử bằng `dotnet run --project Tests/KiemThu.csproj`. Thử thêm trường hợp đổi trưởng bộ môn khi tài khoản cũ còn đăng nhập, mất mạng rồi sửa cùng đề ở tab khác, và đủ/thiếu câu sau khi lọc trùng.

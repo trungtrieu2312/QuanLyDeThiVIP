@@ -63,6 +63,7 @@ public class InNangCao(IWebHostEnvironment moiTruong, IConfiguration cauHinh)
                     them('p',de.thongTin);
                     them('hr','');
                     for (const cau of de.cauHoi) {
+                        if(cau.doan)them('p',cau.doan);
                         const muc=them('section','');
                         const nhan=document.createElement('b');
                         nhan.textContent=cau.ten;
@@ -87,9 +88,10 @@ public class InNangCao(IWebHostEnvironment moiTruong, IConfiguration cauHinh)
                 thongTin = $"Mã đề: {de.Ma}\n" + (string.IsNullOrEmpty(de.TenDotThi) ? "" : $"Đợt thi: {de.TenDotThi}\n")
                     + $"Thời gian làm bài: {de.SoPhut} phút\nTổng điểm: {de.TongDiem:0.##}"
                     + (string.IsNullOrWhiteSpace(de.GhiChu) ? "" : $"\nGhi chú: {de.GhiChu}"),
-                cauHoi = de.CacCauHoi.Select(c => new
+                cauHoi = de.CacCauHoi.Select((c, i) => new
                 {
                     ten = $"Câu {c.ThuTu} ({c.Diem:0.##} điểm): ",
+                    doan = i == 0 || c.Nhom != de.CacCauHoi[i - 1].Nhom ? c.DoanChung : null,
                     chu = c.NoiDung,
                     luaChon = c.CacDapAn.Select(a => new { nhan = a.Nhan, chu = a.NoiDung }).ToArray()
                 }).ToArray()

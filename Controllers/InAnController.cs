@@ -118,7 +118,7 @@ public class InAnController : ControllerBase
         if (deThi.TrangThai != TrangThaiDeThi.SanSangIn && deThi.TrangThai != TrangThaiDeThi.DaIn)
             return BadRequest(new { message = "Chỉ in hoặc xuất PDF được đề đã xác nhận đủ điều kiện in" });
 
-        if (ma.HasValue && !MaDeController.ApDung(HttpContext.RequestServices.GetRequiredService<TroGiupCSDL>(), deThi, ma.Value)) return NotFound();
+        if (ma.HasValue && !HttpContext.RequestServices.GetRequiredService<MaDeService>().ApDung(deThi, ma.Value)) return NotFound();
         lyDo = lyDo?.Trim();
         if (lyDo?.Length > 300 || (deThi.TrangThai == TrangThaiDeThi.DaIn && string.IsNullOrWhiteSpace(lyDo)))
             return BadRequest(new { message = "Hãy nhập lý do in lại, tối đa 300 ký tự." });

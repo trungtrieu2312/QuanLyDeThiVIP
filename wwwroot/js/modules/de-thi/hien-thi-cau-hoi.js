@@ -35,7 +35,7 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
     <div class="q-card" id="q-${i}">
       <div class="q-card-head">
         <button type="button" class="btn-icon" data-fold="${i}" aria-expanded="true" title="Thu gọn câu hỏi"><i class="bi bi-chevron-up"></i></button>
-        <span class="q-no">Câu ${i + 1}</span>
+        <span class="q-no">Câu ${i + 1}</span>${cauHoi.nhom ? `<span class="badge badge-blue">Nhóm ${Number(cauHoi.nhom)}</span>` : ''}
         <select class="form-control" data-q="${i}" data-field="questionType" ${daKhoa ? 'disabled' : ''}>
           <option value="MultipleChoice" ${boChon(TRAC_NGHIEM, cauHoi.questionType)}>Trắc nghiệm</option>
           <option value="Essay" ${boChon(TU_LUAN, cauHoi.questionType)}>Tự luận</option>

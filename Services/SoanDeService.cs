@@ -24,10 +24,23 @@ public class SoanDeService(MonHocRepository _monHoc, DotThiRepository _dotThi)
         if (!LoaiDeThi.TatCa.Contains(yeuCau.KieuDe))
             return "Loại đề không hợp lệ (MultipleChoice, Essay hoặc Mixed)";
 
+        var ds = yeuCau.CacCauHoi;
+        if (ds.Where(q => q.Id > 0).GroupBy(q => q.Id).Any(gr => gr.Count() > 1))
+            return "Mã câu hỏi bị lặp. Hãy tải lại đề.";
+        foreach (var nhom in ds.Select((q, i) => (q, i)).Where(x => x.q.Nhom != 0).GroupBy(x => x.q.Nhom))
+        {
+            if (nhom.Key < 0 || nhom.Count() < 2 || nhom.Last().i - nhom.First().i + 1 != nhom.Count())
+                return "Mỗi nhóm cần ít nhất hai câu liền nhau. Hãy chỉnh lại nhóm.";
+            if (nhom.Select(x => (x.q.DoanChung, x.q.TronNhom)).Distinct().Count() != 1)
+                return "Các câu trong nhóm cần chung đoạn dẫn và quy tắc trộn.";
+        }
         long soByte = 0;
         for (int i = 0; i < yeuCau.CacCauHoi.Count; i++)
         {
             var cauHoi = yeuCau.CacCauHoi[i];
+            if (cauHoi.Nhom == 0) { cauHoi.DoanChung = null; cauHoi.TronNhom = false; }
+            if (cauHoi.DoanChung?.Length > 8000) return "Đoạn dẫn tối đa 8.000 ký tự.";
+            soByte += System.Text.Encoding.UTF8.GetByteCount(cauHoi.DoanChung ?? "");
             int soThuTu = i + 1;
             foreach (var chu in cauHoi.CacDapAn.Select(a => a.NoiDung).Prepend(cauHoi.NoiDung))
             {
@@ -63,6 +76,8 @@ public class SoanDeService(MonHocRepository _monHoc, DotThiRepository _dotThi)
             Nguon = cauHoi.Nguon,
             KhoaTron = cauHoi.KhoaTron,
             Nhom = cauHoi.Nhom,
+            DoanChung = cauHoi.DoanChung,
+            TronNhom = cauHoi.TronNhom,
             NoiDung = cauHoi.NoiDung.Trim(),
             KieuCauHoi = cauHoi.KieuCauHoi,
             DoKho = cauHoi.DoKho,

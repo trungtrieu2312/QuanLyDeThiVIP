@@ -1,7 +1,7 @@
 import { $, esc, nut, nhap, bam, bang, tai } from '../../pages/cong-cu.js';
 import { moKho } from '../../pages/ngan-hang.js';
 
-export function congCu(toi, lay, them, dongBo) {
+export function congCu(toi, lay, them, dongBo, capNhat) {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
   css.href = '/css/cong-cu.css';
@@ -10,6 +10,7 @@ export function congCu(toi, lay, them, dongBo) {
     'beforebegin',
     '<section class="cong-cu" id="tien-ich"><div class="hop"><div class="hang">' +
       nut('chon-kho', 'Ngân hàng và ma trận') +
+      nut('nhom-cau', 'Nhóm câu hỏi') +
       nut('moc', 'Lịch sử phiên bản') +
       nut('tron', 'Trộn mã đề') +
       nut('dong-tien-ich', 'Thu gọn') +
@@ -21,11 +22,87 @@ export function congCu(toi, lay, them, dongBo) {
     const mon = +$('f-subject').value;
     if (!mon) throw Error('Chọn môn học trong thông tin đề trước.');
     phan.innerHTML = '<div class="cong-cu" id="kho"></div>';
-    await moKho(toi, mon, (cau) => {
-      if (+$('f-subject').value !== mon) throw Error('Môn học đã thay đổi. Mở lại ngân hàng.');
-      them(cau);
-      phan.replaceChildren();
-    });
+    await moKho(
+      toi,
+      mon,
+      (cau, cheDo) => {
+        if (+$('f-subject').value !== mon) throw Error('Môn học đã thay đổi. Mở lại ngân hàng.');
+        them(cau, cheDo);
+        phan.replaceChildren();
+      },
+      lay,
+    );
+  });
+  bam('nhom-cau', () => {
+    function ve() {
+      const { questions: ds } = lay();
+      const nhom = [...new Set(ds.map((q) => q.nhom).filter(Boolean))];
+      phan.innerHTML =
+        '<p>Nhập khoảng câu liền nhau. Khi trộn, nhóm di chuyển cùng nhau. Nếu có câu tự luận hoặc câu khóa, cả nhóm giữ vị trí.</p><div class="hang">' +
+        nhap('tu', 'Từ câu', 1, 'number') +
+        nhap('den', 'Đến câu', Math.min(2, ds.length), 'number') +
+        '</div><label>Đoạn dẫn chung<textarea maxlength="8000" id="doan" class="form-control"></textarea></label><p><input type="checkbox" id="dao"> Cho phép đảo thứ tự các câu bên trong nhóm</p>' +
+        nut('ghep', 'Gộp hoặc cập nhật nhóm', true) +
+        (nhom.length
+          ? bang(
+              ['Nhóm', 'Câu', 'Đoạn dẫn', 'Thao tác'],
+              nhom.map((n) => {
+                const viTri = ds.flatMap((x, i) => (x.nhom === n ? [i + 1] : []));
+                const x = ds[viTri[0] - 1];
+                return [
+                  esc(n),
+                  viTri.join(', '),
+                  esc(x.doanChung || '—'),
+                  nut('sua-n' + n, 'Sửa') + nut('tach' + n, 'Tách'),
+                ];
+              }),
+            )
+          : '');
+      for (const n of nhom) {
+        bam('sua-n' + n, () => {
+          const ids = ds.flatMap((x, i) => (x.nhom === n ? [i + 1] : []));
+          $('tu').value = ids[0];
+          $('den').value = ids.at(-1);
+          $('doan').value = ds[ids[0] - 1].doanChung || '';
+          $('dao').checked = !!ds[ids[0] - 1].tronNhom;
+        });
+        bam('tach' + n, () => {
+          if (lay().ban) return;
+          ds.filter((q) => q.nhom === n).forEach((q) =>
+            Object.assign(q, { nhom: 0, doanChung: null, tronNhom: false }),
+          );
+          capNhat();
+          ve();
+        });
+      }
+      bam('ghep', () => {
+        const tu = +$('tu').value,
+          den = +$('den').value;
+        if (
+          lay().ban ||
+          !Number.isInteger(tu) ||
+          !Number.isInteger(den) ||
+          tu < 1 ||
+          den > ds.length ||
+          tu >= den
+        )
+          throw Error('Chọn từ hai câu liền nhau trong đề.');
+        const chon = ds.slice(tu - 1, den);
+        const daCo = new Set(chon.map((x) => x.nhom).filter(Boolean));
+        if (ds.some((q) => daCo.has(q.nhom) && !chon.includes(q)) || daCo.size > 1)
+          throw Error('Tách nhóm cũ trước khi thay đổi phạm vi.');
+        const n = daCo.values().next().value || Math.max(0, ...nhom) + 1;
+        for (const q of chon)
+          Object.assign(q, {
+            nhom: n,
+            doanChung: $('doan').value.trim() || null,
+            tronNhom: $('dao').checked,
+          });
+        capNhat();
+        ve();
+      });
+    }
+    ve();
   });
   function daLuu() {
     const s = lay();
@@ -110,7 +187,7 @@ export function congCu(toi, lay, them, dongBo) {
       nhap('dau', 'Mã đầu', 101, 'number') +
       nhap('so-ma', 'Số mã', 4, 'number') +
       nhap('khoa-cau', 'Giữ nguyên câu (ví dụ 1,2,5)') +
-      '</div><p><input type="checkbox" id="tc" checked> Trộn câu &nbsp; <input type="checkbox" id="td" checked> Trộn đáp án</p><p>Khóa tất cả câu dùng chung đoạn văn hoặc phụ thuộc thứ tự. Câu tự luận giữ vị trí. Lưu thay đổi nội dung sẽ cần trộn lại.</p>' +
+      '</div><p><input type="checkbox" id="tc" checked> Trộn câu &nbsp; <input type="checkbox" id="td" checked> Trộn đáp án</p><p>Dùng Nhóm câu hỏi cho các câu chung đoạn dẫn. Câu tự luận giữ vị trí. Lưu thay đổi nội dung sẽ cần trộn lại.</p>' +
       nut('sinh-ma', 'Tạo bộ mã', true) +
       '<div id="cac-ma"></div>';
     async function hien() {
@@ -134,7 +211,9 @@ export function congCu(toi, lay, them, dongBo) {
               ['Câu', 'Nội dung', 'Đáp án'],
               d.questions.map((q) => [
                 q.orderNo,
-                esc(q.content),
+                (q.doanChung && d.questions[q.orderNo - 2]?.nhom !== q.nhom
+                  ? '<p>' + esc(q.doanChung) + '</p>'
+                  : '') + esc(q.content),
                 q.options
                   .map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.label + '. ' + a.content))
                   .join('<br>'),

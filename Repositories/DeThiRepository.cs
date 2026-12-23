@@ -336,11 +336,12 @@ public partial class DeThiRepository
         using var ketNoi = _csdl.TaoKetNoi();
         using var giaoDich = ketNoi.BeginTransaction();
 
+        DeThi? cu = null;
         if (tep == null)
         {
             var kho = new KhoLamViec(ketNoi, giaoDich);
             if (kho.GiaTri("SELECT id FROM de_thi WHERE id=@p0 AND phien_ban=@p1 FOR UPDATE", deThi.Id, deThi.PhienBan) == null) return null;
-            var cu = DocDeThi(ketNoi, giaoDich, deThi.Id, true);
+            cu = DocDeThi(ketNoi, giaoDich, deThi.Id, true);
             if (cu == null || cu.PhienBan != deThi.PhienBan) return null;
             if (new KhoLamViec(ketNoi, giaoDich).GiaTri("SELECT id FROM phien_ban_de_thi WHERE de_id=@p0 LIMIT 1", deThi.Id) == null)
                 LuuMoc(ketNoi, giaoDich, cu);
@@ -369,7 +370,7 @@ public partial class DeThiRepository
         }
 
         if (tep != null) ThemBan(ketNoi, giaoDich, deThi.Id, tep);
-        ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi);
+        ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi, cu?.CacCauHoi);
         ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, tep == null ? deThi.TrangThai : TrangThaiDeThi.Nhap, maNguoiDung, tep == null ? null : $"PDF V{tep.SoBan}");
 
         // Đọc lại trước khi nhả khóa để trả đúng phiên bản vừa ghi.
@@ -435,7 +436,7 @@ public partial class DeThiRepository
         var danhSachCauHoi = new List<CauHoi>();
 
         using (var lenh = new MySqlCommand(
-            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,nguon,khoa_tron,nhom " +
+            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,nguon,khoa_tron,nhom,doan_chung,tron_nhom " +
             "FROM cau_hoi WHERE exam_id = @id ORDER BY order_no", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@id", maDeThi);
@@ -453,6 +454,8 @@ public partial class DeThiRepository
                     Nguon = boDoc["nguon"] as int?,
                     KhoaTron = boDoc.GetBoolean("khoa_tron"),
                     Nhom = boDoc.GetInt32("nhom"),
+                    DoanChung = boDoc["doan_chung"] as string,
+                    TronNhom = boDoc.GetBoolean("tron_nhom"),
                     Diem = boDoc.GetDecimal("score")
                 });
             }

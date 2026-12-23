@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using QuanLyDeThiAPI.Models;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -53,8 +53,12 @@ public class DichVuXuatPdf
                     cot.Item().LineHorizontal(1);
 
                     // ----- Câu hỏi -----
+                    int nhomTruoc = 0;
                     foreach (var cauHoi in deThi.CacCauHoi)
                     {
+                        if (cauHoi.Nhom != nhomTruoc && !string.IsNullOrWhiteSpace(cauHoi.DoanChung))
+                            cot.Item().EnsureSpace(70).Text(cauHoi.DoanChung).SemiBold();
+                        nhomTruoc = cauHoi.Nhom;
                         // Chừa chỗ cho đầu câu nhưng vẫn cho phép câu dài tràn sang trang tiếp.
                         cot.Item().EnsureSpace(45).Column(qc =>
                         {

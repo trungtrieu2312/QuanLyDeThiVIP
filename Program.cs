@@ -8,7 +8,17 @@ using QuanLyDeThiAPI.Services;
 var trinhTao = WebApplication.CreateBuilder(args);
 
 // ================== ĐĂNG KÝ DỊCH VỤ ==================
-trinhTao.Services.AddControllers();
+trinhTao.Services.AddControllers(o => o.Filters.Add<LoiNghiepVuFilter>());
+trinhTao.Services.AddScoped<PhanQuyenService>();
+trinhTao.Services.AddScoped<NganHangRepository>();
+trinhTao.Services.AddScoped<NganHangService>();
+trinhTao.Services.AddScoped<MaTranService>();
+trinhTao.Services.AddScoped<MaDeRepository>();
+trinhTao.Services.AddScoped<MaDeService>();
+trinhTao.Services.AddScoped<BaoCaoService>();
+trinhTao.Services.AddScoped<BaoCaoRepository>();
+trinhTao.Services.AddScoped<BanNhapRepository>();
+trinhTao.Services.AddScoped<BanNhapService>();
 trinhTao.Services.AddScoped<SoanDeService>();
 
 // Kết nối MySQL và các Repository

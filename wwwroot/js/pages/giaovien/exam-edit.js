@@ -66,9 +66,18 @@ function batDau() {
       $('body').inert = false;
     }
   }
-  function themTuKho(ds) {
+  function themTuKho(ds, cheDo) {
     if (dangXuLy) throw Error('Đang lưu, vui lòng chờ.');
     const rong = !danhSachCauHoi.length;
+    const hienCo = cheDo === 'thay' ? [] : danhSachCauHoi;
+    const nguon = new Set(hienCo.map((q) => q.nguon).filter(Boolean));
+    if (cheDo && ds.some((q) => nguon.has(q.nguon)))
+      throw Error('Danh sách đã thay đổi và có câu trùng. Hãy tạo lại ma trận.');
+    const sau = hienCo.concat(ds.filter((q) => !q.nguon || !nguon.has(q.nguon)));
+    const tong = sau.reduce((sum, q) => sum + Math.round(Number(q.score) * 100), 0);
+    if (cheDo && (!Number.isFinite(tong) || tong > 99900 || tong < 1))
+      throw Error('Tổng điểm sau khi ghép phải từ 0,01 đến 999.');
+    if (cheDo === 'thay') danhSachCauHoi = [];
     for (const q of ds) {
       if (q.nguon && danhSachCauHoi.some((c) => c.nguon === q.nguon)) continue;
       danhSachCauHoi.push({
@@ -78,11 +87,11 @@ function batDau() {
         options: q.options.map((a) => ({ ...a, id: 0 })),
       });
     }
-    if (rong) $('f-total').value = danhSachCauHoi.reduce((a, q) => a + Number(q.score), 0).toFixed(2);
+    if (rong || cheDo) $('f-total').value = (tong / 100).toFixed(2);
     if (danhSachCauHoi.some((q) => q.questionType !== loaiHienTai)) $('f-type').value = loaiHienTai = 'Mixed';
     ghiNhanThayDoi();
     hienThi();
-    GiaoDien.thanhCong('Đề có ' + danhSachCauHoi.length + ' câu. Đã bỏ qua câu trùng nguồn.');
+    GiaoDien.thanhCong('Đề có ' + danhSachCauHoi.length + ' câu · ' + tong / 100 + ' điểm');
   }
 
   function hienLanLuu(lucLuu) {
@@ -577,6 +586,8 @@ function batDau() {
           nguon: cauHoi.nguon,
           khoaTron: cauHoi.khoaTron,
           nhom: cauHoi.nhom,
+          doanChung: cauHoi.doanChung,
+          tronNhom: cauHoi.tronNhom,
           content: cauHoi.content,
           questionType: cauHoi.questionType,
           difficulty: cauHoi.difficulty,
@@ -633,7 +644,11 @@ function batDau() {
       if (!banNhap && dongBo.daDoc()) await dongBo.daLuu(maDeThi);
       if (!deThi)
         $('page-sub').textContent = 'Tự lưu nháp trong tab và đồng bộ lên máy chủ. Bấm Lưu để tạo phiên bản.';
-      congCu(toi, lay, themTuKho, dongBo);
+      congCu(toi, lay, themTuKho, dongBo, () => {
+        ghiNhanThayDoi();
+        hienThi();
+      });
+      dongBo.kiemTra();
       if (new URLSearchParams(location.search).has('chon')) {
         const key = 'exam-draft:' + toi.id + ':pick';
         const pick = JSON.parse(sessionStorage.getItem(key));

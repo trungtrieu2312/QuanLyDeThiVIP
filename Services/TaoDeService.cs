@@ -20,7 +20,7 @@ public static class TaoDeService
 
     public static ViTri[] Tron(DeThi de, bool cau, bool dap, int[] khoa)
     {
-        // Giữ nguyên vị trí câu tự luận và nhóm đọc chung. Chỉ hoán đổi trong từng phần.
+        // Giữ nguyên vị trí câu tự luận, giữ liền nhóm đọc chung. Chỉ hoán đổi trong từng phần.
         var ds = de.CacCauHoi;
         var kq = ds.Select((q, i) => new ViTri(i, Enumerable.Range(0, q.CacDapAn.Count).ToArray())).ToArray();
         for (int i = 0; i < ds.Count; i++)
@@ -30,17 +30,35 @@ public static class TaoDeService
                 string.Join(" ", q.CacDapAn.Select(a => a.NoiDung)), @"(?i)tất cả|cả [A-F]|phương án trên|[A-F] và [A-F]"))
                 Random.Shared.Shuffle(kq[i].DapAn);
         }
-        if (cau)
+        if (!cau) return kq;
+        var ketQua = new List<ViTri>();
+        var khoi = new List<ViTri[]>();
+        void Ghep()
         {
-            int dau = 0;
-            for (int i = 0; i <= ds.Count; i++)
-            {
-                if (i < ds.Count && ds[i].KieuCauHoi != "Essay" && ds[i].Nhom == 0 && !khoa.Contains(i + 1)) continue;
-                Random.Shared.Shuffle(kq.AsSpan(dau, i - dau));
-                dau = i + 1;
-            }
+            var mang = khoi.ToArray();
+            Random.Shared.Shuffle(mang);
+            foreach (var day in mang) ketQua.AddRange(day);
+            khoi.Clear();
         }
-        return kq;
+        for (int dau = 0; dau < ds.Count;)
+        {
+            int cuoi = dau + 1;
+            while (cuoi < ds.Count && ds[dau].Nhom != 0 && ds[cuoi].Nhom == ds[dau].Nhom) cuoi++;
+            var day = kq[dau..cuoi];
+            // Câu khóa hoặc tự luận cố định cả khối để không tách đoạn dẫn khỏi nhóm.
+            if (day.Any(x => khoa.Contains(x.Cau + 1) || ds[x.Cau].KieuCauHoi == "Essay"))
+            {
+                Ghep(); ketQua.AddRange(day);
+            }
+            else
+            {
+                if (ds[dau].TronNhom) Random.Shared.Shuffle(day);
+                khoi.Add(day);
+            }
+            dau = cuoi;
+        }
+        Ghep();
+        return ketQua.ToArray();
     }
 
     public static void ApDung(DeThi de, int ma, ViTri[] map)

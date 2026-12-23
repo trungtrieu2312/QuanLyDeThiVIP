@@ -1,24 +1,24 @@
-﻿// Các hàm dựng HTML để hiển thị một đề thi. Cần nạp ui.js và tables.js trước.
+// Các hàm dựng HTML để hiển thị một đề thi. Cần nạp ui.js và tables.js trước.
 const HienThiDe = {
   thongTin(nhan, giaTri) {
     return `<div class="info-item"><small>${nhan}</small>${giaTri}</div>`;
   },
 
-  taoHtmlCauHoi(cauHoi) {
+  taoHtmlCauHoi(cauHoi, i, ds) {
     const tuyChon = cauHoi.options
       .map(
         (dapAn) => `
       <div class="opt ${dapAn.isCorrect ? 'correct' : ''}">
         ${GiaoDien.maHoaHtml(dapAn.label)}. ${NoiDung.hien(dapAn.content)}
         ${dapAn.isCorrect ? '<i class="bi bi-check-circle-fill" style="color: var(--success)"></i>' : ''}
-      </div>`
+      </div>`,
       )
       .join('');
 
     return `
       <div class="q-item">
         <div class="q-head">
-          <b>Câu ${cauHoi.orderNo}</b>
+          ${cauHoi.doanChung && ds?.[i - 1]?.nhom !== cauHoi.nhom ? '<p class="q-content">' + GiaoDien.maHoaHtml(cauHoi.doanChung) + '</p>' : ''}<b>Câu ${cauHoi.orderNo}</b>
           <span class="badge badge-blue">${GiaoDien.maHoaHtml(Nhan.QUESTION_TYPE[cauHoi.questionType] || cauHoi.questionType)}</span>
           <span class="badge badge-gray">${GiaoDien.maHoaHtml(Nhan.DIFFICULTY[cauHoi.difficulty] || cauHoi.difficulty)}</span>
           <span class="badge badge-amber">${cauHoi.score} điểm</span>
@@ -44,5 +44,5 @@ const HienThiDe = {
         </li>`;
       })
       .join('')}</ul>`;
-  }
+  },
 };

@@ -62,6 +62,8 @@ export function thuThap(danhSachCauHoi) {
       nguon: cauHoi.nguon,
       khoaTron: !!cauHoi.khoaTron,
       nhom: cauHoi.nhom || 0,
+      doanChung: cauHoi.doanChung,
+      tronNhom: !!cauHoi.tronNhom,
       content: cauHoi.content.trim(),
       questionType: cauHoi.questionType,
       difficulty: cauHoi.difficulty,
