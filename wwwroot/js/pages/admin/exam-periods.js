@@ -1,65 +1,68 @@
-const me = Layout.init({ title: 'Đợt thi', roles: ['Admin'] });
-if (me) start();
+const toi = BoCuc.khoiTao({ title: 'Đợt thi', roles: ['Admin'] });
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
-  let periods = [];
-  let editingId = null;
+  let cacDotThi = [];
+  let maDangSua = null;
 
-  const SEMESTER = { 1: 'Học kỳ 1', 2: 'Học kỳ 2', 3: 'Học kỳ hè' };
-  const LOADING = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+  const HOC_KY = { 1: 'Học kỳ 1', 2: 'Học kỳ 2', 3: 'Học kỳ hè' };
+  const DANG_TAI = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
 
   // Ngày từ server có dạng 2026-12-15T00:00:00, ô nhập ngày cần dạng 2026-12-15
-  const toInputDate = (s) => (s ? s.slice(0, 10) : '');
+  const ngayNhap = (s) => (s ? s.slice(0, 10) : '');
 
-  function timeText(p) {
-    if (p.startDate && p.endDate) return `${UI.fmtDate(p.startDate)} - ${UI.fmtDate(p.endDate)}`;
-    if (p.startDate) return `Từ ${UI.fmtDate(p.startDate)}`;
-    if (p.endDate) return `Đến ${UI.fmtDate(p.endDate)}`;
+  function chuThoiGian(p) {
+    if (p.startDate && p.endDate)
+      return `${GiaoDien.dinhDangNgay(p.startDate)} - ${GiaoDien.dinhDangNgay(p.endDate)}`;
+    if (p.startDate) return `Từ ${GiaoDien.dinhDangNgay(p.startDate)}`;
+    if (p.endDate) return `Đến ${GiaoDien.dinhDangNgay(p.endDate)}`;
     return '<span class="text-muted">—</span>';
   }
 
   // ---------- Nạp dữ liệu ----------
-  async function load() {
-    $('rows').innerHTML = LOADING;
+  async function taiDuLieu() {
+    $('rows').innerHTML = DANG_TAI;
     try {
-      periods = await API.get('/api/exam-periods');
-      render();
-    } catch (err) {
+      cacDotThi = await API.get('/api/exam-periods');
+      hienThi();
+    } catch (loiGapPhai) {
       $('rows').innerHTML =
-        `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(err.message)}</div></td></tr>`;
+        `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiGapPhai.message)}</div></td></tr>`;
       $('summary').textContent = 'Không tải được dữ liệu';
     }
   }
 
-  const pageRows = catalogue(['name', 'academicYear', 'semester', 'startDate', 'isClosed'], render);
-  function render() {
-    const kw = $('kw').value.trim().toLowerCase();
-    const st = $('f-status').value;
-    const list = periods.filter(
+  const dongTrongTrang = danhMuc(['name', 'academicYear', 'semester', 'startDate', 'isClosed'], hienThi);
+  function hienThi() {
+    const tuKhoaTimKiem = $('kw').value.trim().toLowerCase();
+    const trangThaiDe = $('f-status').value;
+    const danhSach = cacDotThi.filter(
       (p) =>
-        (!kw || p.name.toLowerCase().includes(kw) || p.academicYear.includes(kw)) &&
-        (!st || (st === 'closed') === p.isClosed)
+        (!tuKhoaTimKiem ||
+          p.name.toLowerCase().includes(tuKhoaTimKiem) ||
+          p.academicYear.includes(tuKhoaTimKiem)) &&
+        (!trangThaiDe || (trangThaiDe === 'closed') === p.isClosed)
     );
 
     $('summary').textContent =
-      list.length === periods.length
-        ? `Tổng cộng ${periods.length} đợt thi`
-        : `Hiển thị ${list.length} / ${periods.length} đợt thi`;
+      danhSach.length === cacDotThi.length
+        ? `Tổng cộng ${cacDotThi.length} đợt thi`
+        : `Hiển thị ${danhSach.length} / ${cacDotThi.length} đợt thi`;
 
-    if (list.length === 0) {
+    if (danhSach.length === 0) {
       $('rows').innerHTML =
         `<tr><td colspan="6"><div class="empty"><i class="bi bi-calendar-event"></i>Không có đợt thi phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = pageRows(list)
+    $('rows').innerHTML = dongTrongTrang(danhSach)
       .map(
         (p) => `
       <tr>
-        <td><b>${UI.esc(p.name)}</b></td>
-        <td>${UI.esc(p.academicYear)}</td>
-        <td>${UI.esc(SEMESTER[p.semester] || p.semester)}</td>
-        <td>${timeText(p)}</td>
+        <td><b>${GiaoDien.maHoaHtml(p.name)}</b></td>
+        <td>${GiaoDien.maHoaHtml(p.academicYear)}</td>
+        <td>${GiaoDien.maHoaHtml(HOC_KY[p.semester] || p.semester)}</td>
+        <td>${chuThoiGian(p)}</td>
         <td>${
           p.isClosed
             ? '<span class="badge badge-gray"><i class="bi bi-lock-fill"></i>Đã đóng</span>'
@@ -77,95 +80,101 @@ function start() {
   }
 
   // ---------- Hộp thoại ----------
-  const { openModal, closeModal } = UI;
+  const { moHopThoai, dongHopThoai } = GiaoDien;
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal('period-modal');
+    if (e.key === 'Escape') dongHopThoai('period-modal');
   });
 
-  function openForm(p) {
-    editingId = p ? p.id : null;
+  function moBieuMau(p) {
+    maDangSua = p ? p.id : null;
     $('pm-title').textContent = p ? 'Sửa đợt thi' : 'Thêm đợt thi';
     $('p-name').value = p ? p.name : '';
     $('p-year').value = p ? p.academicYear : '';
     $('p-sem').value = p ? String(p.semester) : '';
-    $('p-start').value = p ? toInputDate(p.startDate) : '';
-    $('p-end').value = p ? toInputDate(p.endDate) : '';
-    openModal('period-modal');
+    $('p-start').value = p ? ngayNhap(p.startDate) : '';
+    $('p-end').value = p ? ngayNhap(p.endDate) : '';
+    moHopThoai('period-modal');
     $('p-name').focus();
   }
-  $('add-btn').addEventListener('click', () => openForm(null));
+  $('add-btn').addEventListener('click', () => moBieuMau(null));
 
   $('period-form').addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const name = $('p-name').value.trim();
-    const academicYear = $('p-year').value.trim();
-    const semester = Number($('p-sem').value);
-    const startDate = $('p-start').value || null;
-    const endDate = $('p-end').value || null;
+    const ten = $('p-name').value.trim();
+    const namHoc = $('p-year').value.trim();
+    const hocKy = Number($('p-sem').value);
+    const ngayBatDau = $('p-start').value || null;
+    const ngayKetThuc = $('p-end').value || null;
 
-    if (!name) return UI.fieldError('p-name', 'Vui lòng nhập tên đợt thi');
+    if (!ten) return GiaoDien.loiTruong('p-name', 'Vui lòng nhập tên đợt thi');
 
-    const m = academicYear.match(/^(\d{4})-(\d{4})$/);
+    const m = namHoc.match(/^(\d{4})-(\d{4})$/);
     if (!m || Number(m[2]) !== Number(m[1]) + 1)
-      return UI.fieldError('p-year', 'Năm học phải có dạng 2026-2027 (hai năm liên tiếp)');
-    if (!semester) return UI.fieldError('p-sem', 'Vui lòng chọn học kỳ');
-    if (startDate && endDate && endDate < startDate)
-      return UI.fieldError('p-end', 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
+      return GiaoDien.loiTruong('p-year', 'Năm học phải có dạng 2026-2027 (hai năm liên tiếp)');
+    if (!hocKy) return GiaoDien.loiTruong('p-sem', 'Vui lòng chọn học kỳ');
+    if (ngayBatDau && ngayKetThuc && ngayKetThuc < ngayBatDau)
+      return GiaoDien.loiTruong('p-end', 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
 
-    const body = { name, academicYear, semester, startDate, endDate };
-    const btn = $('pm-submit');
-    UI.setLoading(btn, true, 'Đang lưu...');
+    const noiDungGui = {
+      name: ten,
+      academicYear: namHoc,
+      semester: hocKy,
+      startDate: ngayBatDau,
+      endDate: ngayKetThuc
+    };
+    const nut = $('pm-submit');
+    GiaoDien.datTrangThaiTai(nut, true, 'Đang lưu...');
     try {
-      if (editingId) {
-        await API.put(`/api/exam-periods/${editingId}`, body);
-        UI.success('Đã cập nhật đợt thi');
+      if (maDangSua) {
+        await API.put(`/api/exam-periods/${maDangSua}`, noiDungGui);
+        GiaoDien.thanhCong('Đã cập nhật đợt thi');
       } else {
-        await API.post('/api/exam-periods', body);
-        UI.success('Đã thêm đợt thi');
+        await API.post('/api/exam-periods', noiDungGui);
+        GiaoDien.thanhCong('Đã thêm đợt thi');
       }
-      closeModal('period-modal');
-      load();
-    } catch (err) {
-      UI.error(err.message);
+      dongHopThoai('period-modal');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
-      UI.setLoading(btn, false);
+      GiaoDien.datTrangThaiTai(nut, false);
     }
   });
 
   // ---------- Đóng / mở lại ----------
-  async function toggleClose(p) {
-    const closing = !p.isClosed;
-    const ok = await UI.confirm({
-      title: closing ? 'Đóng đợt thi' : 'Mở lại đợt thi',
-      message: closing
+  async function doiTrangThaiDong(p) {
+    const dangDong = !p.isClosed;
+    const thanhCong = await GiaoDien.xacNhan({
+      title: dangDong ? 'Đóng đợt thi' : 'Mở lại đợt thi',
+      message: dangDong
         ? `Đóng đợt thi "${p.name}"? Giáo viên sẽ không gắn đề mới vào đợt này được nữa.`
         : `Mở lại đợt thi "${p.name}"?`,
-      confirmText: closing ? 'Đóng' : 'Mở lại',
-      danger: closing
+      confirmText: dangDong ? 'Đóng' : 'Mở lại',
+      danger: dangDong
     });
-    if (!ok) return;
+    if (!thanhCong) return;
 
     try {
-      await API.put(`/api/exam-periods/${p.id}/close`, { isClosed: closing });
-      UI.success(closing ? 'Đã đóng đợt thi' : 'Đã mở lại đợt thi');
-      load();
-    } catch (err) {
-      UI.error(err.message);
+      await API.put(`/api/exam-periods/${p.id}/close`, { isClosed: dangDong });
+      GiaoDien.thanhCong(dangDong ? 'Đã đóng đợt thi' : 'Đã mở lại đợt thi');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
     }
   }
 
   $('rows').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-act]');
-    if (!btn) return;
-    const p = periods.find((x) => x.id === Number(btn.dataset.id));
+    const nut = e.target.closest('button[data-act]');
+    if (!nut) return;
+    const p = cacDotThi.find((x) => x.id === Number(nut.dataset.id));
     if (!p) return;
-    if (btn.dataset.act === 'edit') openForm(p);
-    else if (btn.dataset.act === 'close') toggleClose(p);
+    if (nut.dataset.act === 'edit') moBieuMau(p);
+    else if (nut.dataset.act === 'close') doiTrangThaiDong(p);
   });
 
-  $('kw').addEventListener('input', UI.debounce(render, 200));
-  $('f-status').addEventListener('change', render);
+  $('kw').addEventListener('input', GiaoDien.triHoan(hienThi, 200));
+  $('f-status').addEventListener('change', hienThi);
 
-  load();
+  taiDuLieu();
 }

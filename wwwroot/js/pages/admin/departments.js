@@ -1,81 +1,83 @@
-const me = Layout.init({ title: 'Bộ môn', roles: ['Admin'] });
-if (me) start();
+const toi = BoCuc.khoiTao({ title: 'Bộ môn', roles: ['Admin'] });
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
-  let departments = [];
-  let subjectCount = {}; // { departmentId: số môn đang hoạt động }
-  let editingId = null; // null = thêm mới
-  let headDept = null; // bộ môn đang gán Trưởng bộ môn
+  let cacBoMon = [];
+  let soMonHoc = {}; // { departmentId: số môn đang hoạt động }
+  let maDangSua = null; // null = thêm mới
+  let boMonPhuTrach = null; // bộ môn đang gán Trưởng bộ môn
 
-  const LOADING = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
-  const errorRow = (msg) =>
-    `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(msg)}</div></td></tr>`;
+  const DANG_TAI = `<tr><td colspan="6"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+  const dongLoi = (loiNhan) =>
+    `<tr><td colspan="6"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiNhan)}</div></td></tr>`;
 
   // ---------- Nạp dữ liệu ----------
-  async function load() {
-    $('rows').innerHTML = LOADING;
+  async function taiDuLieu() {
+    $('rows').innerHTML = DANG_TAI;
     try {
-      const [depts, subjects] = await Promise.all([
+      const [danhSachBoMon, cacMonHoc] = await Promise.all([
         API.get('/api/departments'),
-        API.get('/api/subjects' + qs({ onlyActive: true }))
+        API.get('/api/subjects' + taoTruyVan({ onlyActive: true }))
       ]);
-      departments = depts;
-      subjectCount = {};
-      subjects.forEach((s) => {
-        subjectCount[s.departmentId] = (subjectCount[s.departmentId] || 0) + 1;
+      cacBoMon = danhSachBoMon;
+      soMonHoc = {};
+      cacMonHoc.forEach((s) => {
+        soMonHoc[s.departmentId] = (soMonHoc[s.departmentId] || 0) + 1;
       });
-      render();
-    } catch (err) {
-      $('rows').innerHTML = errorRow(err.message);
+      hienThi();
+    } catch (loiGapPhai) {
+      $('rows').innerHTML = dongLoi(loiGapPhai.message);
       $('summary').textContent = 'Không tải được dữ liệu';
     }
   }
 
-  function filtered() {
-    const kw = $('kw').value.trim().toLowerCase();
-    const st = $('f-status').value;
-    return departments.filter(
+  function daLoc() {
+    const tuKhoaTimKiem = $('kw').value.trim().toLowerCase();
+    const trangThaiDe = $('f-status').value;
+    return cacBoMon.filter(
       (d) =>
-        (!kw || d.code.toLowerCase().includes(kw) || d.name.toLowerCase().includes(kw)) &&
-        (!st || (st === 'active') === d.isActive)
+        (!tuKhoaTimKiem ||
+          d.code.toLowerCase().includes(tuKhoaTimKiem) ||
+          d.name.toLowerCase().includes(tuKhoaTimKiem)) &&
+        (!trangThaiDe || (trangThaiDe === 'active') === d.isActive)
     );
   }
 
-  const pageRows = catalogue(
-    ['code', 'name', 'headUserName', (d) => subjectCount[d.id] || 0, 'isActive'],
-    render
+  const dongTrongTrang = danhMuc(
+    ['code', 'name', 'headUserName', (d) => soMonHoc[d.id] || 0, 'isActive'],
+    hienThi
   );
-  function render() {
-    const list = filtered();
+  function hienThi() {
+    const danhSach = daLoc();
     $('summary').textContent =
-      list.length === departments.length
-        ? `Tổng cộng ${departments.length} bộ môn`
-        : `Hiển thị ${list.length} / ${departments.length} bộ môn`;
+      danhSach.length === cacBoMon.length
+        ? `Tổng cộng ${cacBoMon.length} bộ môn`
+        : `Hiển thị ${danhSach.length} / ${cacBoMon.length} bộ môn`;
 
-    if (list.length === 0) {
+    if (danhSach.length === 0) {
       $('rows').innerHTML =
         `<tr><td colspan="6"><div class="empty"><i class="bi bi-diagram-3"></i>Không có bộ môn phù hợp</div></td></tr>`;
       return;
     }
-    $('rows').innerHTML = pageRows(list).map(rowHtml).join('');
+    $('rows').innerHTML = dongTrongTrang(danhSach).map(taoHtmlDong).join('');
   }
 
-  function rowHtml(d) {
-    const head = d.headUserName
-      ? `<i class="bi bi-person-check" style="color: var(--success)"></i> ${UI.esc(d.headUserName)}`
+  function taoHtmlDong(d) {
+    const truongBoMon = d.headUserName
+      ? `<i class="bi bi-person-check" style="color: var(--success)"></i> ${GiaoDien.maHoaHtml(d.headUserName)}`
       : '<span class="badge badge-amber"><i class="bi bi-exclamation-triangle"></i>Chưa gán</span>';
-    const status = d.isActive
+    const trangThai = d.isActive
       ? '<span class="badge badge-green"><i class="bi bi-check-circle"></i>Hoạt động</span>'
       : '<span class="badge badge-gray"><i class="bi bi-eye-slash"></i>Đã ẩn</span>';
 
     return `
       <tr>
-        <td><b>${UI.esc(d.code)}</b></td>
-        <td>${UI.esc(d.name)}</td>
-        <td>${head}</td>
-        <td>${subjectCount[d.id] || 0}</td>
-        <td>${status}</td>
+        <td><b>${GiaoDien.maHoaHtml(d.code)}</b></td>
+        <td>${GiaoDien.maHoaHtml(d.name)}</td>
+        <td>${truongBoMon}</td>
+        <td>${soMonHoc[d.id] || 0}</td>
+        <td>${trangThai}</td>
         <td class="actions">
           <button class="btn-icon" data-act="edit" data-id="${d.id}" title="Sửa"><i class="bi bi-pencil-square"></i></button>
           <button class="btn-icon" data-act="head" data-id="${d.id}" title="Gán Trưởng bộ môn"><i class="bi bi-person-badge"></i></button>
@@ -87,139 +89,141 @@ function start() {
   }
 
   // ---------- Hộp thoại ----------
-  const { openModal, closeModal } = UI;
+  const { moHopThoai, dongHopThoai } = GiaoDien;
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      closeModal('dept-modal');
-      closeModal('head-modal');
+      dongHopThoai('dept-modal');
+      dongHopThoai('head-modal');
     }
   });
 
   // ---------- Thêm / Sửa ----------
-  function openForm(dept) {
-    editingId = dept ? dept.id : null;
-    $('dm-title').textContent = dept ? 'Sửa bộ môn' : 'Thêm bộ môn';
-    $('d-code').value = dept ? dept.code : '';
-    $('d-name').value = dept ? dept.name : '';
-    openModal('dept-modal');
+  function moBieuMau(boMon) {
+    maDangSua = boMon ? boMon.id : null;
+    $('dm-title').textContent = boMon ? 'Sửa bộ môn' : 'Thêm bộ môn';
+    $('d-code').value = boMon ? boMon.code : '';
+    $('d-name').value = boMon ? boMon.name : '';
+    moHopThoai('dept-modal');
     $('d-code').focus();
   }
-  $('add-btn').addEventListener('click', () => openForm(null));
+  $('add-btn').addEventListener('click', () => moBieuMau(null));
 
   $('dept-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const code = $('d-code').value.trim();
-    const name = $('d-name').value.trim();
-    if (!code) return UI.fieldError('d-code', 'Vui lòng nhập mã bộ môn');
-    if (!name) return UI.fieldError('d-name', 'Vui lòng nhập tên bộ môn');
+    const ma = $('d-code').value.trim();
+    const ten = $('d-name').value.trim();
+    if (!ma) return GiaoDien.loiTruong('d-code', 'Vui lòng nhập mã bộ môn');
+    if (!ten) return GiaoDien.loiTruong('d-name', 'Vui lòng nhập tên bộ môn');
 
-    const btn = $('dm-submit');
-    UI.setLoading(btn, true, 'Đang lưu...');
+    const nut = $('dm-submit');
+    GiaoDien.datTrangThaiTai(nut, true, 'Đang lưu...');
     try {
-      if (editingId) {
-        await API.put(`/api/departments/${editingId}`, { code, name });
-        UI.success('Đã cập nhật bộ môn');
+      if (maDangSua) {
+        await API.put(`/api/departments/${maDangSua}`, { code: ma, name: ten });
+        GiaoDien.thanhCong('Đã cập nhật bộ môn');
       } else {
-        await API.post('/api/departments', { code, name });
-        UI.success('Đã thêm bộ môn');
+        await API.post('/api/departments', { code: ma, name: ten });
+        GiaoDien.thanhCong('Đã thêm bộ môn');
       }
-      closeModal('dept-modal');
-      load();
-    } catch (err) {
-      UI.error(err.message);
+      dongHopThoai('dept-modal');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
-      UI.setLoading(btn, false);
+      GiaoDien.datTrangThaiTai(nut, false);
     }
   });
 
   // ---------- Gán Trưởng bộ môn ----------
-  async function openHead(dept) {
-    headDept = dept;
-    $('h-dept').textContent = dept.name;
+  async function moChonTruongBoMon(boMon) {
+    boMonPhuTrach = boMon;
+    $('h-dept').textContent = boMon.name;
     $('h-empty').classList.add('hidden');
     $('h-select').innerHTML = '<option value="">Đang tải...</option>';
     $('h-select').disabled = true;
     $('hm-submit').disabled = true;
-    openModal('head-modal');
+    moHopThoai('head-modal');
 
     try {
-      const users = await API.get('/api/users' + qs({ role: 'TruongBoMon', departmentId: dept.id }));
+      const danhSachNguoiDung = await API.get(
+        '/api/users' + taoTruyVan({ role: 'TruongBoMon', departmentId: boMon.id })
+      );
       // Bỏ người bị khóa, trừ khi đó đang là Trưởng bộ môn hiện tại (để còn thấy mà gỡ)
-      const list = users.filter((u) => !u.isLocked || u.id === dept.headUserId);
+      const danhSach = danhSachNguoiDung.filter((u) => !u.isLocked || u.id === boMon.headUserId);
 
       $('h-select').innerHTML =
         '<option value="">-- Chưa gán --</option>' +
-        list
+        danhSach
           .map(
             (u) =>
-              `<option value="${u.id}">${UI.esc(u.fullName)} (${UI.esc(u.email)})${u.isLocked ? ' - đã khóa' : ''}</option>`
+              `<option value="${u.id}">${GiaoDien.maHoaHtml(u.fullName)} (${GiaoDien.maHoaHtml(u.email)})${u.isLocked ? ' - đã khóa' : ''}</option>`
           )
           .join('');
-      $('h-select').value = dept.headUserId ? String(dept.headUserId) : '';
-      $('h-empty').classList.toggle('hidden', list.length > 0);
+      $('h-select').value = boMon.headUserId ? String(boMon.headUserId) : '';
+      $('h-empty').classList.toggle('hidden', danhSach.length > 0);
       $('h-select').disabled = false;
       $('hm-submit').disabled = false;
-    } catch (err) {
-      closeModal('head-modal');
-      UI.error(err.message);
+    } catch (loiGapPhai) {
+      dongHopThoai('head-modal');
+      GiaoDien.baoLoi(loiGapPhai.message);
     }
   }
 
   $('head-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const value = $('h-select').value;
-    const userId = value ? Number(value) : null;
+    const giaTri = $('h-select').value;
+    const maNguoiDung = giaTri ? Number(giaTri) : null;
 
-    const btn = $('hm-submit');
-    UI.setLoading(btn, true, 'Đang lưu...');
+    const nut = $('hm-submit');
+    GiaoDien.datTrangThaiTai(nut, true, 'Đang lưu...');
     try {
-      await API.put(`/api/departments/${headDept.id}/head`, { userId });
-      UI.success(userId ? 'Đã gán Trưởng bộ môn' : 'Đã bỏ gán Trưởng bộ môn');
-      closeModal('head-modal');
-      load();
-    } catch (err) {
-      UI.error(err.message);
+      await API.put(`/api/departments/${boMonPhuTrach.id}/head`, { userId: maNguoiDung });
+      GiaoDien.thanhCong(maNguoiDung ? 'Đã gán Trưởng bộ môn' : 'Đã bỏ gán Trưởng bộ môn');
+      dongHopThoai('head-modal');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
-      UI.setLoading(btn, false);
+      GiaoDien.datTrangThaiTai(nut, false);
     }
   });
 
   // ---------- Ẩn / kích hoạt ----------
-  async function toggleActive(dept) {
-    const hiding = dept.isActive;
-    const ok = await UI.confirm({
-      title: hiding ? 'Ẩn bộ môn' : 'Kích hoạt bộ môn',
-      message: hiding
-        ? `Ẩn bộ môn "${dept.name}"? Bộ môn chỉ ẩn được khi không còn môn học nào đang hoạt động.`
-        : `Kích hoạt lại bộ môn "${dept.name}"?`,
-      confirmText: hiding ? 'Ẩn' : 'Kích hoạt',
-      danger: hiding
+  async function doiHoatDong(boMon) {
+    const dangAn = boMon.isActive;
+    const thanhCong = await GiaoDien.xacNhan({
+      title: dangAn ? 'Ẩn bộ môn' : 'Kích hoạt bộ môn',
+      message: dangAn
+        ? `Ẩn bộ môn "${boMon.name}"? Bộ môn chỉ ẩn được khi không còn môn học nào đang hoạt động.`
+        : `Kích hoạt lại bộ môn "${boMon.name}"?`,
+      confirmText: dangAn ? 'Ẩn' : 'Kích hoạt',
+      danger: dangAn
     });
-    if (!ok) return;
+    if (!thanhCong) return;
 
     try {
-      await API.put(`/api/departments/${dept.id}/active`, { isActive: !hiding });
-      UI.success(hiding ? 'Đã ẩn bộ môn' : 'Đã kích hoạt bộ môn');
-      load();
-    } catch (err) {
-      UI.error(err.message);
+      await API.put(`/api/departments/${boMon.id}/active`, { isActive: !dangAn });
+      GiaoDien.thanhCong(dangAn ? 'Đã ẩn bộ môn' : 'Đã kích hoạt bộ môn');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
     }
   }
 
   // ---------- Bấm nút trong bảng ----------
   $('rows').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-act]');
-    if (!btn) return;
-    const dept = departments.find((d) => d.id === Number(btn.dataset.id));
-    if (!dept) return;
+    const nut = e.target.closest('button[data-act]');
+    if (!nut) return;
+    const boMon = cacBoMon.find((d) => d.id === Number(nut.dataset.id));
+    if (!boMon) return;
 
-    if (btn.dataset.act === 'edit') openForm(dept);
-    else if (btn.dataset.act === 'head') openHead(dept);
-    else if (btn.dataset.act === 'active') toggleActive(dept);
+    if (nut.dataset.act === 'edit') moBieuMau(boMon);
+    else if (nut.dataset.act === 'head') moChonTruongBoMon(boMon);
+    else if (nut.dataset.act === 'active') doiHoatDong(boMon);
   });
 
-  $('kw').addEventListener('input', UI.debounce(render, 200));
-  $('f-status').addEventListener('change', render);
+  $('kw').addEventListener('input', GiaoDien.triHoan(hienThi, 200));
+  $('f-status').addEventListener('change', hienThi);
 
-  load();
+  taiDuLieu();
 }

@@ -1,11 +1,11 @@
-const me = Layout.init({ title: 'Tổng quan', roles: ['Admin'] });
-if (me) start();
+const toi = BoCuc.khoiTao({ title: 'Tổng quan', roles: ['Admin'] });
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
 
   // Màu cột theo trạng thái đề
-  const STATUS_COLOR = {
+  const MAU_TRANG_THAI = {
     Draft: '#94a3b8',
     Pending: '#f59e0b',
     NeedsRevision: '#ef4444',
@@ -15,7 +15,7 @@ function start() {
   };
 
   // Các ô số liệu: key lấy từ GET /api/admin/stats
-  const CARDS = [
+  const THE_CHUC_NANG = [
     { key: 'totalUsers', icon: 'people', cls: 'blue', label: 'Người dùng', href: '/admin/users.html' },
     { key: 'lockedUsers', icon: 'lock', cls: 'red', label: 'Tài khoản bị khóa', href: null },
     {
@@ -44,118 +44,121 @@ function start() {
     { key: 'totalCopies', icon: 'stack', cls: 'blue', label: 'Số bản ghi nhận', href: null }
   ];
 
-  function renderCards(s) {
-    $('stats').innerHTML = CARDS.map((c) => {
-      const inner = `
+  function hienThiThe(s) {
+    $('stats').innerHTML = THE_CHUC_NANG.map((c) => {
+      const benTrong = `
         <div class="stat-icon ${c.cls}"><i class="bi bi-${c.icon}"></i></div>
         <div><div class="stat-num">${Number(s[c.key] || 0).toLocaleString('vi-VN')}</div><div class="stat-label">${c.label}</div></div>`;
       return c.href
-        ? `<a class="card stat-card" href="${c.href}">${inner}</a>`
-        : `<div class="card stat-card">${inner}</div>`;
+        ? `<a class="card stat-card" href="${c.href}">${benTrong}</a>`
+        : `<div class="card stat-card">${benTrong}</div>`;
     }).join('');
   }
 
   // Vẽ biểu đồ cột ngang: items = [{ label, count, color? }]
-  function renderBars(el, items, defaultColor) {
-    if (!items.length || items.every((i) => i.count === 0)) {
-      el.innerHTML =
+  function veCot(phanTu, danhSach, mauMacDinh) {
+    if (!danhSach.length || danhSach.every((i) => i.count === 0)) {
+      phanTu.innerHTML =
         '<div class="empty" style="padding: 24px 0"><i class="bi bi-bar-chart"></i>Chưa có dữ liệu</div>';
       return;
     }
-    const max = Math.max(...items.map((i) => i.count));
-    el.innerHTML = items
+    const toiDa = Math.max(...danhSach.map((i) => i.count));
+    phanTu.innerHTML = danhSach
       .map(
         (i) => `
       <div class="bar-row">
-        <div class="bar-label" title="${UI.esc(i.label)}">${UI.esc(i.label)}</div>
-        <div class="bar-track"><div class="bar-fill" style="width: ${(i.count / max) * 100}%; background: ${i.color || defaultColor}"></div></div>
+        <div class="bar-label" title="${GiaoDien.maHoaHtml(i.label)}">${GiaoDien.maHoaHtml(i.label)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width: ${(i.count / toiDa) * 100}%; background: ${i.color || mauMacDinh}"></div></div>
         <div class="bar-count">${i.count}</div>
       </div>`
       )
       .join('');
   }
 
-  let exams = [],
-    periods = [],
-    dept = new Map();
-  const year = $('school-year'),
-    period = $('period');
-  function options() {
-    const matches = periods.filter((p) => !year.value || p.academicYear === year.value);
-    period.replaceChildren(new Option('Tất cả đợt thi', ''), ...matches.map((p) => new Option(p.name, p.id)));
+  let danhSachDeThi = [],
+    cacDotThi = [],
+    boMon = new Map();
+  const nam = $('school-year'),
+    dotThi = $('period');
+  function tuyChon() {
+    const ketQuaTim = cacDotThi.filter((p) => !nam.value || p.academicYear === nam.value);
+    dotThi.replaceChildren(new Option('Tất cả đợt thi', ''), ...ketQuaTim.map((p) => new Option(p.name, p.id)));
   }
-  function countBy(rows, key) {
-    const counts = new Map();
-    for (const row of rows) {
-      const name = key(row) || 'Chưa xác định';
-      counts.set(name, (counts.get(name) || 0) + 1);
+  function demTheo(cacDong, khoa) {
+    const cacSoLuong = new Map();
+    for (const dongDuLieu of cacDong) {
+      const ten = khoa(dongDuLieu) || 'Chưa xác định';
+      cacSoLuong.set(ten, (cacSoLuong.get(ten) || 0) + 1);
     }
-    return Array.from(counts, ([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
-  }
-  function plot() {
-    const ids = new Set(periods.filter((p) => p.academicYear === year.value).map((p) => p.id));
-    const rows = exams.filter(
-      (x) =>
-        (!year.value || ids.has(x.examPeriodId)) && (!period.value || String(x.examPeriodId) === period.value)
+    return Array.from(cacSoLuong, ([nhan, soLuong]) => ({ label: nhan, count: soLuong })).sort(
+      (a, b) => b.count - a.count
     );
-    const parts = countBy(rows, (x) => x.status);
-    let pos = 0;
-    const gradient = parts.map(({ label, count }) => {
-      const start = pos;
-      pos += (100 * count) / rows.length;
-      return `${STATUS_COLOR[label] || '#94a3b8'} ${start}% ${pos}%`;
+  }
+  function bieuDo() {
+    const cacMa = new Set(cacDotThi.filter((p) => p.academicYear === nam.value).map((p) => p.id));
+    const cacDong = danhSachDeThi.filter(
+      (x) =>
+        (!nam.value || cacMa.has(x.examPeriodId)) && (!dotThi.value || String(x.examPeriodId) === dotThi.value)
+    );
+    const cacPhan = demTheo(cacDong, (x) => x.status);
+    let viTri = 0;
+    const daiMau = cacPhan.map(({ label: nhan, count: soLuong }) => {
+      const batDau = viTri;
+      viTri += (100 * soLuong) / cacDong.length;
+      return `${MAU_TRANG_THAI[nhan] || '#94a3b8'} ${batDau}% ${viTri}%`;
     });
     $('c-status').innerHTML =
-      `<div class="ring-wrap"><div class="ring" style="background:conic-gradient(${gradient.join(',') || '#dae7f3,#dae7f3'})"><b>${rows.length}<small>đề thi</small></b></div>
-    <div>${parts.map(({ label, count }) => `<div class="legend"><i style="background:${STATUS_COLOR[label] || '#94a3b8'}"></i>${UI.esc(UI.STATUS[label]?.text || label)} <b>${count}</b></div>`).join('') || 'Chưa có đề'}</div></div>`;
-    renderBars(
+      `<div class="ring-wrap"><div class="ring" style="background:conic-gradient(${daiMau.join(',') || '#dae7f3,#dae7f3'})"><b>${cacDong.length}<small>đề thi</small></b></div>
+    <div>${cacPhan.map(({ label: nhan, count: soLuong }) => `<div class="legend"><i style="background:${MAU_TRANG_THAI[nhan] || '#94a3b8'}"></i>${GiaoDien.maHoaHtml(GiaoDien.STATUS[nhan]?.text || nhan)} <b>${soLuong}</b></div>`).join('') || 'Chưa có đề'}</div></div>`;
+    veCot(
       $('c-dept'),
-      countBy(rows, (x) => dept.get(x.departmentId)),
+      demTheo(cacDong, (x) => boMon.get(x.departmentId)),
       '#116fe3'
     );
-    renderBars($('c-subject'), countBy(rows, (x) => x.subjectName).slice(0, 5), '#0d9488');
-    renderBars($('c-teacher'), countBy(rows, (x) => x.creatorName).slice(0, 5), '#755ed4');
-    drawTrend(rows);
+    veCot($('c-subject'), demTheo(cacDong, (x) => x.subjectName).slice(0, 5), '#0d9488');
+    veCot($('c-teacher'), demTheo(cacDong, (x) => x.creatorName).slice(0, 5), '#755ed4');
+    veXuHuong(cacDong);
   }
-  function drawTrend(rows) {
-    const hist = new Map();
-    for (const r of rows) {
-      const d = UI.toDate(r.createdAt);
+  function veXuHuong(cacDong) {
+    const lichSuDe = new Map();
+    for (const r of cacDong) {
+      const d = GiaoDien.sangNgay(r.createdAt);
       if (!d) continue;
-      const month = d.getFullYear() * 12 + d.getMonth();
-      hist.set(month, (hist.get(month) || 0) + 1);
+      const thang = d.getFullYear() * 12 + d.getMonth();
+      lichSuDe.set(thang, (lichSuDe.get(thang) || 0) + 1);
     }
-    const out = $('trend');
+    const dauRa = $('trend');
     $('delta').textContent = '';
-    if (!hist.size) {
-      out.innerHTML = '<div class="empty">Chưa có dữ liệu theo tháng.</div>';
+    if (!lichSuDe.size) {
+      dauRa.innerHTML = '<div class="empty">Chưa có dữ liệu theo tháng.</div>';
       return;
     }
-    const now = new Date();
-    const end =
-      year.value || period.value ? Math.max(...hist.keys()) : now.getFullYear() * 12 + now.getMonth();
-    const pts = Array.from({ length: 12 }, (_, i) => {
-      const month = end - 11 + i;
+    const bayGio = new Date();
+    const ketThuc =
+      nam.value || dotThi.value ? Math.max(...lichSuDe.keys()) : bayGio.getFullYear() * 12 + bayGio.getMonth();
+    const diem = Array.from({ length: 12 }, (_, i) => {
+      const thang = ketThuc - 11 + i;
       return {
-        n: hist.get(month) || 0,
-        label: `${UI.pad((month % 12) + 1)}/${String(Math.floor(month / 12)).slice(-2)}`
+        n: lichSuDe.get(thang) || 0,
+        label: `${GiaoDien.themSoKhong((thang % 12) + 1)}/${String(Math.floor(thang / 12)).slice(-2)}`
       };
     });
-    const peak = Math.max(1, ...pts.map((p) => p.n));
-    const delta = pts[11].n - pts[10].n;
-    $('delta').textContent = `${pts[11].label} so với ${pts[10].label}: ${delta > 0 ? '+' : ''}${delta} đề`;
-    const line = pts.map((p, i) => `${i * 67 + 35},${155 - (120 * p.n) / peak}`).join(' ');
-    out.innerHTML = `<svg viewBox="0 0 807 192" role="img" aria-label="Số đề trong 12 tháng"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#208cf7" stop-opacity=".28"/><stop offset="1" stop-color="#208cf7" stop-opacity=".03"/></linearGradient></defs>
+    const dinh = Math.max(1, ...diem.map((p) => p.n));
+    const chenhLech = diem[11].n - diem[10].n;
+    $('delta').textContent =
+      `${diem[11].label} so với ${diem[10].label}: ${chenhLech > 0 ? '+' : ''}${chenhLech} đề`;
+    const dong = diem.map((p, i) => `${i * 67 + 35},${155 - (120 * p.n) / dinh}`).join(' ');
+    dauRa.innerHTML = `<svg viewBox="0 0 807 192" role="img" aria-label="Số đề trong 12 tháng"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#208cf7" stop-opacity=".28"/><stop offset="1" stop-color="#208cf7" stop-opacity=".03"/></linearGradient></defs>
     ${[35, 75, 115, 155].map((y) => `<path d="M35 ${y}h737" stroke="var(--border)" stroke-dasharray="4 4"/>`).join('')}
-    <polygon points="35,155 ${line} 772,155" fill="url(#fill)"/><polyline points="${line}" fill="none" stroke="#1881f2" stroke-width="3" stroke-linejoin="round"/>
-    ${pts.map((p, i) => `<g transform="translate(${35 + 67 * i} 0)" fill="currentColor" text-anchor="middle" font-size="12"><circle cy="${155 - (120 * p.n) / peak}" r="4" fill="#fff" stroke="#0876eb" stroke-width="3"/><text y="${141 - (120 * p.n) / peak}">${p.n}</text><text y="180">${p.label}</text></g>`).join('')}</svg>`;
-    out.scrollLeft = out.scrollWidth;
+    <polygon points="35,155 ${dong} 772,155" fill="url(#fill)"/><polyline points="${dong}" fill="none" stroke="#1881f2" stroke-width="3" stroke-linejoin="round"/>
+    ${diem.map((p, i) => `<g transform="translate(${35 + 67 * i} 0)" fill="currentColor" text-anchor="middle" font-size="12"><circle cy="${155 - (120 * p.n) / dinh}" r="4" fill="#fff" stroke="#0876eb" stroke-width="3"/><text y="${141 - (120 * p.n) / dinh}">${p.n}</text><text y="180">${p.label}</text></g>`).join('')}</svg>`;
+    dauRa.scrollLeft = dauRa.scrollWidth;
   }
-  async function load() {
+  async function taiDuLieu() {
     $('refresh').disabled = true;
     $('sub').textContent = 'Đang tải…';
     try {
-      const [stats, items, terms, departments, history] = await Promise.all(
+      const [thongKe, danhSach, cacCumTu, cacBoMon, lichSu] = await Promise.all(
         [
           '/api/admin/stats',
           '/api/admin/exams',
@@ -164,51 +167,51 @@ function start() {
           '/api/admin/history?page=1&pageSize=5'
         ].map((url) => API.get(url))
       );
-      renderCards(stats);
-      renderBars(
+      hienThiThe(thongKe);
+      veCot(
         $('c-role'),
-        (stats.usersByRole || []).map((x) => ({ label: ROLE_LABEL[x.name] || x.name, count: x.count })),
+        (thongKe.usersByRole || []).map((x) => ({ label: TEN_VAI_TRO[x.name] || x.name, count: x.count })),
         '#087ed7'
       );
-      exams = items;
-      periods = terms;
-      dept = new Map(departments.map((d) => [d.id, d.name]));
-      const oldYear = year.value,
-        oldPeriod = period.value;
-      year.replaceChildren(
+      danhSachDeThi = danhSach;
+      cacDotThi = cacCumTu;
+      boMon = new Map(cacBoMon.map((d) => [d.id, d.name]));
+      const namCu = nam.value,
+        dotCu = dotThi.value;
+      nam.replaceChildren(
         new Option('Tất cả năm học', ''),
-        ...[...new Set(periods.map((x) => x.academicYear))]
+        ...[...new Set(cacDotThi.map((x) => x.academicYear))]
           .sort()
           .reverse()
           .map((y) => new Option(y, y))
       );
-      year.value = oldYear;
-      if (year.selectedIndex < 0) year.selectedIndex = 0;
-      options();
-      period.value = oldPeriod;
-      if (period.selectedIndex < 0) period.selectedIndex = 0;
-      plot();
+      nam.value = namCu;
+      if (nam.selectedIndex < 0) nam.selectedIndex = 0;
+      tuyChon();
+      dotThi.value = dotCu;
+      if (dotThi.selectedIndex < 0) dotThi.selectedIndex = 0;
+      bieuDo();
       $('recent').innerHTML =
-        (history.items || [])
+        (lichSu.items || [])
           .map(
             (x) =>
-              `<a href="/admin/exams.html?open=${x.examId}"><div><b>${UI.esc(x.examCode)} · ${UI.esc(x.performerName)}</b><small>${UI.fmtDateTime(x.createdAt)}</small></div>${Labels.badge(Labels.HISTORY_ACTION, x.action)}</a>`
+              `<a href="/admin/exams.html?open=${x.examId}"><div><b>${GiaoDien.maHoaHtml(x.examCode)} · ${GiaoDien.maHoaHtml(x.performerName)}</b><small>${GiaoDien.dinhDangNgayGio(x.createdAt)}</small></div>${Nhan.taoNhan(Nhan.HISTORY_ACTION, x.action)}</a>`
           )
           .join('') || 'Chưa có hoạt động';
-      $('sub').textContent = 'Cập nhật lúc ' + UI.fmtDateTime(new Date());
-    } catch (err) {
+      $('sub').textContent = 'Cập nhật lúc ' + GiaoDien.dinhDangNgayGio(new Date());
+    } catch (loiGapPhai) {
       $('sub').textContent = 'Không tải được thống kê';
       $('stats').replaceChildren();
-      UI.error(err.message);
+      GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
       $('refresh').disabled = false;
     }
   }
-  year.onchange = () => {
-    options();
-    plot();
+  nam.onchange = () => {
+    tuyChon();
+    bieuDo();
   };
-  period.onchange = plot;
-  $('refresh').onclick = load;
-  load();
+  dotThi.onchange = bieuDo;
+  $('refresh').onclick = taiDuLieu;
+  taiDuLieu();
 }

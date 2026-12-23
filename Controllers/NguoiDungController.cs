@@ -9,143 +9,143 @@ namespace QuanLyDeThiAPI.Controllers;
 
 [ApiController]
 [Route("api/users")]
-[Authorize(Roles = VaiTroHeThong.Admin)]   // cả controller chỉ Admin được vào
+[Authorize(Roles = VaiTroHeThong.QuanTriVien)]   // cả controller chỉ Admin được vào
 public class NguoiDungController : ControllerBase
 {
-    private readonly NguoiDungDAL _users;
-    private readonly BoMonDAL _depts;
-    private readonly GhiNhatKy _log;
+    private readonly NguoiDungDAL _nguoiDung;
+    private readonly BoMonDAL _boMon;
+    private readonly GhiNhatKy _ghiNhatKy;
 
-    public NguoiDungController(NguoiDungDAL users, BoMonDAL depts, GhiNhatKy log)
+    public NguoiDungController(NguoiDungDAL danhSachNguoiDung, BoMonDAL danhSachBoMon, GhiNhatKy nhatKy)
     {
-        _users = users;
-        _depts = depts;
-        _log = log;
+        _nguoiDung = danhSachNguoiDung;
+        _boMon = danhSachBoMon;
+        _ghiNhatKy = nhatKy;
     }
 
     private int MaNguoiDungHienTai => int.Parse(User.FindFirst("sub")!.Value);
 
     // GET /api/users?keyword=an&role=GiaoVien&departmentId=1
     [HttpGet]
-    public IActionResult GetAll([FromQuery] string? keyword, [FromQuery] string? role, [FromQuery] int? departmentId)
+    public IActionResult LayTatCa([FromQuery(Name = "keyword")] string? tuKhoa, [FromQuery(Name = "role")] string? vaiTro, [FromQuery(Name = "departmentId")] int? maBoMon)
     {
-        var list = _users.Search(keyword, role, departmentId).Select(ToDto);
-        return Ok(list);
+        var danhSach = _nguoiDung.TimKiem(tuKhoa, vaiTro, maBoMon).Select(ChuyenSangDto);
+        return Ok(danhSach);
     }
 
     // GET /api/users/roles  (để đổ vào dropdown chọn vai trò)
     [HttpGet("roles")]
-    public IActionResult GetRoles()
+    public IActionResult LayVaiTro()
     {
-        return Ok(_users.LayDanhSachVaiTro());
+        return Ok(_nguoiDung.LayDanhSachVaiTro());
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetById(int id)
+    public IActionResult LayTheoId(int id)
     {
-        var user = _users.LayTheoId(id);
-        if (user == null) return NotFound(new { message = "Không tìm thấy người dùng" });
-        return Ok(ToDto(user));
+        var nguoiDung = _nguoiDung.LayTheoId(id);
+        if (nguoiDung == null) return NotFound(new { message = "Không tìm thấy người dùng" });
+        return Ok(ChuyenSangDto(nguoiDung));
     }
 
     [HttpPost]
-    public IActionResult Create(YeuCauTaoNguoiDung req)
+    public IActionResult Tao(YeuCauTaoNguoiDung yeuCau)
     {
-        var email = req.Email.Trim().ToLowerInvariant();
-        if (_users.EmailDaTonTai(email))
+        var email = yeuCau.Email.Trim().ToLowerInvariant();
+        if (_nguoiDung.EmailDaTonTai(email))
             return BadRequest(new { message = "Email đã được sử dụng" });
 
-        var error = CheckRoleAndDepartment(req.Role, req.DepartmentId, out var departmentId);
-        if (error != null) return BadRequest(new { message = error });
+        var loi = KiemTraVaiTroVaBoMon(yeuCau.VaiTro, yeuCau.MaBoMon, out var maBoMon);
+        if (loi != null) return BadRequest(new { message = loi });
 
-        var hash = BCrypt.Net.BCrypt.HashPassword(req.Password);
-        int id = _users.Them(req.FullName.Trim(), email, hash, req.Role, departmentId);
+        var maBam = BCrypt.Net.BCrypt.HashPassword(yeuCau.MatKhau);
+        int id = _nguoiDung.Them(yeuCau.HoTen.Trim(), email, maBam, yeuCau.VaiTro, maBoMon);
 
-        _log.Log("CreateUser", "User", id, $"Tạo tài khoản {email} (vai trò {req.Role})");
+        _ghiNhatKy.Ghi("CreateUser", "User", id, $"Tạo tài khoản {email} (vai trò {yeuCau.VaiTro})");
 
-        return CreatedAtAction(nameof(GetById), new { id }, ToDto(_users.LayTheoId(id)!));
+        return CreatedAtAction(nameof(LayTheoId), new { id }, ChuyenSangDto(_nguoiDung.LayTheoId(id)!));
     }
 
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id, YeuCauSuaNguoiDung req)
+    public IActionResult CapNhat(int id, YeuCauSuaNguoiDung yeuCau)
     {
-        var user = _users.LayTheoId(id);
-        if (user == null) return NotFound(new { message = "Không tìm thấy người dùng" });
+        var nguoiDung = _nguoiDung.LayTheoId(id);
+        if (nguoiDung == null) return NotFound(new { message = "Không tìm thấy người dùng" });
 
-        if (id == MaNguoiDungHienTai && req.Role != VaiTroHeThong.Admin)
+        if (id == MaNguoiDungHienTai && yeuCau.VaiTro != VaiTroHeThong.QuanTriVien)
             return BadRequest(new { message = "Không thể tự bỏ quyền Admin của chính mình" });
 
-        var error = CheckRoleAndDepartment(req.Role, req.DepartmentId, out var departmentId);
-        if (error != null) return BadRequest(new { message = error });
+        var loi = KiemTraVaiTroVaBoMon(yeuCau.VaiTro, yeuCau.MaBoMon, out var maBoMon);
+        if (loi != null) return BadRequest(new { message = loi });
 
-        _users.Sua(id, req.FullName.Trim(), req.Role, departmentId);
+        _nguoiDung.Sua(id, yeuCau.HoTen.Trim(), yeuCau.VaiTro, maBoMon);
 
-        _log.Log("UpdateUser", "User", id, $"Sửa tài khoản {user.Email}, vai trò mới {req.Role}");
+        _ghiNhatKy.Ghi("UpdateUser", "User", id, $"Sửa tài khoản {nguoiDung.Email}, vai trò mới {yeuCau.VaiTro}");
 
-        return Ok(ToDto(_users.LayTheoId(id)!));
+        return Ok(ChuyenSangDto(_nguoiDung.LayTheoId(id)!));
     }
 
     // PUT /api/users/5/lock   body: { "isLocked": true }
     [HttpPut("{id:int}/lock")]
-    public IActionResult Lock(int id, YeuCauKhoaNguoiDung req)
+    public IActionResult Khoa(int id, YeuCauKhoaNguoiDung yeuCau)
     {
-        if (_users.LayTheoId(id) == null) return NotFound(new { message = "Không tìm thấy người dùng" });
+        if (_nguoiDung.LayTheoId(id) == null) return NotFound(new { message = "Không tìm thấy người dùng" });
 
         if (id == MaNguoiDungHienTai)
             return BadRequest(new { message = "Không thể tự khóa tài khoản của chính mình" });
 
-        _users.SetLocked(id, req.IsLocked);
+        _nguoiDung.DatTrangThaiKhoa(id, yeuCau.DaKhoa);
 
-        _log.Log(req.IsLocked ? "LockUser" : "UnlockUser", "User", id, $"{(req.IsLocked ? "Khóa" : "Mở khóa")} tài khoản");
+        _ghiNhatKy.Ghi(yeuCau.DaKhoa ? "LockUser" : "UnlockUser", "User", id, $"{(yeuCau.DaKhoa ? "Khóa" : "Mở khóa")} tài khoản");
         
-        return Ok(new { message = req.IsLocked ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản" });
+        return Ok(new { message = yeuCau.DaKhoa ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản" });
     }
 
     // PUT /api/users/5/reset-password   body: { "newPassword": "..." }
     [HttpPut("{id:int}/reset-password")]
-    public IActionResult ResetPassword(int id, YeuCauDatLaiMatKhau req)
+    public IActionResult DatLaiMatKhau(int id, YeuCauDatLaiMatKhau yeuCau)
     {
-        if (_users.LayTheoId(id) == null) return NotFound(new { message = "Không tìm thấy người dùng" });
+        if (_nguoiDung.LayTheoId(id) == null) return NotFound(new { message = "Không tìm thấy người dùng" });
 
         // must_change_password = true: người dùng phải đổi mật khẩu ở lần đăng nhập sau
-        _users.DatMatKhau(id, BCrypt.Net.BCrypt.HashPassword(req.NewPassword), true);
+        _nguoiDung.DatMatKhau(id, BCrypt.Net.BCrypt.HashPassword(yeuCau.MatKhauMoi), true);
 
-        _log.Log("ResetPassword", "User", id, "Đặt lại mật khẩu");
+        _ghiNhatKy.Ghi("ResetPassword", "User", id, "Đặt lại mật khẩu");
 
         return Ok(new { message = "Đã đặt lại mật khẩu" });
     }
 
     // Kiểm tra vai trò hợp lệ và bộ môn phù hợp với vai trò
-    private string? CheckRoleAndDepartment(string role, int? departmentId, out int? finalDepartmentId)
+    private string? KiemTraVaiTroVaBoMon(string vaiTro, int? maBoMon, out int? maBoMonSauCung)
     {
-        finalDepartmentId = null;
+        maBoMonSauCung = null;
 
-        if (!_users.LayDanhSachVaiTro().Any(r => r.Name == role))
+        if (!_nguoiDung.LayDanhSachVaiTro().Any(mucVaiTro => mucVaiTro.Ten == vaiTro))
             return "Vai trò không hợp lệ";
 
         // Chỉ Giáo viên và Trưởng bộ môn thuộc một bộ môn
-        if (role != VaiTroHeThong.GiaoVien && role != VaiTroHeThong.TruongBoMon)
+        if (vaiTro != VaiTroHeThong.GiaoVien && vaiTro != VaiTroHeThong.TruongBoMon)
             return null;
 
-        if (departmentId == null)
+        if (maBoMon == null)
             return "Giáo viên và Trưởng bộ môn phải thuộc một bộ môn";
-        if (!_depts.TonTai(departmentId.Value))
+        if (!_boMon.TonTai(maBoMon.Value))
             return "Bộ môn không tồn tại";
 
-        finalDepartmentId = departmentId;
+        maBoMonSauCung = maBoMon;
         return null;
     }
 
-    private static DanhSachNguoiDungDto ToDto(NguoiDung u) => new()
+    private static DanhSachNguoiDungDto ChuyenSangDto(NguoiDung nguoiDung) => new()
     {
-        Id = u.Id,
-        FullName = u.FullName,
-        Email = u.Email,
-        Role = u.RoleName!,
-        DepartmentId = u.DepartmentId,
-        IsLocked = u.IsLocked,
-        MustChangePassword = u.MustChangePassword,
-        LastLoginAt = u.LastLoginAt,
-        CreatedAt = u.CreatedAt
+        Id = nguoiDung.Id,
+        HoTen = nguoiDung.HoTen,
+        Email = nguoiDung.Email,
+        VaiTro = nguoiDung.TenVaiTro!,
+        MaBoMon = nguoiDung.MaBoMon,
+        DaKhoa = nguoiDung.DaKhoa,
+        PhaiDoiMatKhau = nguoiDung.PhaiDoiMatKhau,
+        LanDangNhapCuoi = nguoiDung.LanDangNhapCuoi,
+        LucTao = nguoiDung.LucTao
     };
 }

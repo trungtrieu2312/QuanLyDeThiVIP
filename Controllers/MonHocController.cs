@@ -11,68 +11,68 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]
 public class MonHocController : ControllerBase
 {
-    private readonly MonHocDAL _subjects;
-    private readonly BoMonDAL _depts;
+    private readonly MonHocDAL _monHoc;
+    private readonly BoMonDAL _boMon;
 
-    public MonHocController(MonHocDAL subjects, BoMonDAL depts)
+    public MonHocController(MonHocDAL cacMonHoc, BoMonDAL danhSachBoMon)
     {
-        _subjects = subjects;
-        _depts = depts;
+        _monHoc = cacMonHoc;
+        _boMon = danhSachBoMon;
     }
 
     // GET /api/subjects?departmentId=1&onlyActive=true&keyword=lap
     [HttpGet]
-    public IActionResult GetAll([FromQuery] int? departmentId, [FromQuery] bool onlyActive = false, [FromQuery] string? keyword = null)
+    public IActionResult LayTatCa([FromQuery(Name = "departmentId")] int? maBoMon, [FromQuery(Name = "onlyActive")] bool chiHoatDong = false, [FromQuery(Name = "keyword")] string? tuKhoa = null)
     {
-        return Ok(_subjects.GetAll(departmentId, onlyActive, keyword));
+        return Ok(_monHoc.LayTatCa(maBoMon, chiHoatDong, tuKhoa));
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetById(int id)
+    public IActionResult LayTheoId(int id)
     {
-        var s = _subjects.GetById(id);
+        var s = _monHoc.LayTheoId(id);
         return s == null ? NotFound(new { message = "Không tìm thấy môn học" }) : Ok(s);
     }
 
     [HttpPost]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult Create(YeuCauMonHoc req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult Tao(YeuCauMonHoc yeuCau)
     {
-        var code = req.Code.Trim().ToUpperInvariant();
-        if (_subjects.CodeExists(code))
+        var ma = yeuCau.Ma.Trim().ToUpperInvariant();
+        if (_monHoc.MaDaTonTai(ma))
             return BadRequest(new { message = "Mã môn học đã tồn tại" });
-        if (!_depts.TonTai(req.DepartmentId!.Value))
+        if (!_boMon.TonTai(yeuCau.MaBoMon!.Value))
             return BadRequest(new { message = "Bộ môn không tồn tại" });
 
-        int id = _subjects.Insert(code, req.Name.Trim(), req.DepartmentId.Value);
-        return CreatedAtAction(nameof(GetById), new { id }, _subjects.GetById(id));
+        int id = _monHoc.Them(ma, yeuCau.Ten.Trim(), yeuCau.MaBoMon.Value);
+        return CreatedAtAction(nameof(LayTheoId), new { id }, _monHoc.LayTheoId(id));
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult Update(int id, YeuCauMonHoc req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult CapNhat(int id, YeuCauMonHoc yeuCau)
     {
-        if (_subjects.GetById(id) == null)
+        if (_monHoc.LayTheoId(id) == null)
             return NotFound(new { message = "Không tìm thấy môn học" });
 
-        var code = req.Code.Trim().ToUpperInvariant();
-        if (_subjects.CodeExists(code, id))
+        var ma = yeuCau.Ma.Trim().ToUpperInvariant();
+        if (_monHoc.MaDaTonTai(ma, id))
             return BadRequest(new { message = "Mã môn học đã tồn tại" });
-        if (!_depts.TonTai(req.DepartmentId!.Value))
+        if (!_boMon.TonTai(yeuCau.MaBoMon!.Value))
             return BadRequest(new { message = "Bộ môn không tồn tại" });
 
-        _subjects.Update(id, code, req.Name.Trim(), req.DepartmentId.Value);
-        return Ok(_subjects.GetById(id));
+        _monHoc.CapNhat(id, ma, yeuCau.Ten.Trim(), yeuCau.MaBoMon.Value);
+        return Ok(_monHoc.LayTheoId(id));
     }
 
     [HttpPut("{id:int}/active")]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult SetActive(int id, YeuCauKichHoat req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult DatHoatDong(int id, YeuCauKichHoat yeuCau)
     {
-        if (_subjects.GetById(id) == null)
+        if (_monHoc.LayTheoId(id) == null)
             return NotFound(new { message = "Không tìm thấy môn học" });
 
-        _subjects.SetActive(id, req.IsActive);
-        return Ok(new { message = req.IsActive ? "Đã kích hoạt môn học" : "Đã ẩn môn học" });
+        _monHoc.DatHoatDong(id, yeuCau.DangHoatDong);
+        return Ok(new { message = yeuCau.DangHoatDong ? "Đã kích hoạt môn học" : "Đã ẩn môn học" });
     }
 }

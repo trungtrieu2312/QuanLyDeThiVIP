@@ -1,59 +1,74 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
+using System.Text.Json.Serialization;
+
 namespace QuanLyDeThiAPI.DTOs;
 
 public class YeuCauBoMon
 {
+    [JsonPropertyName("code")]
     [Required(ErrorMessage = "Vui lòng nhập mã bộ môn")]
     [StringLength(20)]
-    public string Code { get; set; } = null!;
+    public string Ma { get; set; } = null!;
 
+    [JsonPropertyName("name")]
     [Required(ErrorMessage = "Vui lòng nhập tên bộ môn")]
     [StringLength(150)]
-    public string Name { get; set; } = null!;
+    public string Ten { get; set; } = null!;
 }
 
 public class YeuCauDatTruongBoMon
 {
-    public int? UserId { get; set; }   // null = bỏ gán Trưởng bộ môn
+    [JsonPropertyName("userId")]
+    public int? MaNguoiDung { get; set; }   // null = bỏ gán Trưởng bộ môn
 }
 
 public class YeuCauKichHoat
 {
-    public bool IsActive { get; set; }
+    [JsonPropertyName("isActive")]
+    public bool DangHoatDong { get; set; }
 }
 
 public class YeuCauMonHoc
 {
+    [JsonPropertyName("code")]
     [Required(ErrorMessage = "Vui lòng nhập mã môn học")]
     [StringLength(20)]
-    public string Code { get; set; } = null!;
+    public string Ma { get; set; } = null!;
 
+    [JsonPropertyName("name")]
     [Required(ErrorMessage = "Vui lòng nhập tên môn học")]
     [StringLength(150)]
-    public string Name { get; set; } = null!;
+    public string Ten { get; set; } = null!;
 
+    [JsonPropertyName("departmentId")]
     [Required(ErrorMessage = "Vui lòng chọn bộ môn")]
-    public int? DepartmentId { get; set; }
+    public int? MaBoMon { get; set; }
 }
 
 public class YeuCauDotThi
 {
+    [JsonPropertyName("name")]
     [Required(ErrorMessage = "Vui lòng nhập tên đợt thi")]
     [StringLength(150)]
-    public string Name { get; set; } = null!;
+    public string Ten { get; set; } = null!;
 
+    [JsonPropertyName("academicYear")]
     [Required(ErrorMessage = "Vui lòng nhập năm học")]
-    public string AcademicYear { get; set; } = null!;   // dạng 2026-2027
+    public string NamHoc { get; set; } = null!;   // dạng 2026-2027
 
+    [JsonPropertyName("semester")]
     [Range(1, 3, ErrorMessage = "Học kỳ phải là 1, 2 hoặc 3")]
-    public int Semester { get; set; }
+    public int HocKy { get; set; }
 
-    public DateTime? StartDate { get; set; }
-    public DateTime? EndDate { get; set; }
+    [JsonPropertyName("startDate")]
+    public DateTime? NgayBatDau { get; set; }
+    [JsonPropertyName("endDate")]
+    public DateTime? NgayKetThuc { get; set; }
 }
 
 public class YeuCauDongDotThi
 {
-    public bool IsClosed { get; set; }
+    [JsonPropertyName("isClosed")]
+    public bool DaDong { get; set; }
 }

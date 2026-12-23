@@ -11,88 +11,88 @@ namespace QuanLyDeThiAPI.Controllers;
 [Route("api/auth")]
 public class XacThucController : ControllerBase
 {
-    private readonly NguoiDungDAL _users;
+    private readonly NguoiDungDAL _nguoiDung;
     private readonly DichVuToken _dichVuToken;
-    private readonly GhiNhatKy _log;
+    private readonly GhiNhatKy _ghiNhatKy;
 
-    public XacThucController(NguoiDungDAL users, DichVuToken dichVuToken, GhiNhatKy log)
+    public XacThucController(NguoiDungDAL danhSachNguoiDung, DichVuToken dichVuToken, GhiNhatKy nhatKy)
     {
-        _users = users;
+        _nguoiDung = danhSachNguoiDung;
         _dichVuToken = dichVuToken;
-        _log = log;
+        _ghiNhatKy = nhatKy;
     }
 
     private int MaNguoiDungHienTai => int.Parse(User.FindFirst("sub")!.Value);
 
     [HttpPost("login")]
     [AllowAnonymous]
-    public IActionResult Login(YeuCauDangNhap req)
+    public IActionResult DangNhap(YeuCauDangNhap yeuCau)
     {
-        var user = _users.LayTheoEmail(req.Email.Trim());
+        var nguoiDung = _nguoiDung.LayTheoEmail(yeuCau.Email.Trim());
 
         // Sai email hoặc sai mật khẩu đều trả cùng một thông báo, để không lộ email nào tồn tại
-        if (user == null || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
+        if (nguoiDung == null || !BCrypt.Net.BCrypt.Verify(yeuCau.MatKhau, nguoiDung.MaBamMatKhau))
         {
-            _log.Log("LoginFailed", "User", user?.Id, $"Đăng nhập thất bại: {req.Email}", user?.Id);
+            _ghiNhatKy.Ghi("LoginFailed", "User", nguoiDung?.Id, $"Đăng nhập thất bại: {yeuCau.Email}", nguoiDung?.Id);
             return Unauthorized(new { message = "Email hoặc mật khẩu không đúng" });
         }
 
-        if (user.IsLocked)
+        if (nguoiDung.DaKhoa)
         {
-            _log.Log("LoginBlocked", "User", user.Id, "Tài khoản bị khóa", user.Id);
+            _ghiNhatKy.Ghi("LoginBlocked", "User", nguoiDung.Id, "Tài khoản bị khóa", nguoiDung.Id);
             return StatusCode(403, new { message = "Tài khoản đã bị khóa, vui lòng liên hệ quản trị viên" });
         }
 
-        _users.CapNhatLanDangNhapCuoi(user.Id);
-        _log.Log("Login", "User", user.Id, "Đăng nhập thành công", user.Id);
+        _nguoiDung.CapNhatLanDangNhapCuoi(nguoiDung.Id);
+        _ghiNhatKy.Ghi("Login", "User", nguoiDung.Id, "Đăng nhập thành công", nguoiDung.Id);
 
-        var (token, expiresAt) = _dichVuToken.TaoToken(user);
+        var (token, thoiDiemHetHan) = _dichVuToken.TaoToken(nguoiDung);
 
         return Ok(new PhanHoiDangNhap
         {
             Token = token,
-            ExpiresAt = expiresAt,
-            User = ToDto(user)
+            LucHetHan = thoiDiemHetHan,
+            NguoiDung = ChuyenSangDto(nguoiDung)
         });
     }
 
     // Kiểm tra token: trả về thông tin người đang đăng nhập
     [HttpGet("me")]
     [Authorize]
-    public IActionResult Me()
+    public IActionResult ThongTinCuaToi()
     {
-        var user = _users.LayTheoId(MaNguoiDungHienTai);
-        if (user == null || user.IsLocked) return Unauthorized();
-        return Ok(ToDto(user));
+        var nguoiDung = _nguoiDung.LayTheoId(MaNguoiDungHienTai);
+        if (nguoiDung == null || nguoiDung.DaKhoa) return Unauthorized();
+        return Ok(ChuyenSangDto(nguoiDung));
     }
 
     // Đổi mật khẩu (mọi vai trò). Sau khi đổi, cờ "phải đổi mật khẩu" được tắt.
     [HttpPut("change-password")]
     [Authorize]
-    public IActionResult ChangePassword(YeuCauDoiMatKhau req)
+    public IActionResult DoiMatKhau(YeuCauDoiMatKhau yeuCau)
     {
-        var user = _users.LayTheoId(MaNguoiDungHienTai);
-        if (user == null || user.IsLocked) return Unauthorized();
+        var nguoiDung = _nguoiDung.LayTheoId(MaNguoiDungHienTai);
+        if (nguoiDung == null || nguoiDung.DaKhoa) return Unauthorized();
 
-        if (!BCrypt.Net.BCrypt.Verify(req.CurrentPassword, user.PasswordHash))
+        if (!BCrypt.Net.BCrypt.Verify(yeuCau.MatKhauHienTai, nguoiDung.MaBamMatKhau))
             return BadRequest(new { message = "Mật khẩu hiện tại không đúng" });
 
-        if (req.CurrentPassword == req.NewPassword)
+        if (yeuCau.MatKhauHienTai == yeuCau.MatKhauMoi)
             return BadRequest(new { message = "Mật khẩu mới phải khác mật khẩu hiện tại" });
 
-        _users.DatMatKhau(user.Id, BCrypt.Net.BCrypt.HashPassword(req.NewPassword), false);
-        _log.Log("ChangePassword", "User", user.Id, "Đổi mật khẩu");
+        _nguoiDung.DatMatKhau(nguoiDung.Id, BCrypt.Net.BCrypt.HashPassword(yeuCau.MatKhauMoi), false);
+        _ghiNhatKy.Ghi("ChangePassword", "User", nguoiDung.Id, "Đổi mật khẩu");
 
         return Ok(new { message = "Đổi mật khẩu thành công" });
     }
 
-    private static ThongTinNguoiDungDto ToDto(NguoiDung u) => new()
+    private static ThongTinNguoiDungDto ChuyenSangDto(NguoiDung nguoiDung) => new()
     {
-        Id = u.Id,
-        FullName = u.FullName,
-        Email = u.Email,
-        Role = u.RoleName!,
-        DepartmentId = u.DepartmentId,
-        MustChangePassword = u.MustChangePassword
+        Id = nguoiDung.Id,
+        HoTen = nguoiDung.HoTen,
+        Email = nguoiDung.Email,
+        VaiTro = nguoiDung.TenVaiTro!,
+        MaBoMon = nguoiDung.MaBoMon,
+        PhaiDoiMatKhau = nguoiDung.PhaiDoiMatKhau
     };
 }

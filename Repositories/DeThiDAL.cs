@@ -5,17 +5,17 @@ namespace QuanLyDeThiAPI.Repositories;
 
 public class DeThiDAL
 {
-    private readonly TroGiupCSDL _db;
+    private readonly TroGiupCSDL _csdl;
 
-    public DeThiDAL(TroGiupCSDL db)
+    public DeThiDAL(TroGiupCSDL csdl)
     {
-        _db = db;
+        _csdl = csdl;
     }
 
-    private const string SelectSql =
+    private const string LenhTruyVan =
         "SELECT e.id, e.code, e.title, e.subject_id, e.exam_period_id, e.created_by, e.exam_type, " +
         "e.duration_minutes, e.total_score, e.notes, e.status, e.submitted_at, e.approved_at, " +
-        "e.created_at, e.updated_at, " +
+        "e.created_at, e.updated_at, e.phien_ban, " +
         "s.code AS subject_code, s.name AS subject_name, s.department_id AS department_id, " +
         "p.name AS period_name, u.full_name AS creator_name, " +
         "(SELECT COUNT(*) FROM cau_hoi q WHERE q.exam_id = e.id) AS question_count " +
@@ -27,205 +27,214 @@ public class DeThiDAL
     // ---------- ĐỌC ----------
 
     // Tham số nào null thì bỏ qua điều kiện đó
-    public List<DeThi> Search(int? createdBy, string? keyword, int? subjectId, int? periodId, string? status,
-        int? departmentId = null, bool excludeDraft = false , bool approvedOnward = false)
+    public List<DeThi> TimKiem(int? nguoiTao, string? tuKhoa, int? maMonHoc, int? maDot, string? trangThai,
+        int? maBoMon = null, bool boQuaNhap = false , bool tuLucDuyet = false)
     {
-        var list = new List<DeThi>();
-        var sql = SelectSql + "WHERE 1 = 1 ";
+        var danhSach = new List<DeThi>();
+        var sql = LenhTruyVan + "WHERE 1 = 1 ";
 
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand { Connection = conn };
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand { Connection = ketNoi };
 
-        if (createdBy.HasValue)
+        if (nguoiTao.HasValue)
         {
             sql += "AND e.created_by = @creator ";
-            cmd.Parameters.AddWithValue("@creator", createdBy.Value);
+            lenh.Parameters.AddWithValue("@creator", nguoiTao.Value);
         }
-        if (departmentId.HasValue)
+        if (maBoMon.HasValue)
         {
             sql += "AND s.department_id = @dep ";
-            cmd.Parameters.AddWithValue("@dep", departmentId.Value);
+            lenh.Parameters.AddWithValue("@dep", maBoMon.Value);
         }
-        if (excludeDraft)
+        if (boQuaNhap)
         {
             sql += "AND e.status <> 'Draft' ";
         }
-        if (approvedOnward)
+        if (tuLucDuyet)
         {
             sql += "AND e.status IN ('Approved', 'ReadyToPrint', 'Printed') ";
         }
-        if (!string.IsNullOrWhiteSpace(keyword))
+        if (!string.IsNullOrWhiteSpace(tuKhoa))
         {
             sql += "AND (e.title LIKE @kw OR e.code LIKE @kw OR s.name LIKE @kw) ";
-            cmd.Parameters.AddWithValue("@kw", "%" + keyword.Trim() + "%");
+            lenh.Parameters.AddWithValue("@kw", "%" + tuKhoa.Trim() + "%");
         }
-        if (subjectId.HasValue)
+        if (maMonHoc.HasValue)
         {
             sql += "AND e.subject_id = @subject ";
-            cmd.Parameters.AddWithValue("@subject", subjectId.Value);
+            lenh.Parameters.AddWithValue("@subject", maMonHoc.Value);
         }
-        if (periodId.HasValue)
+        if (maDot.HasValue)
         {
             sql += "AND e.exam_period_id = @period ";
-            cmd.Parameters.AddWithValue("@period", periodId.Value);
+            lenh.Parameters.AddWithValue("@period", maDot.Value);
         }
-        if (!string.IsNullOrWhiteSpace(status))
+        if (!string.IsNullOrWhiteSpace(trangThai))
         {
             sql += "AND e.status = @status ";
-            cmd.Parameters.AddWithValue("@status", status);
+            lenh.Parameters.AddWithValue("@status", trangThai);
         }
 
-        cmd.CommandText = sql + "ORDER BY e.updated_at DESC, e.id DESC";
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read()) list.Add(Map(reader));
-        return list;
+        lenh.CommandText = sql + "ORDER BY e.updated_at DESC, e.id DESC";
+        using var boDoc = lenh.ExecuteReader();
+        while (boDoc.Read()) danhSach.Add(DocDuLieu(boDoc));
+        return danhSach;
     }
 
-    public DeThi? GetById(int id, bool withQuestions = false)
+    public DeThi? LayTheoId(int id, bool kemCauHoi = false)
     {
-        using var conn = _db.CreateConnection();
+        using var ketNoi = _csdl.TaoKetNoi();
 
-        DeThi? exam;
-        using (var cmd = new MySqlCommand(SelectSql + "WHERE e.id = @id", conn))
+        // Đọc đề, câu hỏi và đáp án từ cùng một phiên bản dữ liệu.
+        using var giaoDich = ketNoi.BeginTransaction(System.Data.IsolationLevel.RepeatableRead);
+        var ketQua = DocDeThi(ketNoi, giaoDich, id, kemCauHoi);
+        giaoDich.Commit();
+        return ketQua;
+    }
+
+    private static DeThi? DocDeThi(MySqlConnection ketNoi, MySqlTransaction giaoDich, int id, bool kemCauHoi)
+    {
+        DeThi? deThi;
+        using (var lenh = new MySqlCommand(LenhTruyVan + "WHERE e.id = @id", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@id", id);
-            using var reader = cmd.ExecuteReader();
-            exam = reader.Read() ? Map(reader) : null;
-        }   // reader phải đóng xong thì mới chạy được câu lệnh tiếp theo trên cùng kết nối
+            lenh.Parameters.AddWithValue("@id", id);
+            using var boDoc = lenh.ExecuteReader();
+            deThi = boDoc.Read() ? DocDuLieu(boDoc) : null;
+        }   // Bộ đọc phải đóng xong thì mới chạy được câu lệnh tiếp theo trên cùng kết nối
 
-        if (exam != null && withQuestions)
-            exam.Questions = LoadQuestions(conn, id);
+        if (deThi != null && kemCauHoi)
+            deThi.CacCauHoi = TaiCauHoi(ketNoi, id, giaoDich);
 
-        return exam;
+        return deThi;
     }
 
-    public List<LichSuDeThi> GetHistory(int examId)
+    public List<LichSuDeThi> LayLichSu(int maDeThi)
     {
-        var list = new List<LichSuDeThi>();
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
+        var danhSach = new List<LichSuDeThi>();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
             "SELECT h.id, h.exam_id, h.action, h.from_status, h.to_status, h.performed_by, h.comment, " +
             "h.created_at, u.full_name AS performer_name " +
             "FROM lich_su_de_thi h JOIN nguoi_dung u ON u.id = h.performed_by " +
-            "WHERE h.exam_id = @id ORDER BY h.id", conn);
-        cmd.Parameters.AddWithValue("@id", examId);
-        using var r = cmd.ExecuteReader();
-        while (r.Read())
+            "WHERE h.exam_id = @id ORDER BY h.id", ketNoi);
+        lenh.Parameters.AddWithValue("@id", maDeThi);
+        using var boDoc = lenh.ExecuteReader();
+        while (boDoc.Read())
         {
-            int from = r.GetOrdinal("from_status");
-            int comment = r.GetOrdinal("comment");
-            list.Add(new LichSuDeThi
+            int tu = boDoc.GetOrdinal("from_status");
+            int nhanXet = boDoc.GetOrdinal("comment");
+            danhSach.Add(new LichSuDeThi
             {
-                Id = r.GetInt64("id"),
-                ExamId = r.GetInt32("exam_id"),
-                Action = r.GetString("action"),
-                FromStatus = r.IsDBNull(from) ? null : r.GetString(from),
-                ToStatus = r.GetString("to_status"),
-                PerformedBy = r.GetInt32("performed_by"),
-                Comment = r.IsDBNull(comment) ? null : r.GetString(comment),
-                CreatedAt = r.GetDateTime("created_at"),
-                PerformerName = r.GetString("performer_name")
+                Id = boDoc.GetInt64("id"),
+                MaDeThi = boDoc.GetInt32("exam_id"),
+                HanhDong = boDoc.GetString("action"),
+                TrangThaiCu = boDoc.IsDBNull(tu) ? null : boDoc.GetString(tu),
+                TrangThaiMoi = boDoc.GetString("to_status"),
+                NguoiThucHien = boDoc.GetInt32("performed_by"),
+                NhanXet = boDoc.IsDBNull(nhanXet) ? null : boDoc.GetString(nhanXet),
+                LucTao = boDoc.GetDateTime("created_at"),
+                TenNguoiThucHien = boDoc.GetString("performer_name")
             });
         }
-        return list;
+        return danhSach;
     }
 
     // Lịch sử xử lý toàn hệ thống, có lọc và phân trang
-    public KetQuaPhanTrang<BanGhiLichSu> SearchHistory(int? examId, int? userId, string? action, string? status,
-        DateTime? from, DateTime? to, int page, int pageSize)
+    public KetQuaPhanTrang<BanGhiLichSu> TimLichSu(int? maDeThi, int? maNguoiDung, string? hanhDong, string? trangThai,
+        DateTime? tu, DateTime? den, int trang, int kichThuocTrang)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 100);
+        trang = Math.Max(trang, 1);
+        kichThuocTrang = Math.Clamp(kichThuocTrang, 1, 100);
 
-        const string baseSql =
+        const string sqlCoSo =
             "FROM lich_su_de_thi h " +
             "JOIN de_thi e ON e.id = h.exam_id " +
             "JOIN nguoi_dung u ON u.id = h.performed_by ";
 
-        using var conn = _db.CreateConnection();
+        using var ketNoi = _csdl.TaoKetNoi();
 
-        string BuildWhere(MySqlCommand cmd)
+        string TaoDieuKien(MySqlCommand lenh)
         {
-            var where = "WHERE 1 = 1 ";
-            if (examId.HasValue)
+            var dieuKien = "WHERE 1 = 1 ";
+            if (maDeThi.HasValue)
             {
-                where += "AND h.exam_id = @exam ";
-                cmd.Parameters.AddWithValue("@exam", examId.Value);
+                dieuKien += "AND h.exam_id = @exam ";
+                lenh.Parameters.AddWithValue("@exam", maDeThi.Value);
             }
-            if (userId.HasValue)
+            if (maNguoiDung.HasValue)
             {
-                where += "AND h.performed_by = @user ";
-                cmd.Parameters.AddWithValue("@user", userId.Value);
+                dieuKien += "AND h.performed_by = @user ";
+                lenh.Parameters.AddWithValue("@user", maNguoiDung.Value);
             }
-            if (!string.IsNullOrWhiteSpace(action))
+            if (!string.IsNullOrWhiteSpace(hanhDong))
             {
-                where += "AND h.action = @action ";
-                cmd.Parameters.AddWithValue("@action", action);
+                dieuKien += "AND h.action = @action ";
+                lenh.Parameters.AddWithValue("@action", hanhDong);
             }
-            if (!string.IsNullOrWhiteSpace(status))
+            if (!string.IsNullOrWhiteSpace(trangThai))
             {
-                where += "AND h.to_status = @status ";
-                cmd.Parameters.AddWithValue("@status", status);
+                dieuKien += "AND h.to_status = @status ";
+                lenh.Parameters.AddWithValue("@status", trangThai);
             }
-            if (from.HasValue)
+            if (tu.HasValue)
             {
-                where += "AND h.created_at >= @from ";
-                cmd.Parameters.AddWithValue("@from", from.Value.Date);
+                dieuKien += "AND h.created_at >= @from ";
+                lenh.Parameters.AddWithValue("@from", tu.Value.Date);
             }
-            if (to.HasValue)
+            if (den.HasValue)
             {
-                where += "AND h.created_at < @toEnd ";
-                cmd.Parameters.AddWithValue("@toEnd", to.Value.Date.AddDays(1));
+                dieuKien += "AND h.created_at < @toEnd ";
+                lenh.Parameters.AddWithValue("@toEnd", den.Value.Date.AddDays(1));
             }
-            return where;
+            return dieuKien;
         }
 
-        var result = new KetQuaPhanTrang<BanGhiLichSu> { Page = page, PageSize = pageSize };
+        var ketQua = new KetQuaPhanTrang<BanGhiLichSu> { Trang = trang, KichThuocTrang = kichThuocTrang };
 
-        using (var cmd = new MySqlCommand { Connection = conn })
+        using (var lenh = new MySqlCommand { Connection = ketNoi })
         {
-            cmd.CommandText = "SELECT COUNT(*) " + baseSql + BuildWhere(cmd);
-            result.Total = Convert.ToInt32(cmd.ExecuteScalar());
+            lenh.CommandText = "SELECT COUNT(*) " + sqlCoSo + TaoDieuKien(lenh);
+            ketQua.Tong = Convert.ToInt32(lenh.ExecuteScalar());
         }
 
-        using (var cmd = new MySqlCommand { Connection = conn })
+        using (var lenh = new MySqlCommand { Connection = ketNoi })
         {
-            cmd.CommandText =
+            lenh.CommandText =
                 "SELECT h.id, h.exam_id, e.code, e.title, h.action, h.from_status, h.to_status, " +
-                "h.comment, h.created_at, u.full_name AS performer_name " + baseSql + BuildWhere(cmd) +
-                $"ORDER BY h.id DESC LIMIT {pageSize} OFFSET {(page - 1) * pageSize}";
+                "h.comment, h.created_at, u.full_name AS performer_name " + sqlCoSo + TaoDieuKien(lenh) +
+                $"ORDER BY h.id DESC LIMIT {kichThuocTrang} OFFSET {(trang - 1) * kichThuocTrang}";
 
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            using var boDoc = lenh.ExecuteReader();
+            while (boDoc.Read())
             {
-                int from_ = r.GetOrdinal("from_status");
-                int comment = r.GetOrdinal("comment");
-                result.Items.Add(new BanGhiLichSu
+                int tuNgay = boDoc.GetOrdinal("from_status");
+                int nhanXet = boDoc.GetOrdinal("comment");
+                ketQua.DanhSach.Add(new BanGhiLichSu
                 {
-                    Id = r.GetInt64("id"),
-                    ExamId = r.GetInt32("exam_id"),
-                    ExamCode = r.GetString("code"),
-                    ExamTitle = r.GetString("title"),
-                    Action = r.GetString("action"),
-                    FromStatus = r.IsDBNull(from_) ? null : r.GetString(from_),
-                    ToStatus = r.GetString("to_status"),
-                    Comment = r.IsDBNull(comment) ? null : r.GetString(comment),
-                    PerformerName = r.GetString("performer_name"),
-                    CreatedAt = r.GetDateTime("created_at")
+                    Id = boDoc.GetInt64("id"),
+                    MaDeThi = boDoc.GetInt32("exam_id"),
+                    MaDe = boDoc.GetString("code"),
+                    TieuDeThi = boDoc.GetString("title"),
+                    HanhDong = boDoc.GetString("action"),
+                    TrangThaiCu = boDoc.IsDBNull(tuNgay) ? null : boDoc.GetString(tuNgay),
+                    TrangThaiMoi = boDoc.GetString("to_status"),
+                    NhanXet = boDoc.IsDBNull(nhanXet) ? null : boDoc.GetString(nhanXet),
+                    TenNguoiThucHien = boDoc.GetString("performer_name"),
+                    LucTao = boDoc.GetDateTime("created_at")
                 });
             }
         }
 
-        return result;
+        return ketQua;
     }
 
 
     // Lịch sử các lần duyệt / yêu cầu chỉnh sửa của một bộ môn, mới nhất trước
-    public List<BanGhiDuyet> GetProcessedByDepartment(int departmentId)
+    public List<BanGhiDuyet> LayDaXuLyTheoBoMon(int maBoMon)
     {
-        var list = new List<BanGhiDuyet>();
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
+        var danhSach = new List<BanGhiDuyet>();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
             "SELECT h.id, h.exam_id, e.code, e.title, s.name AS subject_name, " +
             "h.action, h.to_status, h.comment, h.created_at, u.full_name AS performer_name " +
             "FROM lich_su_de_thi h " +
@@ -233,305 +242,318 @@ public class DeThiDAL
             "JOIN mon_hoc s ON s.id = e.subject_id " +
             "JOIN nguoi_dung u ON u.id = h.performed_by " +
             "WHERE s.department_id = @dep AND h.action IN ('Approve', 'Reject') " +
-            "ORDER BY h.id DESC", conn);
-        cmd.Parameters.AddWithValue("@dep", departmentId);
-        using var r = cmd.ExecuteReader();
-        while (r.Read())
+            "ORDER BY h.id DESC", ketNoi);
+        lenh.Parameters.AddWithValue("@dep", maBoMon);
+        using var boDoc = lenh.ExecuteReader();
+        while (boDoc.Read())
         {
-            int comment = r.GetOrdinal("comment");
-            list.Add(new BanGhiDuyet
+            int nhanXet = boDoc.GetOrdinal("comment");
+            danhSach.Add(new BanGhiDuyet
             {
-                Id = r.GetInt64("id"),
-                ExamId = r.GetInt32("exam_id"),
-                ExamCode = r.GetString("code"),
-                ExamTitle = r.GetString("title"),
-                SubjectName = r.GetString("subject_name"),
-                Action = r.GetString("action"),
-                Result = r.GetString("to_status"),
-                Comment = r.IsDBNull(comment) ? null : r.GetString(comment),
-                PerformerName = r.GetString("performer_name"),
-                CreatedAt = r.GetDateTime("created_at")
+                Id = boDoc.GetInt64("id"),
+                MaDeThi = boDoc.GetInt32("exam_id"),
+                MaDe = boDoc.GetString("code"),
+                TieuDeThi = boDoc.GetString("title"),
+                TenMonHoc = boDoc.GetString("subject_name"),
+                HanhDong = boDoc.GetString("action"),
+                KetQua = boDoc.GetString("to_status"),
+                NhanXet = boDoc.IsDBNull(nhanXet) ? null : boDoc.GetString(nhanXet),
+                TenNguoiThucHien = boDoc.GetString("performer_name"),
+                LucTao = boDoc.GetDateTime("created_at")
             });
         }
-        return list;
+        return danhSach;
     }
 
     // ---------- GHI (dùng transaction: lưu hết hoặc không lưu gì) ----------
 
-    public int Insert(DeThi e, List<CauHoi> questions)
+    public DeThi Them(DeThi deThi, List<CauHoi> danhSachCauHoi)
     {
-        using var conn = _db.CreateConnection();
-        using var tx = conn.BeginTransaction();   // không Commit thì tự Rollback khi ra khỏi hàm
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var giaoDich = ketNoi.BeginTransaction();   // không Commit thì tự Rollback khi ra khỏi hàm
 
         int id;
-        using (var cmd = new MySqlCommand(
+        using (var lenh = new MySqlCommand(
             "INSERT INTO de_thi (code, title, subject_id, exam_period_id, created_by, exam_type, " +
             "duration_minutes, total_score, notes, status) " +
             "VALUES (@code, @title, @subject, @period, @creator, @type, @duration, @score, @notes, @status); " +
-            "SELECT LAST_INSERT_ID();", conn, tx))
+            "SELECT LAST_INSERT_ID();", ketNoi, giaoDich))
         {
             // Mã tạm, ngay sau đó đổi thành DT00001, DT00002...
-            cmd.Parameters.AddWithValue("@code", Guid.NewGuid().ToString("N")[..20]);
-            cmd.Parameters.AddWithValue("@title", e.Title);
-            cmd.Parameters.AddWithValue("@subject", e.SubjectId);
-            cmd.Parameters.AddWithValue("@period", (object?)e.ExamPeriodId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@creator", e.CreatedBy);
-            cmd.Parameters.AddWithValue("@type", e.ExamType);
-            cmd.Parameters.AddWithValue("@duration", e.DurationMinutes);
-            cmd.Parameters.AddWithValue("@score", e.TotalScore);
-            cmd.Parameters.AddWithValue("@notes", (object?)e.Notes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@status", TrangThaiDeThi.Draft);
-            id = Convert.ToInt32(cmd.ExecuteScalar());
+            lenh.Parameters.AddWithValue("@code", Guid.NewGuid().ToString("N")[..20]);
+            lenh.Parameters.AddWithValue("@title", deThi.TieuDe);
+            lenh.Parameters.AddWithValue("@subject", deThi.MaMonHoc);
+            lenh.Parameters.AddWithValue("@period", (object?)deThi.MaDotThi ?? DBNull.Value);
+            lenh.Parameters.AddWithValue("@creator", deThi.NguoiTao);
+            lenh.Parameters.AddWithValue("@type", deThi.KieuDe);
+            lenh.Parameters.AddWithValue("@duration", deThi.SoPhut);
+            lenh.Parameters.AddWithValue("@score", deThi.TongDiem);
+            lenh.Parameters.AddWithValue("@notes", (object?)deThi.GhiChu ?? DBNull.Value);
+            lenh.Parameters.AddWithValue("@status", TrangThaiDeThi.Nhap);
+            id = Convert.ToInt32(lenh.ExecuteScalar());
         }
 
-        using (var cmd = new MySqlCommand("UPDATE de_thi SET code = @code WHERE id = @id", conn, tx))
+        using (var lenh = new MySqlCommand("UPDATE de_thi SET code = @code WHERE id = @id", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@code", $"DT{id:D5}");
-            cmd.Parameters.AddWithValue("@id", id);
-            cmd.ExecuteNonQuery();
+            lenh.Parameters.AddWithValue("@code", $"DT{id:D5}");
+            lenh.Parameters.AddWithValue("@id", id);
+            lenh.ExecuteNonQuery();
         }
 
-        InsertQuestions(conn, tx, id, questions);
-        InsertHistory(conn, tx, id, HanhDongDeThi.Create, null, TrangThaiDeThi.Draft, e.CreatedBy, null);
+        ThemCauHoi(ketNoi, giaoDich, id, danhSachCauHoi);
+        ThemLichSuDe(ketNoi, giaoDich, id, HanhDongDeThi.Tao, null, TrangThaiDeThi.Nhap, deThi.NguoiTao, null);
 
-        tx.Commit();
-        return id;
+        var daTao = DocDeThi(ketNoi, giaoDich, id, true)
+            ?? throw new InvalidOperationException("Không đọc được đề vừa tạo.");
+        giaoDich.Commit();
+        return daTao;
     }
 
     // Cập nhật đề: sửa thông tin, xóa toàn bộ câu hỏi cũ rồi ghi lại câu hỏi mới
-    public void Update(DeThi e, List<CauHoi> questions, int userId)
+    public DeThi? CapNhat(DeThi deThi, List<CauHoi> danhSachCauHoi, int maNguoiDung)
     {
-        using var conn = _db.CreateConnection();
-        using var tx = conn.BeginTransaction();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var giaoDich = ketNoi.BeginTransaction();
 
-        using (var cmd = new MySqlCommand(
+        using (var lenh = new MySqlCommand(
             "UPDATE de_thi SET title = @title, subject_id = @subject, exam_period_id = @period, " +
-            "exam_type = @type, duration_minutes = @duration, total_score = @score, notes = @notes " +
-            "WHERE id = @id", conn, tx))
+            "exam_type = @type, duration_minutes = @duration, total_score = @score, notes = @notes, " +
+            "phien_ban = phien_ban + 1 WHERE id = @id AND created_by = @nguoi " +
+            "AND status = @trangThai AND status IN ('Draft', 'NeedsRevision') AND phien_ban = @phienBan", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@title", e.Title);
-            cmd.Parameters.AddWithValue("@subject", e.SubjectId);
-            cmd.Parameters.AddWithValue("@period", (object?)e.ExamPeriodId ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@type", e.ExamType);
-            cmd.Parameters.AddWithValue("@duration", e.DurationMinutes);
-            cmd.Parameters.AddWithValue("@score", e.TotalScore);
-            cmd.Parameters.AddWithValue("@notes", (object?)e.Notes ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@id", e.Id);
-            cmd.ExecuteNonQuery();
+            lenh.Parameters.AddWithValue("@title", deThi.TieuDe);
+            lenh.Parameters.AddWithValue("@subject", deThi.MaMonHoc);
+            lenh.Parameters.AddWithValue("@period", (object?)deThi.MaDotThi ?? DBNull.Value);
+            lenh.Parameters.AddWithValue("@type", deThi.KieuDe);
+            lenh.Parameters.AddWithValue("@duration", deThi.SoPhut);
+            lenh.Parameters.AddWithValue("@score", deThi.TongDiem);
+            lenh.Parameters.AddWithValue("@notes", (object?)deThi.GhiChu ?? DBNull.Value);
+            lenh.Parameters.AddWithValue("@id", deThi.Id);
+            lenh.Parameters.AddWithValue("@nguoi", maNguoiDung);
+            lenh.Parameters.AddWithValue("@trangThai", deThi.TrangThai);
+            lenh.Parameters.AddWithValue("@phienBan", deThi.PhienBan);
+            // Chỉ thay câu hỏi khi đã cập nhật đúng phiên bản của giáo viên.
+            if (lenh.ExecuteNonQuery() != 1) return null;
         }
 
         // Xóa câu hỏi thì đáp án tự bị xóa theo (ON DELETE CASCADE)
-        using (var cmd = new MySqlCommand("DELETE FROM cau_hoi WHERE exam_id = @id", conn, tx))
+        using (var lenh = new MySqlCommand("DELETE FROM cau_hoi WHERE exam_id = @id", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@id", e.Id);
-            cmd.ExecuteNonQuery();
+            lenh.Parameters.AddWithValue("@id", deThi.Id);
+            lenh.ExecuteNonQuery();
         }
 
-        InsertQuestions(conn, tx, e.Id, questions);
-        InsertHistory(conn, tx, e.Id, HanhDongDeThi.Update, e.Status, e.Status, userId, null);
+        ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi);
+        ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, deThi.TrangThai, maNguoiDung, null);
 
-        tx.Commit();
+        // Đọc lại trước khi nhả khóa để trả đúng phiên bản vừa ghi.
+        var daLuu = DocDeThi(ketNoi, giaoDich, deThi.Id, true)
+            ?? throw new InvalidOperationException("Không đọc được đề vừa sửa.");
+        giaoDich.Commit();
+        return daLuu;
     }
 
     // Đổi trạng thái + ghi lịch sử. Trả false nếu đề đã bị đổi trạng thái bởi người khác.
-    public bool ChangeStatus(int examId, string fromStatus, string toStatus, string action, int userId, string? comment)
+    public bool DoiTrangThai(int maDeThi, int phienBan, string trangThaiCu, string trangThaiMoi, string hanhDong, int maNguoiDung, string? nhanXet)
     {
-        using var conn = _db.CreateConnection();
-        using var tx = conn.BeginTransaction();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var giaoDich = ketNoi.BeginTransaction();
 
-        string extra = toStatus == TrangThaiDeThi.Pending ? ", submitted_at = NOW()"
-                     : toStatus == TrangThaiDeThi.Approved ? ", approved_at = NOW()"
+        string phanBoSung = trangThaiMoi == TrangThaiDeThi.ChoDuyet ? ", submitted_at = NOW()"
+                     : trangThaiMoi == TrangThaiDeThi.DaDuyet ? ", approved_at = NOW()"
                      : "";
 
-        int rows;
-        using (var cmd = new MySqlCommand(
-            "UPDATE de_thi SET status = @to" + extra + " WHERE id = @id AND status = @from", conn, tx))
+        int soDong;
+        using (var lenh = new MySqlCommand(
+            "UPDATE de_thi SET phien_ban = phien_ban + 1, status = @to" + phanBoSung + " WHERE id = @id AND status = @from AND phien_ban = @phienBan", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@to", toStatus);
-            cmd.Parameters.AddWithValue("@id", examId);
-            cmd.Parameters.AddWithValue("@from", fromStatus);   // chặn 2 người đổi cùng lúc
-            rows = cmd.ExecuteNonQuery();
+            lenh.Parameters.AddWithValue("@phienBan", phienBan);
+            lenh.Parameters.AddWithValue("@to", trangThaiMoi);
+            lenh.Parameters.AddWithValue("@id", maDeThi);
+            lenh.Parameters.AddWithValue("@from", trangThaiCu);   // chặn 2 người đổi cùng lúc
+            soDong = lenh.ExecuteNonQuery();
         }
-        if (rows == 0) return false;
+        if (soDong == 0) return false;
 
-        InsertHistory(conn, tx, examId, action, fromStatus, toStatus, userId, comment);
-        tx.Commit();
+        ThemLichSuDe(ketNoi, giaoDich, maDeThi, hanhDong, trangThaiCu, trangThaiMoi, maNguoiDung, nhanXet);
+        giaoDich.Commit();
         return true;
     }
 
     // ---------- HÀM PHỤ ----------
 
-    private static void InsertQuestions(MySqlConnection conn, MySqlTransaction tx, int examId, List<CauHoi> questions)
+    private static void ThemCauHoi(MySqlConnection ketNoi, MySqlTransaction giaoDich, int maDeThi, List<CauHoi> danhSachCauHoi)
     {
-        int order = 1;
-        foreach (var q in questions)
+        int thuTu = 1;
+        foreach (var cauHoi in danhSachCauHoi)
         {
-            int questionId;
-            using (var cmd = new MySqlCommand(
+            int maCauHoi;
+            using (var lenh = new MySqlCommand(
                 "INSERT INTO cau_hoi (exam_id, order_no, content, question_type, difficulty, score) " +
-                "VALUES (@exam, @order, @content, @type, @diff, @score); SELECT LAST_INSERT_ID();", conn, tx))
+                "VALUES (@exam, @order, @content, @type, @diff, @score); SELECT LAST_INSERT_ID();", ketNoi, giaoDich))
             {
-                cmd.Parameters.AddWithValue("@exam", examId);
-                cmd.Parameters.AddWithValue("@order", order++);
-                cmd.Parameters.AddWithValue("@content", q.Content);
-                cmd.Parameters.AddWithValue("@type", q.QuestionType);
-                cmd.Parameters.AddWithValue("@diff", q.Difficulty);
-                cmd.Parameters.AddWithValue("@score", q.Score);
-                questionId = Convert.ToInt32(cmd.ExecuteScalar());
+                lenh.Parameters.AddWithValue("@exam", maDeThi);
+                lenh.Parameters.AddWithValue("@order", thuTu++);
+                lenh.Parameters.AddWithValue("@content", cauHoi.NoiDung);
+                lenh.Parameters.AddWithValue("@type", cauHoi.KieuCauHoi);
+                lenh.Parameters.AddWithValue("@diff", cauHoi.DoKho);
+                lenh.Parameters.AddWithValue("@score", cauHoi.Diem);
+                maCauHoi = Convert.ToInt32(lenh.ExecuteScalar());
             }
 
-            for (int i = 0; i < q.Options.Count; i++)
+            for (int i = 0; i < cauHoi.CacDapAn.Count; i++)
             {
-                using var cmd = new MySqlCommand(
+                using var lenh = new MySqlCommand(
                     "INSERT INTO dap_an (question_id, label, content, is_correct) " +
-                    "VALUES (@q, @label, @content, @correct)", conn, tx);
-                cmd.Parameters.AddWithValue("@q", questionId);
-                cmd.Parameters.AddWithValue("@label", ((char)('A' + i)).ToString());   // A, B, C, D...
-                cmd.Parameters.AddWithValue("@content", q.Options[i].Content);
-                cmd.Parameters.AddWithValue("@correct", q.Options[i].IsCorrect);
-                cmd.ExecuteNonQuery();
+                    "VALUES (@q, @label, @content, @correct)", ketNoi, giaoDich);
+                lenh.Parameters.AddWithValue("@q", maCauHoi);
+                lenh.Parameters.AddWithValue("@label", ((char)('A' + i)).ToString());   // A, B, C, D...
+                lenh.Parameters.AddWithValue("@content", cauHoi.CacDapAn[i].NoiDung);
+                lenh.Parameters.AddWithValue("@correct", cauHoi.CacDapAn[i].Dung);
+                lenh.ExecuteNonQuery();
             }
         }
     }
 
-    private static void InsertHistory(MySqlConnection conn, MySqlTransaction tx, int examId,
-        string action, string? from, string to, int userId, string? comment)
+    private static void ThemLichSuDe(MySqlConnection ketNoi, MySqlTransaction giaoDich, int maDeThi,
+        string hanhDong, string? tu, string den, int maNguoiDung, string? nhanXet)
     {
-        using var cmd = new MySqlCommand(
+        using var lenh = new MySqlCommand(
             "INSERT INTO lich_su_de_thi (exam_id, action, from_status, to_status, performed_by, comment) " +
-            "VALUES (@exam, @action, @from, @to, @user, @comment)", conn, tx);
-        cmd.Parameters.AddWithValue("@exam", examId);
-        cmd.Parameters.AddWithValue("@action", action);
-        cmd.Parameters.AddWithValue("@from", (object?)from ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@to", to);
-        cmd.Parameters.AddWithValue("@user", userId);
-        cmd.Parameters.AddWithValue("@comment", (object?)comment ?? DBNull.Value);
-        cmd.ExecuteNonQuery();
+            "VALUES (@exam, @action, @from, @to, @user, @comment)", ketNoi, giaoDich);
+        lenh.Parameters.AddWithValue("@exam", maDeThi);
+        lenh.Parameters.AddWithValue("@action", hanhDong);
+        lenh.Parameters.AddWithValue("@from", (object?)tu ?? DBNull.Value);
+        lenh.Parameters.AddWithValue("@to", den);
+        lenh.Parameters.AddWithValue("@user", maNguoiDung);
+        lenh.Parameters.AddWithValue("@comment", (object?)nhanXet ?? DBNull.Value);
+        lenh.ExecuteNonQuery();
     }
 
-    private static List<CauHoi> LoadQuestions(MySqlConnection conn, int examId)
+    private static List<CauHoi> TaiCauHoi(MySqlConnection ketNoi, int maDeThi, MySqlTransaction giaoDich)
     {
-        var questions = new List<CauHoi>();
+        var danhSachCauHoi = new List<CauHoi>();
 
-        using (var cmd = new MySqlCommand(
+        using (var lenh = new MySqlCommand(
             "SELECT id, exam_id, order_no, content, question_type, difficulty, score " +
-            "FROM cau_hoi WHERE exam_id = @id ORDER BY order_no", conn))
+            "FROM cau_hoi WHERE exam_id = @id ORDER BY order_no", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@id", examId);
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            lenh.Parameters.AddWithValue("@id", maDeThi);
+            using var boDoc = lenh.ExecuteReader();
+            while (boDoc.Read())
             {
-                questions.Add(new CauHoi
+                danhSachCauHoi.Add(new CauHoi
                 {
-                    Id = r.GetInt32("id"),
-                    ExamId = r.GetInt32("exam_id"),
-                    OrderNo = r.GetInt32("order_no"),
-                    Content = r.GetString("content"),
-                    QuestionType = r.GetString("question_type"),
-                    Difficulty = r.GetString("difficulty"),
-                    Score = r.GetDecimal("score")
+                    Id = boDoc.GetInt32("id"),
+                    MaDeThi = boDoc.GetInt32("exam_id"),
+                    ThuTu = boDoc.GetInt32("order_no"),
+                    NoiDung = boDoc.GetString("content"),
+                    KieuCauHoi = boDoc.GetString("question_type"),
+                    DoKho = boDoc.GetString("difficulty"),
+                    Diem = boDoc.GetDecimal("score")
                 });
             }
         }
 
-        if (questions.Count == 0) return questions;
+        if (danhSachCauHoi.Count == 0) return danhSachCauHoi;
 
-        var byId = questions.ToDictionary(q => q.Id);
-        using (var cmd = new MySqlCommand(
+        var theoMa = danhSachCauHoi.ToDictionary(cauHoi => cauHoi.Id);
+        using (var lenh = new MySqlCommand(
             "SELECT o.id, o.question_id, o.label, o.content, o.is_correct " +
             "FROM dap_an o JOIN cau_hoi q ON q.id = o.question_id " +
-            "WHERE q.exam_id = @id ORDER BY o.question_id, o.label", conn))
+            "WHERE q.exam_id = @id ORDER BY o.question_id, o.label", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@id", examId);
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            lenh.Parameters.AddWithValue("@id", maDeThi);
+            using var boDoc = lenh.ExecuteReader();
+            while (boDoc.Read())
             {
-                byId[r.GetInt32("question_id")].Options.Add(new DapAn
+                theoMa[boDoc.GetInt32("question_id")].CacDapAn.Add(new DapAn
                 {
-                    Id = r.GetInt32("id"),
-                    QuestionId = r.GetInt32("question_id"),
-                    Label = r.GetString("label"),
-                    Content = r.GetString("content"),
-                    IsCorrect = r.GetBoolean("is_correct")
+                    Id = boDoc.GetInt32("id"),
+                    MaCauHoi = boDoc.GetInt32("question_id"),
+                    Nhan = boDoc.GetString("label"),
+                    NoiDung = boDoc.GetString("content"),
+                    Dung = boDoc.GetBoolean("is_correct")
                 });
             }
         }
 
-        return questions;
+        return danhSachCauHoi;
     }
 
-    private static DeThi Map(MySqlDataReader r)
+    private static DeThi DocDuLieu(MySqlDataReader boDoc)
     {
-        int period = r.GetOrdinal("exam_period_id");
-        int notes = r.GetOrdinal("notes");
-        int submitted = r.GetOrdinal("submitted_at");
-        int approved = r.GetOrdinal("approved_at");
-        int periodName = r.GetOrdinal("period_name");
+        int dotThi = boDoc.GetOrdinal("exam_period_id");
+        int ghiChu = boDoc.GetOrdinal("notes");
+        int daGui = boDoc.GetOrdinal("submitted_at");
+        int daDuyet = boDoc.GetOrdinal("approved_at");
+        int tenDotThi = boDoc.GetOrdinal("period_name");
 
         return new DeThi
         {
-            Id = r.GetInt32("id"),
-            Code = r.GetString("code"),
-            Title = r.GetString("title"),
-            SubjectId = r.GetInt32("subject_id"),
-            ExamPeriodId = r.IsDBNull(period) ? null : r.GetInt32(period),
-            CreatedBy = r.GetInt32("created_by"),
-            ExamType = r.GetString("exam_type"),
-            DurationMinutes = r.GetInt32("duration_minutes"),
-            TotalScore = r.GetDecimal("total_score"),
-            Notes = r.IsDBNull(notes) ? null : r.GetString(notes),
-            Status = r.GetString("status"),
-            SubmittedAt = r.IsDBNull(submitted) ? null : r.GetDateTime(submitted),
-            ApprovedAt = r.IsDBNull(approved) ? null : r.GetDateTime(approved),
-            CreatedAt = r.GetDateTime("created_at"),
-            UpdatedAt = r.GetDateTime("updated_at"),
-            SubjectCode = r.GetString("subject_code"),
-            SubjectName = r.GetString("subject_name"),
-            DepartmentId = r.GetInt32("department_id"),
-            ExamPeriodName = r.IsDBNull(periodName) ? null : r.GetString(periodName),
-            CreatorName = r.GetString("creator_name"),
-            QuestionCount = r.GetInt32("question_count")
+            Id = boDoc.GetInt32("id"),
+            Ma = boDoc.GetString("code"),
+            TieuDe = boDoc.GetString("title"),
+            MaMonHoc = boDoc.GetInt32("subject_id"),
+            MaDotThi = boDoc.IsDBNull(dotThi) ? null : boDoc.GetInt32(dotThi),
+            NguoiTao = boDoc.GetInt32("created_by"),
+            KieuDe = boDoc.GetString("exam_type"),
+            SoPhut = boDoc.GetInt32("duration_minutes"),
+            TongDiem = boDoc.GetDecimal("total_score"),
+            GhiChu = boDoc.IsDBNull(ghiChu) ? null : boDoc.GetString(ghiChu),
+            TrangThai = boDoc.GetString("status"),
+            LucGui = boDoc.IsDBNull(daGui) ? null : boDoc.GetDateTime(daGui),
+            LucDuyet = boDoc.IsDBNull(daDuyet) ? null : boDoc.GetDateTime(daDuyet),
+            LucTao = boDoc.GetDateTime("created_at"),
+            PhienBan = boDoc.GetInt32("phien_ban"),
+            LucCapNhat = boDoc.GetDateTime("updated_at"),
+            MaMon = boDoc.GetString("subject_code"),
+            TenMonHoc = boDoc.GetString("subject_name"),
+            MaBoMon = boDoc.GetInt32("department_id"),
+            TenDotThi = boDoc.IsDBNull(tenDotThi) ? null : boDoc.GetString(tenDotThi),
+            TenNguoiTao = boDoc.GetString("creator_name"),
+            SoCauHoi = boDoc.GetInt32("question_count")
         };
     }
 
     // Ghi một dòng lịch sử mà không đổi trạng thái (ví dụ: kiểm tra hợp lệ)
-    public void AddHistory(int examId, string action, string status, int userId, string? comment)
+    public void ThemLichSu(int maDeThi, string hanhDong, string trangThai, int maNguoiDung, string? nhanXet)
     {
-        using var conn = _db.CreateConnection();
-        using var tx = conn.BeginTransaction();
-        InsertHistory(conn, tx, examId, action, status, status, userId, comment);
-        tx.Commit();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var giaoDich = ketNoi.BeginTransaction();
+        ThemLichSuDe(ketNoi, giaoDich, maDeThi, hanhDong, trangThai, trangThai, maNguoiDung, nhanXet);
+        giaoDich.Commit();
     }
     // Ghi nhật ký in; nếu là lần in đầu tiên thì chuyển đề sang Printed. Tất cả trong một transaction.
-    public void RecordPrint(int examId, string currentStatus, int userId, int copies, string outputType)
+    public void GhiNhanIn(int maDeThi, string trangThaiHienTai, int maNguoiDung, int soBan, string loaiDauRa)
     {
-        using var conn = _db.CreateConnection();
-        using var tx = conn.BeginTransaction();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var giaoDich = ketNoi.BeginTransaction();
 
-        using (var cmd = new MySqlCommand(
+        using (var lenh = new MySqlCommand(
             "INSERT INTO nhat_ky_in (exam_id, printed_by, copies, output_type) " +
-            "VALUES (@exam, @user, @copies, @type)", conn, tx))
+            "VALUES (@exam, @user, @copies, @type)", ketNoi, giaoDich))
         {
-            cmd.Parameters.AddWithValue("@exam", examId);
-            cmd.Parameters.AddWithValue("@user", userId);
-            cmd.Parameters.AddWithValue("@copies", copies);
-            cmd.Parameters.AddWithValue("@type", outputType);
-            cmd.ExecuteNonQuery();
+            lenh.Parameters.AddWithValue("@exam", maDeThi);
+            lenh.Parameters.AddWithValue("@user", maNguoiDung);
+            lenh.Parameters.AddWithValue("@copies", soBan);
+            lenh.Parameters.AddWithValue("@type", loaiDauRa);
+            lenh.ExecuteNonQuery();
         }
 
-        string from = currentStatus;
-        if (currentStatus == TrangThaiDeThi.ReadyToPrint)
+        string tu = trangThaiHienTai;
+        if (trangThaiHienTai == TrangThaiDeThi.SanSangIn)
         {
-            using var cmd = new MySqlCommand(
-                "UPDATE de_thi SET status = 'Printed' WHERE id = @id AND status = 'ReadyToPrint'", conn, tx);
-            cmd.Parameters.AddWithValue("@id", examId);
+            using var lenh = new MySqlCommand(
+                "UPDATE de_thi SET phien_ban = phien_ban + 1, status = 'Printed' WHERE id = @id AND status = 'ReadyToPrint'", ketNoi, giaoDich);
+            lenh.Parameters.AddWithValue("@id", maDeThi);
             // 0 dòng nghĩa là người khác vừa in đề này trước, coi như đây là lần in bổ sung
-            if (cmd.ExecuteNonQuery() == 0) from = TrangThaiDeThi.Printed;
+            if (lenh.ExecuteNonQuery() == 0) tu = TrangThaiDeThi.DaIn;
         }
 
-        string how = outputType == "Print" ? "in trực tiếp" : "xuất PDF";
-        InsertHistory(conn, tx, examId, HanhDongDeThi.Print, from, TrangThaiDeThi.Printed, userId, $"{copies} bản, {how}");
+        string cachThuc = loaiDauRa == "Print" ? "in trực tiếp" : "xuất PDF";
+        ThemLichSuDe(ketNoi, giaoDich, maDeThi, HanhDongDeThi.In, tu, TrangThaiDeThi.DaIn, maNguoiDung, $"{soBan} bản, {cachThuc}");
 
-        tx.Commit();
+        giaoDich.Commit();
     }
 }

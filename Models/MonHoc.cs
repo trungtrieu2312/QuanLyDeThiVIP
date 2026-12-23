@@ -1,13 +1,21 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class MonHoc
 {
     public int Id { get; set; }
-    public string Code { get; set; } = null!;
-    public string Name { get; set; } = null!;
-    public int DepartmentId { get; set; }
-    public bool IsActive { get; set; } = true;
-    public DateTime CreatedAt { get; set; }
+    [JsonPropertyName("code")]
+    public string Ma { get; set; } = null!;
+    [JsonPropertyName("name")]
+    public string Ten { get; set; } = null!;
+    [JsonPropertyName("departmentId")]
+    public int MaBoMon { get; set; }
+    [JsonPropertyName("isActive")]
+    public bool DangHoatDong { get; set; } = true;
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
 
-    public string? DepartmentName { get; set; }
+    [JsonPropertyName("departmentName")]
+    public string? TenBoMon { get; set; }
 }

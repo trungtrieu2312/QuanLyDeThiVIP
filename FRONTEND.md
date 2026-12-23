@@ -26,8 +26,8 @@ Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. 
 
 1. Nạp css/icons.css và css/Style.css. Style.css chỉ quản lý thứ tự nạp các tệp CSS. Khi cần thêm tệp, đặt trước responsive.css.
 2. Đặt nội dung trong main có id content. Nạp api.js, ui.js, layout.js và các tiện ích cần thiết trước script type="module" của trang.
-3. Gọi Layout.init với tiêu đề và vai trò được phép. Chỉ gọi API khi nhận được thông tin người dùng. Thêm mục tương ứng vào MENU trong layout.js.
-4. Dùng UI.openModal(id), UI.closeModal(id) hoặc nút data-close trỏ đến id hộp thoại. Giữ cách xử lý Escape của hộp thoại lồng nhau tại trang sử dụng.
+3. Gọi BoCuc.khoiTao với tiêu đề và vai trò được phép. Chỉ gọi API khi nhận được thông tin người dùng. Thêm mục tương ứng vào TRINH_DON trong layout.js.
+4. Dùng GiaoDien.moHopThoai(id), GiaoDien.dongHopThoai(id) hoặc nút data-close trỏ đến id hộp thoại. Giữ cách xử lý Escape của hộp thoại lồng nhau tại trang sử dụng.
 5. Kiểm tra trên điện thoại và máy tính, bao gồm menu thu gọn, trạng thái trống, tải dữ liệu và thông báo lỗi.
 
 ## Tiện ích làm việc
@@ -35,9 +35,17 @@ Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. 
 - Trang chủ dùng js/activity.js để tải hoạt động và công việc theo vai trò.
 - Dashboard lọc các biểu đồ về đề thi theo năm học và đợt thi. Các số liệu tổng hợp ở đầu trang, người dùng và lịch sử gần đây luôn tính toàn hệ thống. Biểu đồ tháng dùng ngày tạo đề. Khi lọc, cửa sổ 12 tháng kết thúc ở tháng tạo đề gần nhất trong kết quả. Ngày kết thúc đợt thi không được coi là hạn nộp đề.
 - js/tables.js xử lý sắp xếp và phân trang. Lịch sử toàn hệ thống và nhật ký hoạt động nhận từng trang từ API nên giữ thứ tự của máy chủ.
-- js/pages/giaovien/studio.js quản lý tiến độ, xem trước và bản nháp tạm. Sau 600 ms không nhập liệu, nội dung được lưu vào sessionStorage theo người dùng và mã đề. Khi tải lại cùng tab, người dùng có thể khôi phục hoặc bỏ bản nháp. Nhấn Lưu để ghi lên máy chủ trước khi đóng tab hoặc đăng xuất. Không mở cùng đề ở nhiều tab để chỉnh sửa đồng thời.
+- js/pages/giaovien/studio.js quản lý tiến độ, xem trước và bản nháp tạm. Sau 600 ms không nhập liệu, nội dung được lưu vào sessionStorage theo người dùng và mã đề. Khi tải lại cùng tab, người dùng có thể khôi phục hoặc bỏ bản nháp. Nhấn Lưu để ghi lên máy chủ trước khi đóng tab hoặc đăng xuất. Thời điểm lưu nháp trong tab và thời điểm lưu trên máy chủ được hiển thị riêng.
 - css/workspace.css định dạng trang chủ, biểu đồ, bảng và bộ lọc. css/editor.css dành cho soạn và duyệt đề. css/theme.css quy định chế độ tối. css/typography.css nạp Be Vietnam Pro từ thư mục fonts theo giấy phép SIL Open Font License.
 
 ## Kiểm tra sau khi sửa
 
 Dùng dữ liệu thử nghiệm với đủ bốn vai trò. Thử chọn năm học và đợt thi, mở đề từ trang chủ, đổi số dòng, sắp xếp và đóng biểu mẫu có thay đổi. Khi soạn đề, thử cả hai loại câu, đổi thứ tự, chia điểm, tải lại và khôi phục. Đối chiếu nội dung sau khi lưu trên máy chủ, xem trước không kèm đáp án và kiểm tra đề trước khi gửi. Trong màn hình duyệt, kiểm tra chuyển câu và ẩn đáp án trước khi đưa ra quyết định.
+
+## Nâng cấp cơ sở dữ liệu và kiểm tra lưu đề
+
+Chọn đúng cơ sở dữ liệu MySQL của ứng dụng và chạy `database/001_phien_ban_de_thi.sql` một lần trước khi khởi động API mới. Đề hiện có bắt đầu ở phiên bản 1. Không chạy lại tập lệnh tạo bảng.
+
+- Khi sửa, gửi trường `phienBan` lấy từ đề đã mở trong nội dung PUT. Khi gửi duyệt, dùng `POST /api/exams/{id}/submit?phienBan=N` với phiên bản vừa lưu.
+- Mở cùng một đề nháp ở hai tab. Lưu ở tab đầu rồi thử lưu ở tab thứ hai. Kiểm tra phản hồi 409, nội dung và lịch sử trên máy chủ. Nếu cần giữ cả hai bản, sao chép phần sửa ở tab thứ hai, tải lại, chọn bỏ bản nháp cũ rồi ghép thay đổi vào đề mới nhất.
+- Thử làm chậm mạng, bấm Lưu và gõ thêm. Trang phải cảnh báo khi rời đi. Tải lại cùng tab và khôi phục để kiểm tra phần vừa gõ. Sau khi lưu hết thay đổi, trang không được cảnh báo nữa.

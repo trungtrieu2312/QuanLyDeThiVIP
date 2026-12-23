@@ -4,23 +4,23 @@ namespace QuanLyDeThiAPI.Services;
 
 public static class KhoiTaoDuLieu
 {
-    private const string DefaultPassword = "Dethi@123";   // đổi sau khi đăng nhập
+    private const string MatKhauMacDinh = "Dethi@123";   // đổi sau khi đăng nhập
 
-    public static void Seed(IServiceProvider sp)
+    public static void KhoiTao(IServiceProvider nhaCungCap)
     {
-        var users = sp.GetRequiredService<NguoiDungDAL>();
-        var depts = sp.GetRequiredService<BoMonDAL>();
+        var danhSachNguoiDung = nhaCungCap.GetRequiredService<NguoiDungDAL>();
+        var danhSachBoMon = nhaCungCap.GetRequiredService<BoMonDAL>();
 
-        if (users.Dem() > 0) return;   // đã có user thì không seed lại
+        if (danhSachNguoiDung.Dem() > 0) return;   // Không tạo lại dữ liệu mẫu khi đã có người dùng.
 
-        var httt = depts.LayTatCa().First(d => d.Code == "HTTT");
-        var hash = BCrypt.Net.BCrypt.HashPassword(DefaultPassword);
+        var httt = danhSachBoMon.LayTatCa().First(d => d.Ma == "HTTT");
+        var maBam = BCrypt.Net.BCrypt.HashPassword(MatKhauMacDinh);
 
-        users.Them("Quản trị viên", "admin@dethi.local", hash, "Admin", null);
-        users.Them("Giáo viên mẫu", "giaovien@dethi.local", hash, "GiaoVien", httt.Id);
-        int tbmId = users.Them("Trưởng bộ môn HTTT", "truongbomon@dethi.local", hash, "TruongBoMon", httt.Id);
-        users.Them("Cán bộ khảo thí", "khaothi@dethi.local", hash, "KhaoThi", null);
+        danhSachNguoiDung.Them("Quản trị viên", "admin@dethi.local", maBam, "Admin", null);
+        danhSachNguoiDung.Them("Giáo viên mẫu", "giaovien@dethi.local", maBam, "GiaoVien", httt.Id);
+        int tbmId = danhSachNguoiDung.Them("Trưởng bộ môn HTTT", "truongbomon@dethi.local", maBam, "TruongBoMon", httt.Id);
+        danhSachNguoiDung.Them("Cán bộ khảo thí", "khaothi@dethi.local", maBam, "KhaoThi", null);
 
-        depts.SetHead(httt.Id, tbmId);   // gán Trưởng bộ môn cho bộ môn HTTT
+        danhSachBoMon.DatTruongBoMon(httt.Id, tbmId);   // gán Trưởng bộ môn cho bộ môn HTTT
     }
 }

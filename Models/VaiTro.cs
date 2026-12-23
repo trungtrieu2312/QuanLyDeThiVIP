@@ -1,8 +1,12 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class VaiTro
 {
     public int Id { get; set; }
-    public string Name { get; set; } = null!;
-    public string? Description { get; set; }
+    [JsonPropertyName("name")]
+    public string Ten { get; set; } = null!;
+    [JsonPropertyName("description")]
+    public string? MoTa { get; set; }
 }

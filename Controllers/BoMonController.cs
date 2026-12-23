@@ -11,89 +11,89 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]   // mọi người đã đăng nhập được xem; thêm/sửa chỉ Admin (đặt riêng từng hàm)
 public class BoMonController : ControllerBase
 {
-    private readonly BoMonDAL _depts;
-    private readonly NguoiDungDAL _users;
+    private readonly BoMonDAL _boMon;
+    private readonly NguoiDungDAL _nguoiDung;
 
-    public BoMonController(BoMonDAL depts, NguoiDungDAL users)
+    public BoMonController(BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
     {
-        _depts = depts;
-        _users = users;
+        _boMon = danhSachBoMon;
+        _nguoiDung = danhSachNguoiDung;
     }
 
     [HttpGet]
-    public IActionResult GetAll([FromQuery] bool onlyActive = false)
+    public IActionResult LayTatCa([FromQuery(Name = "onlyActive")] bool chiHoatDong = false)
     {
-        return Ok(_depts.LayTatCa(onlyActive));
+        return Ok(_boMon.LayTatCa(chiHoatDong));
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetById(int id)
+    public IActionResult LayTheoId(int id)
     {
-        var d = _depts.LayTheoId(id);
+        var d = _boMon.LayTheoId(id);
         return d == null ? NotFound(new { message = "Không tìm thấy bộ môn" }) : Ok(d);
     }
 
     [HttpPost]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult Create(YeuCauBoMon req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult Tao(YeuCauBoMon yeuCau)
     {
-        var code = req.Code.Trim().ToUpperInvariant();
-        if (_depts.MaDaTonTai(code))
+        var ma = yeuCau.Ma.Trim().ToUpperInvariant();
+        if (_boMon.MaDaTonTai(ma))
             return BadRequest(new { message = "Mã bộ môn đã tồn tại" });
 
-        int id = _depts.Them(code, req.Name.Trim());
-        return CreatedAtAction(nameof(GetById), new { id }, _depts.LayTheoId(id));
+        int id = _boMon.Them(ma, yeuCau.Ten.Trim());
+        return CreatedAtAction(nameof(LayTheoId), new { id }, _boMon.LayTheoId(id));
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult Update(int id, YeuCauBoMon req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult CapNhat(int id, YeuCauBoMon yeuCau)
     {
-        if (!_depts.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
+        if (!_boMon.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
 
-        var code = req.Code.Trim().ToUpperInvariant();
-        if (_depts.MaDaTonTai(code, id))
+        var ma = yeuCau.Ma.Trim().ToUpperInvariant();
+        if (_boMon.MaDaTonTai(ma, id))
             return BadRequest(new { message = "Mã bộ môn đã tồn tại" });
 
-        _depts.Sua(id, code, req.Name.Trim());
-        return Ok(_depts.LayTheoId(id));
+        _boMon.Sua(id, ma, yeuCau.Ten.Trim());
+        return Ok(_boMon.LayTheoId(id));
     }
 
     // PUT /api/departments/1/active   body: { "isActive": false }
     [HttpPut("{id:int}/active")]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult SetActive(int id, YeuCauKichHoat req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult DatHoatDong(int id, YeuCauKichHoat yeuCau)
     {
-        if (!_depts.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
+        if (!_boMon.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
 
-        if (!req.IsActive && _depts.HasActiveSubjects(id))
+        if (!yeuCau.DangHoatDong && _boMon.CoMonDangHoatDong(id))
             return BadRequest(new { message = "Bộ môn còn môn học đang hoạt động, hãy ẩn các môn học trước" });
 
-        _depts.SetActive(id, req.IsActive);
-        return Ok(new { message = req.IsActive ? "Đã kích hoạt bộ môn" : "Đã ẩn bộ môn" });
+        _boMon.DatHoatDong(id, yeuCau.DangHoatDong);
+        return Ok(new { message = yeuCau.DangHoatDong ? "Đã kích hoạt bộ môn" : "Đã ẩn bộ môn" });
     }
 
     // PUT /api/departments/1/head   body: { "userId": 3 }  (userId = null để bỏ gán)
     [HttpPut("{id:int}/head")]
-    [Authorize(Roles = VaiTroHeThong.Admin)]
-    public IActionResult SetHead(int id, YeuCauDatTruongBoMon req)
+    [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
+    public IActionResult DatTruongBoMon(int id, YeuCauDatTruongBoMon yeuCau)
     {
-        if (!_depts.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
+        if (!_boMon.TonTai(id)) return NotFound(new { message = "Không tìm thấy bộ môn" });
 
-        if (req.UserId.HasValue)
+        if (yeuCau.MaNguoiDung.HasValue)
         {
-            var user = _users.LayTheoId(req.UserId.Value);
-            if (user == null)
+            var nguoiDung = _nguoiDung.LayTheoId(yeuCau.MaNguoiDung.Value);
+            if (nguoiDung == null)
                 return BadRequest(new { message = "Người dùng không tồn tại" });
-            if (user.RoleName != VaiTroHeThong.TruongBoMon)
+            if (nguoiDung.TenVaiTro != VaiTroHeThong.TruongBoMon)
                 return BadRequest(new { message = "Người được gán phải có vai trò Trưởng bộ môn" });
-            if (user.DepartmentId != id)
+            if (nguoiDung.MaBoMon != id)
                 return BadRequest(new { message = "Người này không thuộc bộ môn đang chọn" });
-            if (user.IsLocked)
+            if (nguoiDung.DaKhoa)
                 return BadRequest(new { message = "Tài khoản này đang bị khóa" });
         }
 
-        _depts.SetHead(id, req.UserId);
-        return Ok(_depts.LayTheoId(id));
+        _boMon.DatTruongBoMon(id, yeuCau.MaNguoiDung);
+        return Ok(_boMon.LayTheoId(id));
     }
 }

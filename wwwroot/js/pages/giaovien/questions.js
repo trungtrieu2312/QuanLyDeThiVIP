@@ -1,29 +1,29 @@
-const MC = 'MultipleChoice';
-const ESSAY = 'Essay';
-const toCents = (v) => {
+const TRAC_NGHIEM = 'MultipleChoice';
+const TU_LUAN = 'Essay';
+const quyDoiDiem = (v) => {
   const x = Number(v);
   return Number.isFinite(x) ? Math.round(x * 100) : 0;
 };
-const fmt = (cents) => (cents / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-const maxTwoDecimals = (x) => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6;
+const dinhDang = (phanTramDiem) => (phanTramDiem / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const toiDaHaiSoLe = (x) => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6;
 
-const blankOptions = () => [0, 1, 2, 3].map(() => ({ content: '', isCorrect: false }));
-const newQuestion = (type) => ({
+const dapAnTrong = () => [0, 1, 2, 3].map(() => ({ content: '', isCorrect: false }));
+const taoCauHoi = (loai) => ({
   content: '',
-  questionType: type,
+  questionType: loai,
   difficulty: 'Medium',
   score: '1',
-  options: type === MC ? blankOptions() : []
+  options: loai === TRAC_NGHIEM ? dapAnTrong() : []
 });
 
 // Đổi loại câu: giữ lại đáp án cũ để nếu đổi ngược lại thì không mất
-function setType(q, type) {
-  if (q.questionType === type) return;
-  if (type === ESSAY) {
-    q._opts = q.options;
-    q.options = [];
-  } else q.options = q._opts && q._opts.length ? q._opts : blankOptions();
-  q.questionType = type;
+function datLoai(cauHoi, loai) {
+  if (cauHoi.questionType === loai) return;
+  if (loai === TU_LUAN) {
+    cauHoi._opts = cauHoi.options;
+    cauHoi.options = [];
+  } else cauHoi.options = cauHoi._opts && cauHoi._opts.length ? cauHoi._opts : dapAnTrong();
+  cauHoi.questionType = loai;
 }
 
-export { MC, ESSAY, toCents, fmt, maxTwoDecimals, newQuestion, setType };
+export { TRAC_NGHIEM, TU_LUAN, quyDoiDiem, dinhDang, toiDaHaiSoLe, taoCauHoi, datLoai };

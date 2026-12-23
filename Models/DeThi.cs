@@ -1,30 +1,54 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class DeThi
 {
+    public int PhienBan { get; set; }
     public int Id { get; set; }
-    public string Code { get; set; } = null!;
-    public string Title { get; set; } = null!;
-    public int SubjectId { get; set; }
-    public int? ExamPeriodId { get; set; }
-    public int CreatedBy { get; set; }
-    public string ExamType { get; set; } = LoaiDeThi.Mixed;
-    public int DurationMinutes { get; set; } = 60;
-    public decimal TotalScore { get; set; } = 10m;
-    public string? Notes { get; set; }
-    public string Status { get; set; } = TrangThaiDeThi.Draft;
-    public DateTime? SubmittedAt { get; set; }
-    public DateTime? ApprovedAt { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
+    [JsonPropertyName("code")]
+    public string Ma { get; set; } = null!;
+    [JsonPropertyName("title")]
+    public string TieuDe { get; set; } = null!;
+    [JsonPropertyName("subjectId")]
+    public int MaMonHoc { get; set; }
+    [JsonPropertyName("examPeriodId")]
+    public int? MaDotThi { get; set; }
+    [JsonPropertyName("createdBy")]
+    public int NguoiTao { get; set; }
+    [JsonPropertyName("examType")]
+    public string KieuDe { get; set; } = LoaiDeThi.KetHop;
+    [JsonPropertyName("durationMinutes")]
+    public int SoPhut { get; set; } = 60;
+    [JsonPropertyName("totalScore")]
+    public decimal TongDiem { get; set; } = 10m;
+    [JsonPropertyName("notes")]
+    public string? GhiChu { get; set; }
+    [JsonPropertyName("status")]
+    public string TrangThai { get; set; } = TrangThaiDeThi.Nhap;
+    [JsonPropertyName("submittedAt")]
+    public DateTime? LucGui { get; set; }
+    [JsonPropertyName("approvedAt")]
+    public DateTime? LucDuyet { get; set; }
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
+    [JsonPropertyName("updatedAt")]
+    public DateTime LucCapNhat { get; set; }
 
     // Các trường lấy từ JOIN, không phải cột của bảng exams
-    public string? SubjectCode { get; set; }
-    public string? SubjectName { get; set; }
-    public int DepartmentId { get; set; }
-    public string? ExamPeriodName { get; set; }
-    public string? CreatorName { get; set; }
-    public int QuestionCount { get; set; }
+    [JsonPropertyName("subjectCode")]
+    public string? MaMon { get; set; }
+    [JsonPropertyName("subjectName")]
+    public string? TenMonHoc { get; set; }
+    [JsonPropertyName("departmentId")]
+    public int MaBoMon { get; set; }
+    [JsonPropertyName("examPeriodName")]
+    public string? TenDotThi { get; set; }
+    [JsonPropertyName("creatorName")]
+    public string? TenNguoiTao { get; set; }
+    [JsonPropertyName("questionCount")]
+    public int SoCauHoi { get; set; }
 
-    public List<CauHoi> Questions { get; set; } = new();
+    [JsonPropertyName("questions")]
+    public List<CauHoi> CacCauHoi { get; set; } = new();
 }

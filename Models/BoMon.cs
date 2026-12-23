@@ -1,12 +1,20 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class BoMon
 {
     public int Id { get; set; }
-    public string Code { get; set; } = null!;
-    public string Name { get; set; } = null!;
-    public int? HeadUserId { get; set; }       // Trưởng bộ môn, có thể chưa gán
-    public bool IsActive { get; set; } = true;
-    public DateTime CreatedAt { get; set; }
-    public string? HeadUserName { get; set; }
+    [JsonPropertyName("code")]
+    public string Ma { get; set; } = null!;
+    [JsonPropertyName("name")]
+    public string Ten { get; set; } = null!;
+    [JsonPropertyName("headUserId")]
+    public int? MaTruongBoMon { get; set; }       // Trưởng bộ môn, có thể chưa gán
+    [JsonPropertyName("isActive")]
+    public bool DangHoatDong { get; set; } = true;
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
+    [JsonPropertyName("headUserName")]
+    public string? TenTruongBoMon { get; set; }
 }

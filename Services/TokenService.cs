@@ -18,29 +18,29 @@ public class DichVuToken
     public (string Token, DateTime ExpiresAt) TaoToken(NguoiDung nguoiDung)
     {
         // Tên claim ngắn, khớp với cấu hình ở Program.cs
-        var claims = new List<Claim>
+        var thongTinXacThuc = new List<Claim>
         {
             new("sub", nguoiDung.Id.ToString()),
             new("email", nguoiDung.Email),
-            new("name", nguoiDung.FullName),
-            new("role", nguoiDung.RoleName!)
+            new("name", nguoiDung.HoTen),
+            new("role", nguoiDung.TenVaiTro!)
         };
-        if (nguoiDung.DepartmentId.HasValue)
-            claims.Add(new Claim("department_id", nguoiDung.DepartmentId.Value.ToString()));
+        if (nguoiDung.MaBoMon.HasValue)
+            thongTinXacThuc.Add(new Claim("department_id", nguoiDung.MaBoMon.Value.ToString()));
 
         var hetHan = DateTime.UtcNow.AddMinutes(double.Parse(_cauHinh["Jwt:ExpireMinutes"] ?? "480"));
         var khoa = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_cauHinh["Jwt:Key"]!));
 
-        var descriptor = new SecurityTokenDescriptor
+        var moTaToken = new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity(claims),
+            Subject = new ClaimsIdentity(thongTinXacThuc),
             Issuer = _cauHinh["Jwt:Issuer"],
             Audience = _cauHinh["Jwt:Audience"],
             Expires = hetHan,
             SigningCredentials = new SigningCredentials(khoa, SecurityAlgorithms.HmacSha256)
         };
 
-        var token = new JsonWebTokenHandler().CreateToken(descriptor);
+        var token = new JsonWebTokenHandler().CreateToken(moTaToken);
         return (token, hetHan);
     }
 }

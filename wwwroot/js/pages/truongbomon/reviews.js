@@ -1,101 +1,101 @@
-const me = Layout.init({ title: 'Duyệt đề thi', roles: ['TruongBoMon'] });
-if (me) start();
+const toi = BoCuc.khoiTao({ title: 'Duyệt đề thi', roles: ['TruongBoMon'] });
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
-  let PAGE_SIZE = 10;
+  let SO_DONG = 10;
 
-  let all = [];
-  let page = 1;
-  const orderRows = tableControls(
+  let tatCa = [];
+  let trang = 1;
+  const sapXepDong = dieuKhienBang(
     ['code', 'title', 'creatorName', 'examPeriodName', 'questionCount', 'status', 'submittedAt'],
     (n) => {
-      PAGE_SIZE = n;
-      page = 1;
-      render();
+      SO_DONG = n;
+      trang = 1;
+      hienThi();
     },
-    PAGE_SIZE
+    SO_DONG
   );
-  let requestNo = 0;
-  let isHead = false; // có phải Trưởng bộ môn được gán cho bộ môn không
-  let currentExam = null; // đề đang mở trong hộp thoại
-  let currentWarnings = []; // cảnh báo nội dung của đề đang mở
-  let decision = null; // 'approve' | 'reject'
+  let soYeuCau = 0;
+  let laTruongBoMon = false; // có phải Trưởng bộ môn được gán cho bộ môn không
+  let deHienTai = null; // đề đang mở trong hộp thoại
+  let canhBaoHienTai = []; // cảnh báo nội dung của đề đang mở
+  let quyetDinh = null; // 'approve' | 'reject'
 
-  const COLS = 8;
-  const LOADING = `<tr><td colspan="${COLS}"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
-  const errorRow = (msg) =>
-    `<tr><td colspan="${COLS}"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(msg)}</div></td></tr>`;
+  const CAC_COT = 8;
+  const DANG_TAI = `<tr><td colspan="${CAC_COT}"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+  const dongLoi = (loiNhan) =>
+    `<tr><td colspan="${CAC_COT}"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiNhan)}</div></td></tr>`;
 
   // ---------- Danh sách đề ----------
-  async function load() {
-    const no = ++requestNo;
-    $('rows').innerHTML = LOADING;
+  async function taiDuLieu() {
+    const soThuTu = ++soYeuCau;
+    $('rows').innerHTML = DANG_TAI;
     try {
-      const data = await API.get(
+      const duLieu = await API.get(
         '/api/reviews' +
-          qs({
+          taoTruyVan({
             keyword: $('kw').value.trim(),
             subjectId: $('f-subject').value,
             examPeriodId: $('f-period').value,
             status: $('f-status').value
           })
       );
-      if (no !== requestNo) return;
-      all = data;
-      page = 1;
-      render();
-    } catch (err) {
-      if (no !== requestNo) return;
-      $('rows').innerHTML = errorRow(err.message);
+      if (soThuTu !== soYeuCau) return;
+      tatCa = duLieu;
+      trang = 1;
+      hienThi();
+    } catch (loiGapPhai) {
+      if (soThuTu !== soYeuCau) return;
+      $('rows').innerHTML = dongLoi(loiGapPhai.message);
       $('summary').textContent = 'Không tải được dữ liệu';
       $('pager').innerHTML = '';
     }
   }
 
-  function render() {
-    const status = $('f-status').value;
-    const filtering = $('kw').value.trim() || $('f-subject').value || $('f-period').value;
+  function hienThi() {
+    const trangThai = $('f-status').value;
+    const dangLoc = $('kw').value.trim() || $('f-subject').value || $('f-period').value;
 
     // Đang xem đề chờ duyệt: đề gửi sớm nhất đứng đầu để duyệt theo thứ tự
-    const list =
-      status === 'Pending'
-        ? [...all].sort((a, b) => (a.submittedAt || '').localeCompare(b.submittedAt || ''))
-        : all;
+    const danhSach =
+      trangThai === 'Pending'
+        ? [...tatCa].sort((a, b) => (a.submittedAt || '').localeCompare(b.submittedAt || ''))
+        : tatCa;
 
-    if (status === 'Pending' && !filtering) {
-      $('summary').textContent = list.length
-        ? `Có ${list.length} đề đang chờ bạn duyệt`
+    if (trangThai === 'Pending' && !dangLoc) {
+      $('summary').textContent = danhSach.length
+        ? `Có ${danhSach.length} đề đang chờ bạn duyệt`
         : 'Không có đề nào đang chờ duyệt';
     } else {
       $('summary').textContent =
-        filtering || status ? `Tìm thấy ${list.length} đề thi` : `Bộ môn có ${list.length} đề thi đã gửi`;
+        dangLoc || trangThai ? `Tìm thấy ${danhSach.length} đề thi` : `Bộ môn có ${danhSach.length} đề thi đã gửi`;
     }
 
-    if (list.length === 0) {
-      const msg =
-        status === 'Pending' && !filtering ? 'Hiện không có đề nào chờ duyệt' : 'Không có đề thi phù hợp';
+    if (danhSach.length === 0) {
+      const loiNhan =
+        trangThai === 'Pending' && !dangLoc ? 'Hiện không có đề nào chờ duyệt' : 'Không có đề thi phù hợp';
       $('rows').innerHTML =
-        `<tr><td colspan="${COLS}"><div class="empty"><i class="bi bi-${status === 'Pending' ? 'check2-circle' : 'files'}"></i>${msg}</div></td></tr>`;
+        `<tr><td colspan="${CAC_COT}"><div class="empty"><i class="bi bi-${trangThai === 'Pending' ? 'check2-circle' : 'files'}"></i>${loiNhan}</div></td></tr>`;
       $('pager').innerHTML = '';
       return;
     }
 
-    const slice = orderRows(list).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    $('rows').innerHTML = slice
+    const phanTrang = sapXepDong(danhSach).slice((trang - 1) * SO_DONG, trang * SO_DONG);
+    $('rows').innerHTML = phanTrang
       .map(
         (e) => `
       <tr>
-        <td><b>${UI.esc(e.code)}</b></td>
+        <td><b>${GiaoDien.maHoaHtml(e.code)}</b></td>
         <td>
-          <div>${UI.esc(e.title)}</div>
-          <div class="text-muted" style="font-size: 13px">${UI.esc(e.subjectCode)} · ${UI.esc(e.subjectName)}</div>
+          <div>${GiaoDien.maHoaHtml(e.title)}</div>
+          <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(e.subjectCode)} · ${GiaoDien.maHoaHtml(e.subjectName)}</div>
         </td>
-        <td>${UI.esc(e.creatorName)}</td>
-        <td>${e.examPeriodName ? UI.esc(e.examPeriodName) : '<span class="text-muted">—</span>'}</td>
+        <td>${GiaoDien.maHoaHtml(e.creatorName)}</td>
+        <td>${e.examPeriodName ? GiaoDien.maHoaHtml(e.examPeriodName) : '<span class="text-muted">—</span>'}</td>
         <td>${e.questionCount}</td>
-        <td>${UI.statusBadge(e.status)}</td>
-        <td>${UI.fmtDateTime(e.submittedAt)}</td>
+        <td>${GiaoDien.nhanTrangThai(e.status)}</td>
+        <td>${GiaoDien.dinhDangNgayGio(e.submittedAt)}</td>
         <td class="actions">
           ${
             e.status === 'Pending'
@@ -107,261 +107,267 @@ function start() {
       )
       .join('');
 
-    Pager.render($('pager'), { page, pageSize: PAGE_SIZE, total: list.length }, (p) => {
-      page = p;
-      render();
+    PhanTrang.hienThi($('pager'), { page: trang, pageSize: SO_DONG, total: danhSach.length }, (p) => {
+      trang = p;
+      hienThi();
     });
   }
 
   // ---------- Hộp thoại ----------
-  const { openModal, closeModal } = UI;
+  const { moHopThoai, dongHopThoai } = GiaoDien;
   $('detail-modal').addEventListener('click', (e) => {
-    if (e.target.id === 'detail-modal') closeModal('detail-modal');
+    if (e.target.id === 'detail-modal') dongHopThoai('detail-modal');
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     // Đang mở hộp nhận xét thì chỉ đóng hộp đó, giữ lại hộp chi tiết bên dưới
-    if (!$('decision-modal').classList.contains('hidden')) closeModal('decision-modal');
-    else closeModal('detail-modal');
+    if (!$('decision-modal').classList.contains('hidden')) dongHopThoai('decision-modal');
+    else dongHopThoai('detail-modal');
   });
 
   // ---------- Xem và đánh giá đề ----------
-  async function openDetail(id) {
+  async function moChiTiet(id) {
     $('dt-title').textContent = 'Chi tiết đề thi';
     $('dt-body').innerHTML = '<div class="loading-box"><span class="spinner spinner-dark"></span></div>';
     $('dt-actions').innerHTML = '';
-    currentExam = null;
-    openModal('detail-modal');
+    deHienTai = null;
+    moHopThoai('detail-modal');
 
     try {
-      const [res, history] = await Promise.all([
+      const [phanHoi, lichSu] = await Promise.all([
         API.get(`/api/reviews/${id}`),
         API.get(`/api/reviews/${id}/history`)
       ]);
-      const exam = res.exam;
-      const s = res.summary;
-      currentExam = exam;
-      currentWarnings = s.contentWarnings || [];
+      const deThi = phanHoi.exam;
+      const s = phanHoi.summary;
+      deHienTai = deThi;
+      canhBaoHienTai = s.contentWarnings || [];
 
-      const scoreOk = Math.abs(s.sumOfQuestionScores - s.examTotalScore) < 0.001;
-      const typeBadges =
+      const diemHopLe = Math.abs(s.sumOfQuestionScores - s.examTotalScore) < 0.001;
+      const nhanLoai =
         Object.entries(s.byType)
           .map(
-            ([k, c]) => `<span class="badge badge-blue">${UI.esc(Labels.QUESTION_TYPE[k] || k)}: ${c}</span>`
+            ([k, c]) =>
+              `<span class="badge badge-blue">${GiaoDien.maHoaHtml(Nhan.QUESTION_TYPE[k] || k)}: ${c}</span>`
           )
           .join(' ') || '—';
-      const diffBadges =
+      const nhanDoKho =
         Object.entries(s.byDifficulty)
-          .map(([k, c]) => `<span class="badge badge-gray">${UI.esc(Labels.DIFFICULTY[k] || k)}: ${c}</span>`)
+          .map(
+            ([k, c]) =>
+              `<span class="badge badge-gray">${GiaoDien.maHoaHtml(Nhan.DIFFICULTY[k] || k)}: ${c}</span>`
+          )
           .join(' ') || '—';
 
-      const warnings = currentWarnings.length
+      const cacCanhBao = canhBaoHienTai.length
         ? `<div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i>
-             <div><b>Hệ thống phát hiện vấn đề về nội dung đề:</b><div class="msg">• ${currentWarnings.map(UI.esc).join('\n• ')}</div></div></div>`
+             <div><b>Hệ thống phát hiện vấn đề về nội dung đề:</b><div class="msg">• ${canhBaoHienTai.map(GiaoDien.maHoaHtml).join('\n• ')}</div></div></div>`
         : '';
 
-      $('dt-title').textContent = `${exam.code} - ${exam.title}`;
+      $('dt-title').textContent = `${deThi.code} - ${deThi.title}`;
       $('dt-body').innerHTML = `
         <div class="info-grid">
-          ${ExamView.info('Trạng thái', UI.statusBadge(exam.status))}
-          ${ExamView.info('Môn học', UI.esc(exam.subjectCode + ' · ' + exam.subjectName))}
-          ${ExamView.info('Giáo viên soạn', UI.esc(exam.creatorName))}
-          ${ExamView.info('Đợt thi', exam.examPeriodName ? UI.esc(exam.examPeriodName) : '—')}
-          ${ExamView.info('Loại đề', UI.esc(Labels.EXAM_TYPE[exam.examType] || exam.examType))}
-          ${ExamView.info('Thời gian làm bài', exam.durationMinutes + ' phút')}
-          ${ExamView.info('Gửi duyệt lúc', UI.fmtDateTime(exam.submittedAt))}
-          ${ExamView.info('Duyệt lúc', UI.fmtDateTime(exam.approvedAt))}
+          ${HienThiDe.thongTin('Trạng thái', GiaoDien.nhanTrangThai(deThi.status))}
+          ${HienThiDe.thongTin('Môn học', GiaoDien.maHoaHtml(deThi.subjectCode + ' · ' + deThi.subjectName))}
+          ${HienThiDe.thongTin('Giáo viên soạn', GiaoDien.maHoaHtml(deThi.creatorName))}
+          ${HienThiDe.thongTin('Đợt thi', deThi.examPeriodName ? GiaoDien.maHoaHtml(deThi.examPeriodName) : '—')}
+          ${HienThiDe.thongTin('Loại đề', GiaoDien.maHoaHtml(Nhan.EXAM_TYPE[deThi.examType] || deThi.examType))}
+          ${HienThiDe.thongTin('Thời gian làm bài', deThi.durationMinutes + ' phút')}
+          ${HienThiDe.thongTin('Gửi duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.submittedAt))}
+          ${HienThiDe.thongTin('Duyệt lúc', GiaoDien.dinhDangNgayGio(deThi.approvedAt))}
         </div>
-        ${exam.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${UI.esc(exam.notes)}</div></div>` : ''}
+        ${deThi.notes ? `<div class="alert alert-info"><i class="bi bi-sticky"></i><div class="msg">${GiaoDien.maHoaHtml(deThi.notes)}</div></div>` : ''}
 
         <div class="section-title"><i class="bi bi-bar-chart-line"></i> Thống kê để đánh giá</div>
         <div class="info-grid">
-          ${ExamView.info('Số câu hỏi', s.questionCount)}
-          ${ExamView.info(
+          ${HienThiDe.thongTin('Số câu hỏi', s.questionCount)}
+          ${HienThiDe.thongTin(
             'Tổng điểm các câu / điểm của đề',
             `${s.sumOfQuestionScores} / ${s.examTotalScore} ` +
-              (scoreOk
+              (diemHopLe
                 ? '<span class="badge badge-green"><i class="bi bi-check"></i>Khớp</span>'
                 : '<span class="badge badge-red"><i class="bi bi-exclamation-triangle"></i>Không khớp</span>')
           )}
-          ${ExamView.info('Theo loại câu', typeBadges)}
-          ${ExamView.info('Theo độ khó', diffBadges)}
+          ${HienThiDe.thongTin('Theo loại câu', nhanLoai)}
+          ${HienThiDe.thongTin('Theo độ khó', nhanDoKho)}
         </div>
-        ${warnings}
+        ${cacCanhBao}
 
-        <div class="section-title"><i class="bi bi-list-ol"></i> Câu hỏi (${exam.questions.length})</div>
-        ${exam.questions.length ? exam.questions.map(ExamView.questionHtml).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}
+        <div class="section-title"><i class="bi bi-list-ol"></i> Câu hỏi (${deThi.questions.length})</div>
+        ${deThi.questions.length ? deThi.questions.map(HienThiDe.taoHtmlCauHoi).join('') : '<div class="text-muted">Đề chưa có câu hỏi</div>'}
 
         <div class="section-title"><i class="bi bi-clock-history"></i> Lịch sử xử lý</div>
-        ${ExamView.historyHtml(history)}`;
+        ${HienThiDe.taoHtmlLichSu(lichSu)}`;
 
-      const items = [...$('dt-body').querySelectorAll('.q-item')];
-      if (items.length) {
-        const rail = document.createElement('div');
-        rail.className = 'review-rail';
-        rail.innerHTML =
+      const danhSach = [...$('dt-body').querySelectorAll('.q-item')];
+      if (danhSach.length) {
+        const thanhBen = document.createElement('div');
+        thanhBen.className = 'review-rail';
+        thanhBen.innerHTML =
           '<strong>Đến câu</strong><select aria-label="Đến câu hỏi">' +
-          items.map((_, i) => `<option value="${i}">${i + 1} / ${items.length}</option>`).join('') +
+          danhSach.map((_, i) => `<option value="${i}">${i + 1} / ${danhSach.length}</option>`).join('') +
           '</select><button class="btn btn-secondary btn-sm">Xem</button><button class="btn btn-secondary btn-sm">Ẩn đáp án</button>';
-        const [go, toggle] = rail.querySelectorAll('button');
-        const select = rail.querySelector('select');
-        go.onclick = select.onchange = () => items[Number(select.value)].scrollIntoView({ block: 'start' });
-        toggle.onclick = () => {
-          const hide = $('dt-body').classList.toggle('hide-key');
-          toggle.textContent = hide ? 'Hiện đáp án' : 'Ẩn đáp án';
+        const [diDen, batTat] = thanhBen.querySelectorAll('button');
+        const oChon = thanhBen.querySelector('select');
+        diDen.onclick = oChon.onchange = () => danhSach[Number(oChon.value)].scrollIntoView({ block: 'start' });
+        batTat.onclick = () => {
+          const an = $('dt-body').classList.toggle('hide-key');
+          batTat.textContent = an ? 'Hiện đáp án' : 'Ẩn đáp án';
         };
         $('dt-body').classList.remove('hide-key');
-        $('dt-body').prepend(rail);
+        $('dt-body').prepend(thanhBen);
         $('dt-body').scrollTop = 0;
       }
       // Nút duyệt chỉ có khi đề đang chờ duyệt và bạn là Trưởng bộ môn được gán
-      if (exam.status === 'Pending') {
-        if (isHead) {
+      if (deThi.status === 'Pending') {
+        if (laTruongBoMon) {
           $('dt-actions').innerHTML = `
             <button type="button" class="btn btn-danger" id="btn-reject"><i class="bi bi-arrow-return-left"></i> Yêu cầu chỉnh sửa</button>
             <button type="button" class="btn btn-success" id="btn-approve"><i class="bi bi-check-lg"></i> Duyệt đề</button>`;
-          $('btn-reject').addEventListener('click', () => openDecision('reject'));
-          $('btn-approve').addEventListener('click', () => openDecision('approve'));
+          $('btn-reject').addEventListener('click', () => moXetDuyet('reject'));
+          $('btn-approve').addEventListener('click', () => moXetDuyet('approve'));
         } else {
           $('dt-actions').innerHTML =
             `<span class="text-muted"><i class="bi bi-info-circle"></i> Bạn chưa được gán làm Trưởng bộ môn nên chưa duyệt được</span>`;
         }
       }
-    } catch (err) {
-      closeModal('detail-modal');
-      UI.error(err.message);
+    } catch (loiGapPhai) {
+      dongHopThoai('detail-modal');
+      GiaoDien.baoLoi(loiGapPhai.message);
     }
   }
 
   // ---------- Duyệt hoặc trả về ----------
-  function openDecision(kind) {
-    decision = kind;
-    const approve = kind === 'approve';
+  function moXetDuyet(kieu) {
+    quyetDinh = kieu;
+    const duyet = kieu === 'approve';
 
-    $('dc-icon').className = 'bi bi-' + (approve ? 'check-circle-fill' : 'arrow-return-left');
-    $('dc-icon').style.color = approve ? 'var(--success)' : 'var(--danger)';
-    $('dc-title').textContent = approve ? 'Duyệt đề thi' : 'Yêu cầu chỉnh sửa';
-    $('dc-desc').textContent = approve
-      ? `Duyệt đề ${currentExam.code}? Sau khi duyệt, giáo viên không sửa được đề nữa và đề chuyển sang phòng Khảo thí.`
-      : `Trả đề ${currentExam.code} về cho ${currentExam.creatorName} chỉnh sửa. Giáo viên sẽ đọc nhận xét của bạn rồi sửa và gửi lại.`;
-    $('dc-label').textContent = approve ? 'Nhận xét (không bắt buộc)' : 'Nhận xét cho giáo viên (bắt buộc)';
-    $('dc-hint').textContent = approve
+    $('dc-icon').className = 'bi bi-' + (duyet ? 'check-circle-fill' : 'arrow-return-left');
+    $('dc-icon').style.color = duyet ? 'var(--success)' : 'var(--danger)';
+    $('dc-title').textContent = duyet ? 'Duyệt đề thi' : 'Yêu cầu chỉnh sửa';
+    $('dc-desc').textContent = duyet
+      ? `Duyệt đề ${deHienTai.code}? Sau khi duyệt, giáo viên không sửa được đề nữa và đề chuyển sang phòng Khảo thí.`
+      : `Trả đề ${deHienTai.code} về cho ${deHienTai.creatorName} chỉnh sửa. Giáo viên sẽ đọc nhận xét của bạn rồi sửa và gửi lại.`;
+    $('dc-label').textContent = duyet ? 'Nhận xét (không bắt buộc)' : 'Nhận xét cho giáo viên (bắt buộc)';
+    $('dc-hint').textContent = duyet
       ? ''
       : 'Nêu rõ cần sửa gì ở câu nào để giáo viên chỉnh đúng. Nhận xét được lưu vào lịch sử.';
     $('dc-comment').value = '';
 
-    const warn = approve && currentWarnings.length > 0;
-    $('dc-warn').classList.toggle('hidden', !warn);
-    if (warn) $('dc-warn-text').textContent = 'Đề còn vấn đề về nội dung:\n• ' + currentWarnings.join('\n• ');
+    const canhBao = duyet && canhBaoHienTai.length > 0;
+    $('dc-warn').classList.toggle('hidden', !canhBao);
+    if (canhBao) $('dc-warn-text').textContent = 'Đề còn vấn đề về nội dung:\n• ' + canhBaoHienTai.join('\n• ');
 
-    $('dc-submit').className = 'btn ' + (approve ? 'btn-success' : 'btn-danger');
-    $('dc-submit').innerHTML = approve
+    $('dc-submit').className = 'btn ' + (duyet ? 'btn-success' : 'btn-danger');
+    $('dc-submit').innerHTML = duyet
       ? '<i class="bi bi-check-lg"></i> Duyệt đề'
       : '<i class="bi bi-arrow-return-left"></i> Trả về';
 
-    openModal('decision-modal');
+    moHopThoai('decision-modal');
     $('dc-comment').focus();
   }
 
   $('decision-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const comment = $('dc-comment').value.trim();
-    if (decision === 'reject' && !comment)
-      return UI.fieldError('dc-comment', 'Vui lòng nhập nhận xét khi yêu cầu chỉnh sửa');
+    const nhanXet = $('dc-comment').value.trim();
+    if (quyetDinh === 'reject' && !nhanXet)
+      return GiaoDien.loiTruong('dc-comment', 'Vui lòng nhập nhận xét khi yêu cầu chỉnh sửa');
 
-    const btn = $('dc-submit');
-    UI.setLoading(btn, true, 'Đang xử lý...');
+    const nut = $('dc-submit');
+    GiaoDien.datTrangThaiTai(nut, true, 'Đang xử lý...');
     try {
-      await API.post(`/api/reviews/${currentExam.id}/${decision}`, { comment: comment || null });
-      UI.success(decision === 'approve' ? 'Đã duyệt đề thi' : 'Đã trả đề về cho giáo viên chỉnh sửa');
-      closeModal('decision-modal');
-      closeModal('detail-modal');
-      load();
-    } catch (err) {
-      UI.error(err.message);
-      if (err.status === 409) {
+      await API.post(`/api/reviews/${deHienTai.id}/${quyetDinh}`, { comment: nhanXet || null });
+      GiaoDien.thanhCong(quyetDinh === 'approve' ? 'Đã duyệt đề thi' : 'Đã trả đề về cho giáo viên chỉnh sửa');
+      dongHopThoai('decision-modal');
+      dongHopThoai('detail-modal');
+      taiDuLieu();
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
+      if (loiGapPhai.status === 409) {
         // đề vừa bị người khác xử lý: làm mới lại
-        closeModal('decision-modal');
-        closeModal('detail-modal');
-        load();
+        dongHopThoai('decision-modal');
+        dongHopThoai('detail-modal');
+        taiDuLieu();
       }
     } finally {
-      UI.setLoading(btn, false);
+      GiaoDien.datTrangThaiTai(nut, false);
     }
   });
 
   // ---------- Bấm nút trong bảng ----------
   $('rows').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-id]');
-    if (btn) openDetail(Number(btn.dataset.id));
+    const nut = e.target.closest('button[data-id]');
+    if (nut) moChiTiet(Number(nut.dataset.id));
   });
 
   // ---------- Tìm kiếm và lọc ----------
-  $('kw').addEventListener('input', UI.debounce(load, 300));
-  ['f-subject', 'f-period', 'f-status'].forEach((id) => $(id).addEventListener('change', load));
+  $('kw').addEventListener('input', GiaoDien.triHoan(taiDuLieu, 300));
+  ['f-subject', 'f-period', 'f-status'].forEach((id) => $(id).addEventListener('change', taiDuLieu));
   $('clear-filter').addEventListener('click', () => {
     $('kw').value = '';
     ['f-subject', 'f-period', 'f-status'].forEach((id) => {
       $(id).value = '';
     });
-    load();
+    taiDuLieu();
   });
 
   // ---------- Chạy lần đầu ----------
-  async function init() {
+  async function khoiTao() {
     try {
-      const profile = await API.get('/api/auth/me');
-      if (!profile.departmentId) {
-        $('rows').innerHTML = errorRow('Tài khoản của bạn chưa thuộc bộ môn nào, hãy liên hệ quản trị viên');
+      const hoSo = await API.get('/api/auth/me');
+      if (!hoSo.departmentId) {
+        $('rows').innerHTML = dongLoi('Tài khoản của bạn chưa thuộc bộ môn nào, hãy liên hệ quản trị viên');
         $('summary').textContent = '';
         return;
       }
 
-      const [dept, subjects, periods] = await Promise.all([
-        API.get('/api/departments/' + profile.departmentId),
-        API.get('/api/subjects' + qs({ departmentId: profile.departmentId })),
+      const [boMon, cacMonHoc, cacDotThi] = await Promise.all([
+        API.get('/api/departments/' + hoSo.departmentId),
+        API.get('/api/subjects' + taoTruyVan({ departmentId: hoSo.departmentId })),
         API.get('/api/exam-periods')
       ]);
 
-      isHead = dept.headUserId === me.id;
-      if (!isHead) {
+      laTruongBoMon = boMon.headUserId === toi.id;
+      if (!laTruongBoMon) {
         $('head-warning').innerHTML = `
           <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            <div>Bạn chưa được gán làm Trưởng bộ môn của <b>${UI.esc(dept.name)}</b> nên chỉ xem được đề, chưa duyệt được. Hãy liên hệ quản trị viên để được gán.</div>
+            <div>Bạn chưa được gán làm Trưởng bộ môn của <b>${GiaoDien.maHoaHtml(boMon.name)}</b> nên chỉ xem được đề, chưa duyệt được. Hãy liên hệ quản trị viên để được gán.</div>
           </div>`;
       }
 
       $('f-subject').innerHTML =
         '<option value="">Tất cả môn học</option>' +
-        subjects
-          .map((s) => `<option value="${s.id}">${UI.esc(s.code)} - ${UI.esc(s.name)}</option>`)
+        cacMonHoc
+          .map(
+            (s) => `<option value="${s.id}">${GiaoDien.maHoaHtml(s.code)} - ${GiaoDien.maHoaHtml(s.name)}</option>`
+          )
           .join('');
       $('f-period').innerHTML =
         '<option value="">Tất cả đợt thi</option>' +
-        periods.map((p) => `<option value="${p.id}">${UI.esc(p.name)}</option>`).join('');
+        cacDotThi.map((p) => `<option value="${p.id}">${GiaoDien.maHoaHtml(p.name)}</option>`).join('');
       // Trưởng bộ môn không thấy đề Nháp nên không có trạng thái này
       $('f-status').innerHTML =
         '<option value="">Tất cả trạng thái</option>' +
-        Object.entries(UI.STATUS)
+        Object.entries(GiaoDien.STATUS)
           .filter(([k]) => k !== 'Draft')
-          .map(([k, v]) => `<option value="${k}">${UI.esc(v.text)}</option>`)
+          .map(([k, v]) => `<option value="${k}">${GiaoDien.maHoaHtml(v.text)}</option>`)
           .join('');
       $('f-status').value = 'Pending'; // mặc định chỉ hiện đề chờ duyệt
 
-      const query = new URLSearchParams(location.search);
-      if ([...$('f-status').options].some((o) => o.value === query.get('status')))
-        $('f-status').value = query.get('status');
-      await load();
+      const truyVan = new URLSearchParams(location.search);
+      if ([...$('f-status').options].some((o) => o.value === truyVan.get('status')))
+        $('f-status').value = truyVan.get('status');
+      await taiDuLieu();
 
       // Mở thẳng một đề: /truongbomon/reviews.html?open=3 (từ trang Lịch sử)
-      const open = Number(new URLSearchParams(location.search).get('open'));
-      if (open) openDetail(open);
-    } catch (err) {
-      UI.error(err.message);
-      $('rows').innerHTML = errorRow(err.message);
+      const mo = Number(new URLSearchParams(location.search).get('open'));
+      if (mo) moChiTiet(mo);
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
+      $('rows').innerHTML = dongLoi(loiGapPhai.message);
     }
   }
 
-  init();
+  khoiTao();
 }

@@ -1,36 +1,47 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
+using System.Text.Json.Serialization;
+
 namespace QuanLyDeThiAPI.DTOs;
 
 public class YeuCauDangNhap
 {
     public string Email { get; set; } = null!;
-    public string Password { get; set; } = null!;
+    [JsonPropertyName("password")]
+    public string MatKhau { get; set; } = null!;
 }
 
 public class ThongTinNguoiDungDto
 {
     public int Id { get; set; }
-    public string FullName { get; set; } = null!;
+    [JsonPropertyName("fullName")]
+    public string HoTen { get; set; } = null!;
     public string Email { get; set; } = null!;
-    public string Role { get; set; } = null!;
-    public int? DepartmentId { get; set; }
-    public bool MustChangePassword { get; set; }
+    [JsonPropertyName("role")]
+    public string VaiTro { get; set; } = null!;
+    [JsonPropertyName("departmentId")]
+    public int? MaBoMon { get; set; }
+    [JsonPropertyName("mustChangePassword")]
+    public bool PhaiDoiMatKhau { get; set; }
 }
 
 public class PhanHoiDangNhap
 {
     public string Token { get; set; } = null!;
-    public DateTime ExpiresAt { get; set; }
-    public ThongTinNguoiDungDto User { get; set; } = null!;
+    [JsonPropertyName("expiresAt")]
+    public DateTime LucHetHan { get; set; }
+    [JsonPropertyName("user")]
+    public ThongTinNguoiDungDto NguoiDung { get; set; } = null!;
 }
 
 public class YeuCauDoiMatKhau
 {
+    [JsonPropertyName("currentPassword")]
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu hiện tại")]
-    public string CurrentPassword { get; set; } = null!;
+    public string MatKhauHienTai { get; set; } = null!;
 
+    [JsonPropertyName("newPassword")]
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới")]
     [MinLength(6, ErrorMessage = "Mật khẩu mới tối thiểu 6 ký tự")]
-    public string NewPassword { get; set; } = null!;
+    public string MatKhauMoi { get; set; } = null!;
 }

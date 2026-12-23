@@ -1,15 +1,25 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class LichSuDeThi
 {
     public long Id { get; set; }
-    public int ExamId { get; set; }
-    public string Action { get; set; } = null!;
-    public string? FromStatus { get; set; }
-    public string ToStatus { get; set; } = null!;
-    public int PerformedBy { get; set; }
-    public string? Comment { get; set; }
-    public DateTime CreatedAt { get; set; }
+    [JsonPropertyName("examId")]
+    public int MaDeThi { get; set; }
+    [JsonPropertyName("action")]
+    public string HanhDong { get; set; } = null!;
+    [JsonPropertyName("fromStatus")]
+    public string? TrangThaiCu { get; set; }
+    [JsonPropertyName("toStatus")]
+    public string TrangThaiMoi { get; set; } = null!;
+    [JsonPropertyName("performedBy")]
+    public int NguoiThucHien { get; set; }
+    [JsonPropertyName("comment")]
+    public string? NhanXet { get; set; }
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
 
-    public string? PerformerName { get; set; }   // lấy từ JOIN users
+    [JsonPropertyName("performerName")]
+    public string? TenNguoiThucHien { get; set; }   // lấy từ bảng người dùng
 }

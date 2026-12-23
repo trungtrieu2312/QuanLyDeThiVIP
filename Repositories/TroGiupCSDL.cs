@@ -4,19 +4,19 @@ namespace QuanLyDeThiAPI.Repositories;
 
 public class TroGiupCSDL
 {
-    private readonly string _connectionString;
+    private readonly string _chuoiKetNoi;
 
-    public TroGiupCSDL(IConfiguration config)
+    public TroGiupCSDL(IConfiguration cauHinh)
     {
-        _connectionString = config.GetConnectionString("DefaultConnection")
+        _chuoiKetNoi = cauHinh.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Thiếu ConnectionStrings:DefaultConnection");
     }
 
     // Tạo và mở sẵn một kết nối. Nơi gọi phải dùng "using var" để tự đóng.
-    public MySqlConnection CreateConnection()
+    public MySqlConnection TaoKetNoi()
     {
-        var conn = new MySqlConnection(_connectionString);
-        conn.Open();
-        return conn;
+        var ketNoi = new MySqlConnection(_chuoiKetNoi);
+        ketNoi.Open();
+        return ketNoi;
     }
 }

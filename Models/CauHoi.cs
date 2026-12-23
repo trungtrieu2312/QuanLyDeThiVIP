@@ -1,14 +1,23 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class CauHoi
 {
     public int Id { get; set; }
-    public int ExamId { get; set; }
-    public int OrderNo { get; set; }
-    public string Content { get; set; } = null!;
-    public string QuestionType { get; set; } = LoaiCauHoi.MultipleChoice;
-    public string Difficulty { get; set; } = "Medium";
-    public decimal Score { get; set; } = 1m;
+    [JsonPropertyName("examId")]
+    public int MaDeThi { get; set; }
+    [JsonPropertyName("orderNo")]
+    public int ThuTu { get; set; }
+    [JsonPropertyName("content")]
+    public string NoiDung { get; set; } = null!;
+    [JsonPropertyName("questionType")]
+    public string KieuCauHoi { get; set; } = LoaiCauHoi.TracNghiem;
+    [JsonPropertyName("difficulty")]
+    public string DoKho { get; set; } = "Medium";
+    [JsonPropertyName("score")]
+    public decimal Diem { get; set; } = 1m;
 
-    public List<DapAn> Options { get; set; } = new();
+    [JsonPropertyName("options")]
+    public List<DapAn> CacDapAn { get; set; } = new();
 }

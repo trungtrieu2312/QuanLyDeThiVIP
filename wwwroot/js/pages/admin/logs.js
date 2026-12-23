@@ -1,134 +1,134 @@
-const me = Layout.init({ title: 'Nhật ký hoạt động', roles: ['Admin'] });
-if (me) start();
+const toi = BoCuc.khoiTao({ title: 'Nhật ký hoạt động', roles: ['Admin'] });
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
-  let PAGE_SIZE = 20;
-  let page = 1;
-  tableControls(
+  let SO_DONG = 20;
+  let trang = 1;
+  dieuKhienBang(
     [],
     (n) => {
-      PAGE_SIZE = n;
-      page = 1;
-      load();
+      SO_DONG = n;
+      trang = 1;
+      taiDuLieu();
     },
-    PAGE_SIZE
+    SO_DONG
   );
-  let requestNo = 0;
+  let soYeuCau = 0;
 
-  const LOADING = `<tr><td colspan="5"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
-  const errorRow = (msg) =>
-    `<tr><td colspan="5"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${UI.esc(msg)}</div></td></tr>`;
+  const DANG_TAI = `<tr><td colspan="5"><div class="loading-box"><span class="spinner spinner-dark"></span></div></td></tr>`;
+  const dongLoi = (loiNhan) =>
+    `<tr><td colspan="5"><div class="empty"><i class="bi bi-exclamation-triangle"></i>${GiaoDien.maHoaHtml(loiNhan)}</div></td></tr>`;
 
   // ---------- Nạp các ô chọn ----------
-  async function loadLookups() {
-    const [users, actions] = await Promise.all([API.get('/api/users'), API.get('/api/admin/logs/actions')]);
+  async function taiDanhMuc() {
+    const [danhSachNguoiDung, cacThaoTac] = await Promise.all([
+      API.get('/api/users'),
+      API.get('/api/admin/logs/actions')
+    ]);
     $('f-user').innerHTML =
       '<option value="">Tất cả người dùng</option>' +
-      users
+      danhSachNguoiDung
         .map(
           (u) =>
-            `<option value="${u.id}">${UI.esc(u.fullName)} (${UI.esc(ROLE_LABEL[u.role] || u.role)})</option>`
+            `<option value="${u.id}">${GiaoDien.maHoaHtml(u.fullName)} (${GiaoDien.maHoaHtml(TEN_VAI_TRO[u.role] || u.role)})</option>`
         )
         .join('');
     // Chỉ liệt kê những hành động đã từng xảy ra
     $('f-action').innerHTML =
       '<option value="">Tất cả hành động</option>' +
-      actions
-        .map((a) => `<option value="${UI.esc(a)}">${UI.esc(Labels.text(Labels.LOG_ACTION, a))}</option>`)
+      cacThaoTac
+        .map(
+          (a) =>
+            `<option value="${GiaoDien.maHoaHtml(a)}">${GiaoDien.maHoaHtml(Nhan.vanBan(Nhan.LOG_ACTION, a))}</option>`
+        )
         .join('');
   }
 
   // ---------- Nạp nhật ký ----------
-  async function load() {
-    const from = $('f-from').value;
-    const to = $('f-to').value;
-    if (from && to && from > to) return UI.error('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc');
+  async function taiDuLieu() {
+    const tu = $('f-from').value;
+    const den = $('f-to').value;
+    if (tu && den && tu > den) return GiaoDien.baoLoi('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc');
 
-    const no = ++requestNo;
-    $('rows').innerHTML = LOADING;
+    const soThuTu = ++soYeuCau;
+    $('rows').innerHTML = DANG_TAI;
     try {
-      const data = await API.get(
+      const duLieu = await API.get(
         '/api/admin/logs' +
-          qs({
+          taoTruyVan({
             keyword: $('kw').value.trim(),
             action: $('f-action').value,
             userId: $('f-user').value,
-            from,
-            to,
-            page,
-            pageSize: PAGE_SIZE
+            from: tu,
+            to: den,
+            page: trang,
+            pageSize: SO_DONG
           })
       );
-      if (no !== requestNo) return;
-      render(data);
-    } catch (err) {
-      if (no !== requestNo) return;
-      $('rows').innerHTML = errorRow(err.message);
+      if (soThuTu !== soYeuCau) return;
+      hienThi(duLieu);
+    } catch (loiGapPhai) {
+      if (soThuTu !== soYeuCau) return;
+      $('rows').innerHTML = dongLoi(loiGapPhai.message);
       $('summary').textContent = 'Không tải được dữ liệu';
       $('pager').innerHTML = '';
     }
   }
 
-  function render(data) {
-    const filtering =
-      $('kw').value.trim() ||
-      $('f-action').value ||
-      $('f-user').value ||
-      $('f-from').value ||
-      $('f-to').value;
-    $('summary').textContent = filtering
-      ? `Tìm thấy ${data.total} bản ghi`
-      : `Tổng cộng ${data.total} bản ghi`;
+  function hienThi(duLieu) {
+    const dangLoc =
+      $('kw').value.trim() || $('f-action').value || $('f-user').value || $('f-from').value || $('f-to').value;
+    $('summary').textContent = dangLoc ? `Tìm thấy ${duLieu.total} bản ghi` : `Tổng cộng ${duLieu.total} bản ghi`;
 
-    if (data.items.length === 0) {
+    if (duLieu.items.length === 0) {
       $('rows').innerHTML =
         `<tr><td colspan="5"><div class="empty"><i class="bi bi-journal-text"></i>Không có bản ghi phù hợp</div></td></tr>`;
       $('pager').innerHTML = '';
       return;
     }
 
-    $('rows').innerHTML = data.items
+    $('rows').innerHTML = duLieu.items
       .map(
         (l) => `
       <tr>
-        <td style="white-space: nowrap">${UI.fmtDateTime(l.createdAt)}</td>
-        <td>${l.userName ? UI.esc(l.userName) : '<span class="text-muted">Không xác định</span>'}</td>
-        <td>${Labels.badge(Labels.LOG_ACTION, l.action)}</td>
-        <td style="max-width: 420px">${l.detail ? UI.esc(l.detail) : '<span class="text-muted">—</span>'}</td>
-        <td class="text-muted">${l.ipAddress ? UI.esc(l.ipAddress) : '—'}</td>
+        <td style="white-space: nowrap">${GiaoDien.dinhDangNgayGio(l.createdAt)}</td>
+        <td>${l.userName ? GiaoDien.maHoaHtml(l.userName) : '<span class="text-muted">Không xác định</span>'}</td>
+        <td>${Nhan.taoNhan(Nhan.LOG_ACTION, l.action)}</td>
+        <td style="max-width: 420px">${l.detail ? GiaoDien.maHoaHtml(l.detail) : '<span class="text-muted">—</span>'}</td>
+        <td class="text-muted">${l.ipAddress ? GiaoDien.maHoaHtml(l.ipAddress) : '—'}</td>
       </tr>`
       )
       .join('');
 
-    Pager.render($('pager'), { page: data.page, pageSize: data.pageSize, total: data.total }, (p) => {
-      page = p;
-      load();
+    PhanTrang.hienThi($('pager'), { page: duLieu.page, pageSize: duLieu.pageSize, total: duLieu.total }, (p) => {
+      trang = p;
+      taiDuLieu();
     });
   }
 
   // ---------- Lọc ----------
-  const refilter = () => {
-    page = 1;
-    load();
+  const locLai = () => {
+    trang = 1;
+    taiDuLieu();
   };
-  $('kw').addEventListener('input', UI.debounce(refilter, 300));
-  ['f-action', 'f-user', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('change', refilter));
+  $('kw').addEventListener('input', GiaoDien.triHoan(locLai, 300));
+  ['f-action', 'f-user', 'f-from', 'f-to'].forEach((id) => $(id).addEventListener('change', locLai));
   $('clear-filter').addEventListener('click', () => {
     $('kw').value = '';
     ['f-action', 'f-user', 'f-from', 'f-to'].forEach((id) => {
       $(id).value = '';
     });
-    refilter();
+    locLai();
   });
   $('refresh').addEventListener('click', () => {
-    loadLookups().then(load);
+    taiDanhMuc().then(taiDuLieu);
   });
 
-  loadLookups()
-    .then(load)
-    .catch((err) => {
-      UI.error(err.message);
-      $('rows').innerHTML = errorRow(err.message);
+  taiDanhMuc()
+    .then(taiDuLieu)
+    .catch((loiGapPhai) => {
+      GiaoDien.baoLoi(loiGapPhai.message);
+      $('rows').innerHTML = dongLoi(loiGapPhai.message);
     });
 }

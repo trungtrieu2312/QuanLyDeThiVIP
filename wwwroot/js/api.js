@@ -1,147 +1,165 @@
 ﻿// ================== QUẢN LÝ ĐĂNG NHẬP (lưu trong localStorage) ==================
-const Auth = {
-    getToken() { return localStorage.getItem('token'); },
+const XacThuc = {
+  layToken() {
+    return localStorage.getItem('token');
+  },
 
-    getUser() {
-        try { return JSON.parse(localStorage.getItem('user')); }
-        catch { return null; }
-    },
-
-    // Lưu kết quả của POST /api/auth/login
-    save(login) {
-        localStorage.setItem('token', login.token);
-        localStorage.setItem('expiresAt', login.expiresAt);
-        localStorage.setItem('user', JSON.stringify(login.user));
-    },
-
-    updateUser(patch) {
-        localStorage.setItem('user', JSON.stringify({ ...this.getUser(), ...patch }));
-    },
-
-    clear() {
-        Object.keys(sessionStorage).filter(k=>k.startsWith('exam-draft:')).forEach(k=>sessionStorage.removeItem(k));
-        ['token', 'expiresAt', 'user'].forEach(k => localStorage.removeItem(k));
-    },
-
-    isLoggedIn() {
-        const exp = new Date(localStorage.getItem('expiresAt'));
-        return !!this.getToken() && exp > new Date();
-    },
-
-    logout() {
-        this.clear();
-        location.href = '/login.html';
-    },
-
-    // Trang nào cần đăng nhập thì gọi hàm này; chưa đăng nhập sẽ bị đưa về trang login
-    requireLogin() {
-        if (!this.isLoggedIn()) { this.logout(); return null; }
-        return this.getUser();
+  layNguoiDung() {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      return null;
     }
+  },
+
+  // Lưu kết quả của POST /api/auth/login
+  luu(dangNhap) {
+    localStorage.setItem('token', dangNhap.token);
+    localStorage.setItem('expiresAt', dangNhap.expiresAt);
+    localStorage.setItem('user', JSON.stringify(dangNhap.user));
+  },
+
+  capNhatNguoiDung(phanSua) {
+    localStorage.setItem('user', JSON.stringify({ ...this.layNguoiDung(), ...phanSua }));
+  },
+
+  xoa() {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith('exam-draft:'))
+      .forEach((k) => sessionStorage.removeItem(k));
+    ['token', 'expiresAt', 'user'].forEach((k) => localStorage.removeItem(k));
+  },
+
+  daDangNhap() {
+    const han = new Date(localStorage.getItem('expiresAt'));
+    return !!this.layToken() && han > new Date();
+  },
+
+  dangXuat() {
+    this.xoa();
+    location.href = '/login.html';
+  },
+
+  // Trang nào cần đăng nhập thì gọi hàm này; chưa đăng nhập sẽ bị đưa về trang login
+  yeuCauDangNhap() {
+    if (!this.daDangNhap()) {
+      this.dangXuat();
+      return null;
+    }
+    return this.layNguoiDung();
+  }
 };
 
 // ================== GỌI API ==================
-class ApiError extends Error {
-    constructor(status, message) {
-        super(message);
-        this.status = status;
-    }
+class LoiApi extends Error {
+  constructor(trangThai, thongBao) {
+    super(thongBao);
+    this.status = trangThai;
+  }
 }
 
 // Gom thông báo lỗi từ nhiều dạng server có thể trả về
-function extractMessage(data, status) {
-    if (data) {
-        if (data.message) {
-            let msg = data.message;
-            // Dạng { message, errors: ["...", "..."] } (ví dụ lỗi khi gửi đề duyệt)
-            if (Array.isArray(data.errors) && data.errors.length) msg += '\n• ' + data.errors.join('\n• ');
-            return msg;
-        }
-        // Dạng lỗi kiểm tra dữ liệu của ASP.NET: { errors: { Field: ["..."] } }
-        if (data.errors && typeof data.errors === 'object') {
-            const all = Object.values(data.errors).flat();
-            if (all.length) return all.join('\n');
-        }
-        if (data.title) return data.title;
+function layThongBao(duLieu, trangThai) {
+  if (duLieu) {
+    if (duLieu.message) {
+      let loiNhan = duLieu.message;
+      // Dạng { message, errors: ["...", "..."] } (ví dụ lỗi khi gửi đề duyệt)
+      if (Array.isArray(duLieu.errors) && duLieu.errors.length) loiNhan += '\n• ' + duLieu.errors.join('\n• ');
+      return loiNhan;
     }
-    if (status === 403) return 'Bạn không có quyền thực hiện thao tác này';
-    if (status === 404) return 'Không tìm thấy dữ liệu';
-    if (status >= 500) return 'Lỗi máy chủ, vui lòng thử lại sau';
-    return 'Có lỗi xảy ra (mã ' + status + ')';
+    // Dạng lỗi kiểm tra dữ liệu của ASP.NET: { errors: { Field: ["..."] } }
+    if (duLieu.errors && typeof duLieu.errors === 'object') {
+      const tatCa = Object.values(duLieu.errors).flat();
+      if (tatCa.length) return tatCa.join('\n');
+    }
+    if (duLieu.title) return duLieu.title;
+  }
+  if (trangThai === 403) return 'Bạn không có quyền thực hiện thao tác này';
+  if (trangThai === 404) return 'Không tìm thấy dữ liệu';
+  if (trangThai >= 500) return 'Lỗi máy chủ, vui lòng thử lại sau';
+  return 'Có lỗi xảy ra (mã ' + trangThai + ')';
 }
 
-// Hàm gọi API chung: tự gắn token, tự đọc JSON, lỗi thì ném ra ApiError
-async function api(method, url, body, opts = {}) {
-    const headers = {};
-    const token = opts.auth === false ? null : Auth.getToken();
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+// Hàm gọi API chung: tự gắn token, tự đọc JSON, lỗi thì ném ra LoiApi
+async function goiApi(phuongThuc, url, noiDungGui, cauHinhGui = {}) {
+  const tieuDeYeuCau = {};
+  const token = cauHinhGui.auth === false ? null : XacThuc.layToken();
+  if (token) tieuDeYeuCau['Authorization'] = 'Bearer ' + token;
+  if (noiDungGui !== undefined) tieuDeYeuCau['Content-Type'] = 'application/json';
 
-    let res;
+  let phanHoi;
+  try {
+    phanHoi = await fetch(url, {
+      method: phuongThuc,
+      headers: tieuDeYeuCau,
+      body: noiDungGui !== undefined ? JSON.stringify(noiDungGui) : undefined
+    });
+  } catch {
+    throw new LoiApi(0, 'Không kết nối được máy chủ, hãy kiểm tra lại');
+  }
+
+  let duLieu = null;
+  const vanBan = await phanHoi.text();
+  if (vanBan) {
     try {
-        res = await fetch(url, {
-            method,
-            headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined
-        });
+      duLieu = JSON.parse(vanBan);
     } catch {
-        throw new ApiError(0, 'Không kết nối được máy chủ, hãy kiểm tra lại');
+      duLieu = null;
     }
+  }
 
-    let data = null;
-    const text = await res.text();
-    if (text) {
-        try { data = JSON.parse(text); } catch { data = null; }
-    }
+  // Token hết hạn hoặc bị từ chối: đưa về trang đăng nhập
+  if (phanHoi.status === 401 && token) {
+    XacThuc.dangXuat();
+    throw new LoiApi(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+  }
 
-    // Token hết hạn hoặc bị từ chối: đưa về trang đăng nhập
-    if (res.status === 401 && token) {
-        Auth.logout();
-        throw new ApiError(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
-    }
-
-    if (!res.ok) throw new ApiError(res.status, extractMessage(data, res.status));
-    return data;
+  if (!phanHoi.ok) throw new LoiApi(phanHoi.status, layThongBao(duLieu, phanHoi.status));
+  return duLieu;
 }
 
 // Cách gọi ngắn gọn: await API.get('/api/exams')
 const API = {
-    get: (url) => api('GET', url),
-    post: (url, body) => api('POST', url, body),
-    put: (url, body) => api('PUT', url, body),
-    delete: (url) => api('DELETE', url)
+  get: (url) => goiApi('GET', url),
+  post: (url, noiDungGui) => goiApi('POST', url, noiDungGui),
+  put: (url, noiDungGui) => goiApi('PUT', url, noiDungGui),
+  delete: (url) => goiApi('DELETE', url)
 };
 
-// Tạo query string, bỏ qua giá trị rỗng: qs({ keyword: 'abc', status: '' }) => "?keyword=abc"
-function qs(params) {
-    const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) {
-        if (v !== undefined && v !== null && v !== '') p.append(k, v);
-    }
-    const s = p.toString();
-    return s ? '?' + s : '';
+// Tạo query string, bỏ qua giá trị rỗng: taoTruyVan({ keyword: 'abc', status: '' }) => "?keyword=abc"
+function taoTruyVan(thamSoTruyVan) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(thamSoTruyVan)) {
+    if (v !== undefined && v !== null && v !== '') p.append(k, v);
+  }
+  const s = p.toString();
+  return s ? '?' + s : '';
 }
 
-// Tải file (PDF...) có gắn token. Trả về { blob }. Lỗi thì ném ApiError với thông báo từ server.
-async function apiBlob(url) {
-    const token = Auth.getToken();
-    let res;
+// Tải file (PDF...) có gắn token. Trả về { blob }. Lỗi thì ném LoiApi với thông báo từ server.
+async function taiTep(url) {
+  const token = XacThuc.layToken();
+  let phanHoi;
+  try {
+    phanHoi = await fetch(url, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+  } catch {
+    throw new LoiApi(0, 'Không kết nối được máy chủ, hãy kiểm tra lại');
+  }
+
+  if (phanHoi.status === 401 && token) {
+    XacThuc.dangXuat();
+    throw new LoiApi(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+  }
+
+  if (!phanHoi.ok) {
+    let duLieu = null;
     try {
-        res = await fetch(url, { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+      duLieu = JSON.parse(await phanHoi.text());
     } catch {
-        throw new ApiError(0, 'Không kết nối được máy chủ, hãy kiểm tra lại');
+      duLieu = null;
     }
+    throw new LoiApi(phanHoi.status, layThongBao(duLieu, phanHoi.status));
+  }
 
-    if (res.status === 401 && token) {
-        Auth.logout();
-        throw new ApiError(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
-    }
-
-    if (!res.ok) {
-        let data = null;
-        try { data = JSON.parse(await res.text()); } catch { data = null; }
-        throw new ApiError(res.status, extractMessage(data, res.status));
-    }
-
-    return { blob: await res.blob() };
+  return { blob: await phanHoi.blob() };
 }

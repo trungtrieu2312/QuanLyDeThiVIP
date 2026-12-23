@@ -5,121 +5,121 @@ namespace QuanLyDeThiAPI.Repositories;
 
 public class BoMonDAL
 {
-    private readonly TroGiupCSDL _db;
+    private readonly TroGiupCSDL _csdl;
 
-    public BoMonDAL(TroGiupCSDL db)
+    public BoMonDAL(TroGiupCSDL csdl)
     {
-        _db = db;
+        _csdl = csdl;
     }
 
-    private const string SelectSql =
+    private const string LenhTruyVan =
         "SELECT d.id, d.code, d.name, d.head_user_id, d.is_active, d.created_at, " +
         "u.full_name AS head_user_name " +
         "FROM bo_mon d LEFT JOIN nguoi_dung u ON u.id = d.head_user_id ";
 
-    public List<BoMon> LayTatCa(bool onlyActive = false)
+    public List<BoMon> LayTatCa(bool chiHoatDong = false)
     {
-        var list = new List<BoMon>();
-        using var conn = _db.CreateConnection();
-        var sql = SelectSql + (onlyActive ? "WHERE d.is_active = 1 " : "") + "ORDER BY d.name";
-        using var cmd = new MySqlCommand(sql, conn);
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read()) list.Add(Map(reader));
-        return list;
+        var danhSach = new List<BoMon>();
+        using var ketNoi = _csdl.TaoKetNoi();
+        var sql = LenhTruyVan + (chiHoatDong ? "WHERE d.is_active = 1 " : "") + "ORDER BY d.name";
+        using var lenh = new MySqlCommand(sql, ketNoi);
+        using var boDoc = lenh.ExecuteReader();
+        while (boDoc.Read()) danhSach.Add(DocDuLieu(boDoc));
+        return danhSach;
     }
 
     public BoMon? LayTheoId(int id)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(SelectSql + "WHERE d.id = @id", conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        using var reader = cmd.ExecuteReader();
-        return reader.Read() ? Map(reader) : null;
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(LenhTruyVan + "WHERE d.id = @id", ketNoi);
+        lenh.Parameters.AddWithValue("@id", id);
+        using var boDoc = lenh.ExecuteReader();
+        return boDoc.Read() ? DocDuLieu(boDoc) : null;
     }
 
     public bool TonTai(int id)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand("SELECT COUNT(*) FROM bo_mon WHERE id = @id", conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand("SELECT COUNT(*) FROM bo_mon WHERE id = @id", ketNoi);
+        lenh.Parameters.AddWithValue("@id", id);
+        return Convert.ToInt32(lenh.ExecuteScalar()) > 0;
     }
 
     // excludeId: khi sửa, bỏ qua chính bản ghi đang sửa
-    public bool MaDaTonTai(string code, int? excludeId = null)
+    public bool MaDaTonTai(string ma, int? maLoaiTru = null)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
-            "SELECT COUNT(*) FROM bo_mon WHERE code = @code AND (@ex IS NULL OR id <> @ex)", conn);
-        cmd.Parameters.AddWithValue("@code", code);
-        cmd.Parameters.AddWithValue("@ex", (object?)excludeId ?? DBNull.Value);
-        return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
+            "SELECT COUNT(*) FROM bo_mon WHERE code = @code AND (@ex IS NULL OR id <> @ex)", ketNoi);
+        lenh.Parameters.AddWithValue("@code", ma);
+        lenh.Parameters.AddWithValue("@ex", (object?)maLoaiTru ?? DBNull.Value);
+        return Convert.ToInt32(lenh.ExecuteScalar()) > 0;
     }
 
-    public bool HasActiveSubjects(int id)
+    public bool CoMonDangHoatDong(int id)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
-            "SELECT COUNT(*) FROM mon_hoc WHERE department_id = @id AND is_active = 1", conn);
-        cmd.Parameters.AddWithValue("@id", id);
-        return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
+            "SELECT COUNT(*) FROM mon_hoc WHERE department_id = @id AND is_active = 1", ketNoi);
+        lenh.Parameters.AddWithValue("@id", id);
+        return Convert.ToInt32(lenh.ExecuteScalar()) > 0;
     }
 
-    public int Them(string code, string name)
+    public int Them(string ma, string ten)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
-            "INSERT INTO bo_mon (code, name) VALUES (@code, @name); SELECT LAST_INSERT_ID();", conn);
-        cmd.Parameters.AddWithValue("@code", code);
-        cmd.Parameters.AddWithValue("@name", name);
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
+            "INSERT INTO bo_mon (code, name) VALUES (@code, @name); SELECT LAST_INSERT_ID();", ketNoi);
+        lenh.Parameters.AddWithValue("@code", ma);
+        lenh.Parameters.AddWithValue("@name", ten);
+        return Convert.ToInt32(lenh.ExecuteScalar());
     }
 
-    public void Sua(int id, string code, string name)
+    public void Sua(int id, string ma, string ten)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
-            "UPDATE bo_mon SET code = @code, name = @name WHERE id = @id", conn);
-        cmd.Parameters.AddWithValue("@code", code);
-        cmd.Parameters.AddWithValue("@name", name);
-        cmd.Parameters.AddWithValue("@id", id);
-        cmd.ExecuteNonQuery();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
+            "UPDATE bo_mon SET code = @code, name = @name WHERE id = @id", ketNoi);
+        lenh.Parameters.AddWithValue("@code", ma);
+        lenh.Parameters.AddWithValue("@name", ten);
+        lenh.Parameters.AddWithValue("@id", id);
+        lenh.ExecuteNonQuery();
     }
 
-    public void SetActive(int id, bool active)
+    public void DatHoatDong(int id, bool dangHoatDong)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand("UPDATE bo_mon SET is_active = @a WHERE id = @id", conn);
-        cmd.Parameters.AddWithValue("@a", active);
-        cmd.Parameters.AddWithValue("@id", id);
-        cmd.ExecuteNonQuery();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand("UPDATE bo_mon SET is_active = @a WHERE id = @id", ketNoi);
+        lenh.Parameters.AddWithValue("@a", dangHoatDong);
+        lenh.Parameters.AddWithValue("@id", id);
+        lenh.ExecuteNonQuery();
     }
 
     // userId = null nghĩa là bỏ gán Trưởng bộ môn
-    public void SetHead(int departmentId, int? userId)
+    public void DatTruongBoMon(int maBoMon, int? maNguoiDung)
     {
-        using var conn = _db.CreateConnection();
-        using var cmd = new MySqlCommand(
-            "UPDATE bo_mon SET head_user_id = @u WHERE id = @d", conn);
-        cmd.Parameters.AddWithValue("@u", (object?)userId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@d", departmentId);
-        cmd.ExecuteNonQuery();
+        using var ketNoi = _csdl.TaoKetNoi();
+        using var lenh = new MySqlCommand(
+            "UPDATE bo_mon SET head_user_id = @u WHERE id = @d", ketNoi);
+        lenh.Parameters.AddWithValue("@u", (object?)maNguoiDung ?? DBNull.Value);
+        lenh.Parameters.AddWithValue("@d", maBoMon);
+        lenh.ExecuteNonQuery();
     }
 
-    private static BoMon Map(MySqlDataReader r)
+    private static BoMon DocDuLieu(MySqlDataReader boDoc)
     {
-        int head = r.GetOrdinal("head_user_id");
-        int headName = r.GetOrdinal("head_user_name");
+        int truongBoMon = boDoc.GetOrdinal("head_user_id");
+        int tenTruongBoMon = boDoc.GetOrdinal("head_user_name");
 
         return new BoMon
         {
-            Id = r.GetInt32("id"),
-            Code = r.GetString("code"),
-            Name = r.GetString("name"),
-            HeadUserId = r.IsDBNull(head) ? null : r.GetInt32(head),
-            HeadUserName = r.IsDBNull(headName) ? null : r.GetString(headName),
-            IsActive = r.GetBoolean("is_active"),
-            CreatedAt = r.GetDateTime("created_at")
+            Id = boDoc.GetInt32("id"),
+            Ma = boDoc.GetString("code"),
+            Ten = boDoc.GetString("name"),
+            MaTruongBoMon = boDoc.IsDBNull(truongBoMon) ? null : boDoc.GetInt32(truongBoMon),
+            TenTruongBoMon = boDoc.IsDBNull(tenTruongBoMon) ? null : boDoc.GetString(tenTruongBoMon),
+            DangHoatDong = boDoc.GetBoolean("is_active"),
+            LucTao = boDoc.GetDateTime("created_at")
         };
     }
 }

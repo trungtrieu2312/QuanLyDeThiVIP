@@ -4,43 +4,43 @@ namespace QuanLyDeThiAPI.Services;
 
 public class GhiNhatKy
 {
-    private readonly NhatKyHoatDongDAL _repo;
+    private readonly NhatKyHoatDongDAL _khoDuLieu;
     private readonly IHttpContextAccessor _http;
-    private readonly ILogger<GhiNhatKy> _logger;
+    private readonly ILogger<GhiNhatKy> _boGhiLog;
 
-    public GhiNhatKy(NhatKyHoatDongDAL repo, IHttpContextAccessor http, ILogger<GhiNhatKy> logger)
+    public GhiNhatKy(NhatKyHoatDongDAL khoDuLieu, IHttpContextAccessor http, ILogger<GhiNhatKy> boGhiLog)
     {
-        _repo = repo;
+        _khoDuLieu = khoDuLieu;
         _http = http;
-        _logger = logger;
+        _boGhiLog = boGhiLog;
     }
 
     // userId: truyền vào khi người dùng chưa đăng nhập (ví dụ lúc đăng nhập). Bỏ trống thì lấy từ token.
-    public void Log(string action, string? entityType = null, int? entityId = null,
-        string? detail = null, int? userId = null)
+    public void Ghi(string hanhDong, string? loaiDoiTuong = null, int? maDoiTuong = null,
+        string? chiTiet = null, int? maNguoiDung = null)
     {
         try
         {
-            var ctx = _http.HttpContext;
+            var nguCanh = _http.HttpContext;
 
-            int? uid = userId;
-            if (uid == null && ctx?.User.Identity?.IsAuthenticated == true
-                && int.TryParse(ctx.User.FindFirst("sub")?.Value, out var parsed))
+            int? maTaiKhoan = maNguoiDung;
+            if (maTaiKhoan == null && nguCanh?.User.Identity?.IsAuthenticated == true
+                && int.TryParse(nguCanh.User.FindFirst("sub")?.Value, out var daPhanTich))
             {
-                uid = parsed;
+                maTaiKhoan = daPhanTich;
             }
 
-            var ip = ctx?.Connection.RemoteIpAddress?.ToString();
+            var ip = nguCanh?.Connection.RemoteIpAddress?.ToString();
 
-            _repo.Insert(uid, Cut(action, 50)!, Cut(entityType, 50), entityId, Cut(detail, 500), Cut(ip, 45));
+            _khoDuLieu.Them(maTaiKhoan, CatChuoi(hanhDong, 50)!, CatChuoi(loaiDoiTuong, 50), maDoiTuong, CatChuoi(chiTiet, 500), CatChuoi(ip, 45));
         }
-        catch (Exception ex)
+        catch (Exception ngoaiLe)
         {
-            _logger.LogError(ex, "Không ghi được nhật ký hoạt động");
+            _boGhiLog.LogError(ngoaiLe, "Không ghi được nhật ký hoạt động");
         }
     }
 
     // Cột trong CSDL có giới hạn độ dài, cắt bớt để không bị lỗi khi chuỗi quá dài
-    private static string? Cut(string? s, int max) =>
-        s == null || s.Length <= max ? s : s[..max];
+    private static string? CatChuoi(string? s, int toiDa) =>
+        s == null || s.Length <= toiDa ? s : s[..toiDa];
 }

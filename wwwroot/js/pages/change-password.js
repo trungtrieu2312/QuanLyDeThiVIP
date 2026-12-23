@@ -1,32 +1,32 @@
-const user = Layout.init({ title: 'Đổi mật khẩu' });
-if (user) {
-  if (user.mustChangePassword) {
+const nguoiDung = BoCuc.khoiTao({ title: 'Đổi mật khẩu' });
+if (nguoiDung) {
+  if (nguoiDung.mustChangePassword) {
     document.getElementById('force-notice').classList.remove('hidden');
   }
 
-  const submitBtn = document.getElementById('submit-btn');
+  const nutGui = document.getElementById('submit-btn');
 
   document.getElementById('pw-form').addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const current = document.getElementById('current').value;
-    const newPw = document.getElementById('new').value;
-    const confirmPw = document.getElementById('confirm').value;
+    const hienTai = document.getElementById('current').value;
+    const matKhauMoi = document.getElementById('new').value;
+    const xacNhanMatKhau = document.getElementById('confirm').value;
 
-    if (!current) return UI.fieldError('current', 'Vui lòng nhập mật khẩu hiện tại');
-    if (newPw.length < 6) return UI.fieldError('new', 'Mật khẩu mới tối thiểu 6 ký tự');
-    if (newPw === current) return UI.fieldError('new', 'Mật khẩu mới phải khác mật khẩu hiện tại');
-    if (newPw !== confirmPw) return UI.fieldError('confirm', 'Nhập lại mật khẩu mới chưa khớp');
+    if (!hienTai) return GiaoDien.loiTruong('current', 'Vui lòng nhập mật khẩu hiện tại');
+    if (matKhauMoi.length < 6) return GiaoDien.loiTruong('new', 'Mật khẩu mới tối thiểu 6 ký tự');
+    if (matKhauMoi === hienTai) return GiaoDien.loiTruong('new', 'Mật khẩu mới phải khác mật khẩu hiện tại');
+    if (matKhauMoi !== xacNhanMatKhau) return GiaoDien.loiTruong('confirm', 'Nhập lại mật khẩu mới chưa khớp');
 
-    UI.setLoading(submitBtn, true);
+    GiaoDien.datTrangThaiTai(nutGui, true);
     try {
-      await API.put('/api/auth/change-password', { currentPassword: current, newPassword: newPw });
-      Auth.updateUser({ mustChangePassword: false });
-      UI.success('Đổi mật khẩu thành công');
+      await API.put('/api/auth/change-password', { currentPassword: hienTai, newPassword: matKhauMoi });
+      XacThuc.capNhatNguoiDung({ mustChangePassword: false });
+      GiaoDien.thanhCong('Đổi mật khẩu thành công');
       setTimeout(() => (location.href = '/home.html'), 1200);
-    } catch (err) {
-      UI.error(err.message);
-      UI.setLoading(submitBtn, false);
+    } catch (loiGapPhai) {
+      GiaoDien.baoLoi(loiGapPhai.message);
+      GiaoDien.datTrangThaiTai(nutGui, false);
     }
   });
 }

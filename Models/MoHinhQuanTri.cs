@@ -1,60 +1,98 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 // Kết quả phân trang
 public class KetQuaPhanTrang<T>
 {
-    public int Total { get; set; }       // tổng số dòng thỏa điều kiện lọc
-    public int Page { get; set; }
-    public int PageSize { get; set; }
-    public List<T> Items { get; set; } = new();
+    [JsonPropertyName("total")]
+    public int Tong { get; set; }       // tổng số dòng thỏa điều kiện lọc
+    [JsonPropertyName("page")]
+    public int Trang { get; set; }
+    [JsonPropertyName("pageSize")]
+    public int KichThuocTrang { get; set; }
+    [JsonPropertyName("items")]
+    public List<T> DanhSach { get; set; } = new();
 }
 
 // Một dòng lịch sử xử lý đề (toàn hệ thống)
 public class BanGhiLichSu
 {
     public long Id { get; set; }
-    public int ExamId { get; set; }
-    public string ExamCode { get; set; } = null!;
-    public string ExamTitle { get; set; } = null!;
-    public string Action { get; set; } = null!;
-    public string? FromStatus { get; set; }
-    public string ToStatus { get; set; } = null!;
-    public string PerformerName { get; set; } = null!;
-    public string? Comment { get; set; }
-    public DateTime CreatedAt { get; set; }
+    [JsonPropertyName("examId")]
+    public int MaDeThi { get; set; }
+    [JsonPropertyName("examCode")]
+    public string MaDe { get; set; } = null!;
+    [JsonPropertyName("examTitle")]
+    public string TieuDeThi { get; set; } = null!;
+    [JsonPropertyName("action")]
+    public string HanhDong { get; set; } = null!;
+    [JsonPropertyName("fromStatus")]
+    public string? TrangThaiCu { get; set; }
+    [JsonPropertyName("toStatus")]
+    public string TrangThaiMoi { get; set; } = null!;
+    [JsonPropertyName("performerName")]
+    public string TenNguoiThucHien { get; set; } = null!;
+    [JsonPropertyName("comment")]
+    public string? NhanXet { get; set; }
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
 }
 
 // Một dòng nhật ký hoạt động
 public class NhatKyHoatDong
 {
     public long Id { get; set; }
-    public int? UserId { get; set; }
-    public string? UserName { get; set; }   // lấy từ JOIN users
-    public string Action { get; set; } = null!;
-    public string? EntityType { get; set; }
-    public int? EntityId { get; set; }
-    public string? Detail { get; set; }
-    public string? IpAddress { get; set; }
-    public DateTime CreatedAt { get; set; }
+    [JsonPropertyName("userId")]
+    public int? MaNguoiDung { get; set; }
+    [JsonPropertyName("userName")]
+    public string? TenNguoiDung { get; set; }   // lấy từ bảng người dùng
+    [JsonPropertyName("action")]
+    public string HanhDong { get; set; } = null!;
+    [JsonPropertyName("entityType")]
+    public string? LoaiDoiTuong { get; set; }
+    [JsonPropertyName("entityId")]
+    public int? MaDoiTuong { get; set; }
+    [JsonPropertyName("detail")]
+    public string? ChiTiet { get; set; }
+    [JsonPropertyName("ipAddress")]
+    public string? DiaChiIp { get; set; }
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
 }
 
 // Thống kê
-public record MucDem(string Name, int Count);
+public record MucDem(
+    [property: JsonPropertyName("name")] string Ten,
+    [property: JsonPropertyName("count")] int SoLuong);
 
-public class StatsDto
+public class DuLieuThongKe
 {
-    public int TotalUsers { get; set; }
-    public int LockedUsers { get; set; }
-    public int TotalDepartments { get; set; }
-    public int TotalSubjects { get; set; }
-    public int TotalExamPeriods { get; set; }
-    public int TotalExams { get; set; }
-    public int PrintEvents { get; set; }    // số lần in/xuất
-    public int TotalCopies { get; set; }    // tổng số bản đã in
+    [JsonPropertyName("totalUsers")]
+    public int TongNguoiDung { get; set; }
+    [JsonPropertyName("lockedUsers")]
+    public int SoNguoiBiKhoa { get; set; }
+    [JsonPropertyName("totalDepartments")]
+    public int TongBoMon { get; set; }
+    [JsonPropertyName("totalSubjects")]
+    public int TongMonHoc { get; set; }
+    [JsonPropertyName("totalExamPeriods")]
+    public int TongDotThi { get; set; }
+    [JsonPropertyName("totalExams")]
+    public int TongDeThi { get; set; }
+    [JsonPropertyName("printEvents")]
+    public int SoLanIn { get; set; }    // số lần in/xuất
+    [JsonPropertyName("totalCopies")]
+    public int TongSoBanIn { get; set; }    // tổng số bản đã in
 
-    public List<MucDem> ExamsByStatus { get; set; } = new();
-    public List<MucDem> ExamsByDepartment { get; set; } = new();
-    public List<MucDem> ExamsBySubject { get; set; } = new();
-    public List<MucDem> ExamsByTeacher { get; set; } = new();
-    public List<MucDem> UsersByRole { get; set; } = new();
+    [JsonPropertyName("examsByStatus")]
+    public List<MucDem> DeTheoTrangThai { get; set; } = new();
+    [JsonPropertyName("examsByDepartment")]
+    public List<MucDem> DeTheoBoMon { get; set; } = new();
+    [JsonPropertyName("examsBySubject")]
+    public List<MucDem> DeTheoMonHoc { get; set; } = new();
+    [JsonPropertyName("examsByTeacher")]
+    public List<MucDem> DeTheoGiaoVien { get; set; } = new();
+    [JsonPropertyName("usersByRole")]
+    public List<MucDem> NguoiDungTheoVaiTro { get; set; } = new();
 }

@@ -1,18 +1,30 @@
-﻿namespace QuanLyDeThiAPI.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace QuanLyDeThiAPI.Models;
 
 public class NguoiDung
 {
     public int Id { get; set; }
-    public string FullName { get; set; } = null!;
+    [JsonPropertyName("fullName")]
+    public string HoTen { get; set; } = null!;
     public string Email { get; set; } = null!;
-    public string PasswordHash { get; set; } = null!;
-    public int RoleId { get; set; }
-    public int? DepartmentId { get; set; }     // Admin, Khảo thí không thuộc bộ môn nào
-    public bool IsLocked { get; set; }
-    public bool MustChangePassword { get; set; }
-    public DateTime? LastLoginAt { get; set; } // Chưa đăng nhập lần nào thì NULL
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
+    [JsonPropertyName("passwordHash")]
+    public string MaBamMatKhau { get; set; } = null!;
+    [JsonPropertyName("roleId")]
+    public int MaVaiTro { get; set; }
+    [JsonPropertyName("departmentId")]
+    public int? MaBoMon { get; set; }     // Admin, Khảo thí không thuộc bộ môn nào
+    [JsonPropertyName("isLocked")]
+    public bool DaKhoa { get; set; }
+    [JsonPropertyName("mustChangePassword")]
+    public bool PhaiDoiMatKhau { get; set; }
+    [JsonPropertyName("lastLoginAt")]
+    public DateTime? LanDangNhapCuoi { get; set; } // Chưa đăng nhập lần nào thì NULL
+    [JsonPropertyName("createdAt")]
+    public DateTime LucTao { get; set; }
+    [JsonPropertyName("updatedAt")]
+    public DateTime LucCapNhat { get; set; }
 
-    public string? RoleName { get; set; }
+    [JsonPropertyName("roleName")]
+    public string? TenVaiTro { get; set; }
 }

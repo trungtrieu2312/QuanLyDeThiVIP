@@ -1,392 +1,425 @@
-import { stash, discard, recover, overview, showPreview } from './studio.js';
-import { MC, ESSAY, toCents, fmt, newQuestion, setType } from './questions.js';
-import { questionHtml } from './question-view.js';
-import { collect, submitProblems } from './exam-validation.js';
+import { chupNoiDung, luuNhap, xoaNhap, khoiPhucNhap, tongQuan, xemTruoc } from './studio.js';
+import { TRAC_NGHIEM, TU_LUAN, quyDoiDiem, dinhDang, taoCauHoi, datLoai } from './questions.js';
+import { taoHtmlCauHoi } from './question-view.js';
+import { thuThap, kiemTraGuiDuyet } from './exam-validation.js';
 
-const examId = Number(new URLSearchParams(location.search).get('id')) || null;
-const me = Layout.init({
-  title: examId ? 'Sửa đề thi' : 'Soạn đề mới',
+const maDeThi = Number(new URLSearchParams(location.search).get('id')) || null;
+const toi = BoCuc.khoiTao({
+  title: maDeThi ? 'Sửa đề thi' : 'Soạn đề mới',
   roles: ['GiaoVien'],
-  active: examId ? '/giaovien/exams.html' : null // sửa đề thì tô sáng mục "Đề thi của tôi"
+  active: maDeThi ? '/giaovien/exams.html' : null // sửa đề thì tô sáng mục "Đề thi của tôi"
 });
-if (me) start();
+if (toi) batDau();
 
-function start() {
+function batDau() {
   const $ = (id) => document.getElementById(id);
 
-  let questions = []; // dữ liệu câu hỏi đang soạn
-  let currentId = examId; // null = chưa lưu lần nào
-  let currentType = 'Mixed';
-  let dirty = false; // có thay đổi chưa lưu
-  let busy = false;
+  let danhSachCauHoi = []; // dữ liệu câu hỏi đang soạn
+  let maHienTai = maDeThi; // null = chưa lưu lần nào
+  let loaiHienTai = 'Mixed';
+  let chuaLuu = false; // có thay đổi chưa lưu
+  let dangXuLy = false;
+  let phienBan = null;
+  let noiDungDaLuu;
+  let noiDungDangGui = null;
 
-  function setNotice(type, text) {
-    const box = $('notice');
-    if (!text) {
-      box.innerHTML = '';
+  function hienLanLuu(lucLuu) {
+    $('lan-luu').textContent = 'Máy chủ · ' + new Date(lucLuu).toLocaleString('vi-VN');
+  }
+
+  function datThongBao(loai, vanBan) {
+    const hop = $('notice');
+    if (!vanBan) {
+      hop.innerHTML = '';
       return;
     }
-    const icons = {
+    const cacBieuTuong = {
       error: 'exclamation-circle-fill',
       warning: 'exclamation-triangle-fill',
       info: 'info-circle-fill'
     };
-    box.innerHTML = `<div class="alert alert-${type}"><i class="bi bi-${icons[type]}"></i><div class="msg" id="notice-text"></div></div>`;
-    $('notice-text').textContent = text; // textContent: không cần escape
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    hop.innerHTML = `<div class="alert alert-${loai}"><i class="bi bi-${cacBieuTuong[loai]}"></i><div class="msg" id="notice-text"></div></div>`;
+    $('notice-text').textContent = vanBan; // textContent: không cần escape
+    hop.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  const folded = new WeakSet();
-  function fold(i, closed) {
-    const card = $('q-' + i),
-      btn = card.querySelector('[data-fold]');
-    if (closed) folded.add(questions[i]);
-    else folded.delete(questions[i]);
-    card.querySelector('.q-card-body').hidden = closed;
-    btn.setAttribute('aria-expanded', String(!closed));
-    btn.title = closed ? 'Mở câu hỏi' : 'Thu gọn câu hỏi';
-    btn.firstElementChild.className = closed ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+  const daThuGon = new WeakSet();
+  function thuGon(i, daDong) {
+    const the = $('q-' + i),
+      nut = the.querySelector('[data-fold]');
+    if (daDong) daThuGon.add(danhSachCauHoi[i]);
+    else daThuGon.delete(danhSachCauHoi[i]);
+    the.querySelector('.q-card-body').hidden = daDong;
+    nut.setAttribute('aria-expanded', String(!daDong));
+    nut.title = daDong ? 'Mở câu hỏi' : 'Thu gọn câu hỏi';
+    nut.firstElementChild.className = daDong ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
   }
-  function jumpTo(i) {
-    fold(i, false);
+  function denCau(i) {
+    thuGon(i, false);
     $('q-' + i).scrollIntoView({ block: 'start', behavior: 'smooth' });
     $('q-' + i)
       .querySelector('textarea')
       .focus({ preventScroll: true });
   }
   $('jump').onclick = (e) => {
-    if (e.target.dataset.index) jumpTo(+e.target.dataset.index);
+    if (e.target.dataset.index) denCau(+e.target.dataset.index);
   };
-  let from = null;
+  let tu = null;
   $('jump').ondragstart = (e) => {
-    from = Number(e.target.dataset.index);
-    e.dataTransfer.setData('text/plain', String(from));
+    tu = Number(e.target.dataset.index);
+    e.dataTransfer.setData('text/plain', String(tu));
   };
   $('jump').ondragend = () => {
-    from = null;
+    tu = null;
   };
   $('jump').ondragover = (e) => {
-    if (from !== null) e.preventDefault();
+    if (tu !== null) e.preventDefault();
   };
   $('jump').ondrop = (e) => {
     e.preventDefault();
-    const to = Number(e.target.dataset.index);
-    if (from === null || !questions[to] || to === from) return;
-    questions.splice(to, 0, questions.splice(from, 1)[0]);
-    from = null;
-    changed();
-    render();
-    jumpTo(to);
+    const den = Number(e.target.dataset.index);
+    if (tu === null || !danhSachCauHoi[den] || den === tu) return;
+    danhSachCauHoi.splice(den, 0, danhSachCauHoi.splice(tu, 1)[0]);
+    tu = null;
+    ghiNhanThayDoi();
+    hienThi();
+    denCau(den);
   };
-  $('view-paper').onclick = () => showPreview(questions);
+  $('view-paper').onclick = () => xemTruoc(danhSachCauHoi);
   $('check-paper').onclick = () => {
-    setNotice('', '');
-    const body = collect(questions);
-    if (!body) return;
-    const issues = submitProblems(body);
-    if (issues.length) setNotice('warning', issues.join('\n'));
-    else UI.success('Đề đã đủ thông tin để gửi duyệt');
+    datThongBao('', '');
+    const noiDungGui = thuThap(danhSachCauHoi);
+    if (!noiDungGui) return;
+    const cacVanDe = kiemTraGuiDuyet(noiDungGui);
+    if (cacVanDe.length) datThongBao('warning', cacVanDe.join('\n'));
+    else GiaoDien.thanhCong('Đề đã đủ thông tin để gửi duyệt');
   };
-  function render() {
-    $('q-list').innerHTML = questions.length
-      ? questions.map((q, i) => questionHtml(q, i, currentType, questions.length)).join('')
+  function hienThi() {
+    $('q-list').innerHTML = danhSachCauHoi.length
+      ? danhSachCauHoi.map((cauHoi, i) => taoHtmlCauHoi(cauHoi, i, loaiHienTai, danhSachCauHoi.length)).join('')
       : `<div class="empty"><i class="bi bi-question-circle"></i>Đề chưa có câu hỏi. Bấm nút bên dưới để thêm câu hỏi.</div>`;
 
-    questions.forEach((q, i) => {
-      if (folded.has(q)) fold(i, true);
+    danhSachCauHoi.forEach((cauHoi, i) => {
+      if (daThuGon.has(cauHoi)) thuGon(i, true);
     });
-    $('add-mc').classList.toggle('hidden', currentType === ESSAY);
-    $('add-essay').classList.toggle('hidden', currentType === MC);
-    updateSummary();
-    overview(questions);
+    $('add-mc').classList.toggle('hidden', loaiHienTai === TU_LUAN);
+    $('add-essay').classList.toggle('hidden', loaiHienTai === TRAC_NGHIEM);
+    capNhatTongHop();
+    tongQuan(danhSachCauHoi);
   }
 
-  function updateSummary() {
-    const n = questions.length;
-    const sumC = questions.reduce((t, q) => t + toCents(q.score), 0);
-    const totalC = toCents($('f-total').value);
-    const state = n === 0 ? '' : sumC === totalC ? 'ok' : 'bad';
-    const icon =
-      state === 'ok' ? 'check-circle-fill' : state === 'bad' ? 'exclamation-circle-fill' : 'dash-circle';
+  function capNhatTongHop() {
+    const n = danhSachCauHoi.length;
+    const tongQuyDoi = danhSachCauHoi.reduce((t, cauHoi) => t + quyDoiDiem(cauHoi.score), 0);
+    const tongDiemQuyDoi = quyDoiDiem($('f-total').value);
+    const tinhTrang = n === 0 ? '' : tongQuyDoi === tongDiemQuyDoi ? 'ok' : 'bad';
+    const bieuTuong =
+      tinhTrang === 'ok' ? 'check-circle-fill' : tinhTrang === 'bad' ? 'exclamation-circle-fill' : 'dash-circle';
 
     $('sum-text').innerHTML = `
       <span><i class="bi bi-list-ol"></i> ${n} câu</span>
-      <span class="sum ${state}"><i class="bi bi-${icon}"></i> Tổng điểm các câu: ${fmt(sumC)} / ${fmt(totalC)}</span>`;
+      <span class="sum ${tinhTrang}"><i class="bi bi-${bieuTuong}"></i> Tổng điểm các câu: ${dinhDang(tongQuyDoi)} / ${dinhDang(tongDiemQuyDoi)}</span>`;
     $('distribute').classList.toggle('hidden', n === 0);
   }
 
   // ---------- Sự kiện trong danh sách câu hỏi ----------
-  const list = $('q-list');
+  const danhSach = $('q-list');
 
   // Gõ chữ: chỉ cập nhật dữ liệu, KHÔNG vẽ lại (vẽ lại sẽ mất con trỏ đang gõ)
-  list.addEventListener('input', (e) => {
+  danhSach.addEventListener('input', (e) => {
     const t = e.target;
-    const q = questions[Number(t.dataset.q)];
-    if (!q) return;
+    const cauHoi = danhSachCauHoi[Number(t.dataset.q)];
+    if (!cauHoi) return;
 
-    if (t.dataset.field === 'content') q.content = t.value;
+    if (t.dataset.field === 'content') cauHoi.content = t.value;
     else if (t.dataset.field === 'score') {
-      q.score = t.value;
-      updateSummary();
-    } else if (t.dataset.field === 'optContent') q.options[Number(t.dataset.o)].content = t.value;
+      cauHoi.score = t.value;
+      capNhatTongHop();
+    } else if (t.dataset.field === 'optContent') cauHoi.options[Number(t.dataset.o)].content = t.value;
   });
 
-  list.addEventListener('change', (e) => {
+  danhSach.addEventListener('change', (e) => {
     const t = e.target;
-    const q = questions[Number(t.dataset.q)];
-    if (!q) return;
+    const cauHoi = danhSachCauHoi[Number(t.dataset.q)];
+    if (!cauHoi) return;
 
     if (t.dataset.field === 'difficulty') {
-      q.difficulty = t.value;
+      cauHoi.difficulty = t.value;
     } else if (t.dataset.field === 'questionType') {
-      setType(q, t.value);
-      render();
+      datLoai(cauHoi, t.value);
+      hienThi();
     } else if (t.dataset.field === 'correct') {
-      const picked = Number(t.dataset.o);
-      q.options.forEach((o, j) => {
-        o.isCorrect = j === picked;
+      const daChon = Number(t.dataset.o);
+      cauHoi.options.forEach((dapAn, j) => {
+        dapAn.isCorrect = j === daChon;
       });
       t.closest('.q-card')
         .querySelectorAll('.opt-row')
-        .forEach((row, j) => row.classList.toggle('correct', j === picked));
+        .forEach((dongDuLieu, j) => dongDuLieu.classList.toggle('correct', j === daChon));
     }
   });
 
-  list.addEventListener('click', async (e) => {
-    const toggle = e.target.closest('[data-fold]');
-    if (toggle) {
-      const i = +toggle.dataset.fold;
-      fold(i, !folded.has(questions[i]));
+  danhSach.addEventListener('click', async (e) => {
+    const batTat = e.target.closest('[data-fold]');
+    if (batTat) {
+      const i = +batTat.dataset.fold;
+      thuGon(i, !daThuGon.has(danhSachCauHoi[i]));
       return;
     }
-    const btn = e.target.closest('button[data-act]');
-    if (!btn || btn.disabled) return;
-    const i = Number(btn.dataset.q);
-    const q = questions[i];
-    if (!q) return;
-    changed();
-
-    switch (btn.dataset.act) {
+    const nut = e.target.closest('button[data-act]');
+    if (!nut || nut.disabled) return;
+    const i = Number(nut.dataset.q);
+    const cauHoi = danhSachCauHoi[i];
+    if (!cauHoi) return;
+    switch (nut.dataset.act) {
       case 'up':
-        [questions[i - 1], questions[i]] = [questions[i], questions[i - 1]];
-        render();
+        [danhSachCauHoi[i - 1], danhSachCauHoi[i]] = [danhSachCauHoi[i], danhSachCauHoi[i - 1]];
+        hienThi();
         break;
       case 'down':
-        [questions[i + 1], questions[i]] = [questions[i], questions[i + 1]];
-        render();
+        [danhSachCauHoi[i + 1], danhSachCauHoi[i]] = [danhSachCauHoi[i], danhSachCauHoi[i + 1]];
+        hienThi();
         break;
       case 'dup':
-        questions.splice(i + 1, 0, JSON.parse(JSON.stringify(q)));
-        render();
+        danhSachCauHoi.splice(i + 1, 0, JSON.parse(JSON.stringify(cauHoi)));
+        hienThi();
         break;
       case 'del': {
         // Câu đã có nội dung thì hỏi lại cho chắc
-        if (q.content.trim() || q.options.some((o) => o.content.trim())) {
-          const ok = await UI.confirm({
+        if (cauHoi.content.trim() || cauHoi.options.some((dapAn) => dapAn.content.trim())) {
+          const thanhCong = await GiaoDien.xacNhan({
             title: 'Xóa câu hỏi',
             message: `Xóa câu ${i + 1}? Việc này không hoàn tác được.`,
             confirmText: 'Xóa',
             danger: true
           });
-          if (!ok) return;
+          if (!thanhCong) return;
         }
-        questions.splice(i, 1);
-        render();
+        danhSachCauHoi.splice(i, 1);
+        hienThi();
         break;
       }
       case 'addopt':
-        if (q.options.length < 6) {
-          q.options.push({ content: '', isCorrect: false });
-          render();
+        if (cauHoi.options.length < 6) {
+          cauHoi.options.push({ content: '', isCorrect: false });
+          hienThi();
         }
         break;
       case 'delopt':
-        if (q.options.length > 2) {
-          q.options.splice(Number(btn.dataset.o), 1);
-          render();
+        if (cauHoi.options.length > 2) {
+          cauHoi.options.splice(Number(nut.dataset.o), 1);
+          hienThi();
         }
         break;
     }
+    ghiNhanThayDoi();
   });
 
   // ---------- Thêm câu hỏi ----------
-  function addQuestion(type) {
-    questions.push(newQuestion(type));
-    changed();
-    render();
-    const card = $('q-' + (questions.length - 1));
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.querySelector('textarea').focus({ preventScroll: true });
+  function themCauHoi(loai) {
+    danhSachCauHoi.push(taoCauHoi(loai));
+    ghiNhanThayDoi();
+    hienThi();
+    const the = $('q-' + (danhSachCauHoi.length - 1));
+    the.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    the.querySelector('textarea').focus({ preventScroll: true });
   }
-  $('add-mc').addEventListener('click', () => addQuestion(MC));
-  $('add-essay').addEventListener('click', () => addQuestion(ESSAY));
+  $('add-mc').addEventListener('click', () => themCauHoi(TRAC_NGHIEM));
+  $('add-essay').addEventListener('click', () => themCauHoi(TU_LUAN));
 
   // ---------- Đổi loại đề ----------
   $('f-type').addEventListener('change', async () => {
-    const newType = $('f-type').value;
-    const needed = newType === MC ? MC : newType === ESSAY ? ESSAY : null; // null = Kết hợp, loại nào cũng được
-    const wrong = needed ? questions.filter((q) => q.questionType !== needed) : [];
+    const loaiMoi = $('f-type').value;
+    const loaiCanDung = loaiMoi === TRAC_NGHIEM ? TRAC_NGHIEM : loaiMoi === TU_LUAN ? TU_LUAN : null; // null = Kết hợp, loại nào cũng được
+    const saiLoai = loaiCanDung ? danhSachCauHoi.filter((cauHoi) => cauHoi.questionType !== loaiCanDung) : [];
 
-    if (wrong.length) {
-      const ok = await UI.confirm({
+    if (saiLoai.length) {
+      const thanhCong = await GiaoDien.xacNhan({
         title: 'Đổi loại đề',
-        message: `Có ${wrong.length} câu không đúng loại. Nếu đổi, các câu này sẽ được chuyển sang ${needed === MC ? 'trắc nghiệm' : 'tự luận'}.`,
+        message: `Có ${saiLoai.length} câu không đúng loại. Nếu đổi, các câu này sẽ được chuyển sang ${loaiCanDung === TRAC_NGHIEM ? 'trắc nghiệm' : 'tự luận'}.`,
         confirmText: 'Đổi loại đề'
       });
-      if (!ok) {
-        $('f-type').value = currentType;
+      if (!thanhCong) {
+        $('f-type').value = loaiHienTai;
+        ghiNhanThayDoi();
         return;
       }
-      wrong.forEach((q) => setType(q, needed));
+      saiLoai.forEach((cauHoi) => datLoai(cauHoi, loaiCanDung));
     }
-    currentType = newType;
-    render();
+    loaiHienTai = loaiMoi;
+    ghiNhanThayDoi();
+    hienThi();
   });
 
-  $('f-total').addEventListener('input', updateSummary);
+  $('f-total').addEventListener('input', capNhatTongHop);
 
   // ---------- Chia đều điểm ----------
   $('distribute').addEventListener('click', () => {
-    const totalC = toCents($('f-total').value);
-    const n = questions.length;
-    if (!n || totalC <= 0) return UI.error('Hãy nhập tổng điểm của đề trước');
+    const tongDiemQuyDoi = quyDoiDiem($('f-total').value);
+    const n = danhSachCauHoi.length;
+    if (!n || tongDiemQuyDoi <= 0) return GiaoDien.baoLoi('Hãy nhập tổng điểm của đề trước');
 
-    const base = Math.floor(totalC / n);
-    const rest = totalC - base * n; // phần dư dồn vào câu cuối để tổng luôn khớp
-    questions.forEach((q, i) => {
-      q.score = String((base + (i === n - 1 ? rest : 0)) / 100);
+    const coSo = Math.floor(tongDiemQuyDoi / n);
+    const phanDu = tongDiemQuyDoi - coSo * n; // phần dư dồn vào câu cuối để tổng luôn khớp
+    danhSachCauHoi.forEach((cauHoi, i) => {
+      cauHoi.score = String((coSo + (i === n - 1 ? phanDu : 0)) / 100);
     });
-    changed();
-    render();
-    UI.success('Đã chia đều điểm cho các câu');
+    ghiNhanThayDoi();
+    hienThi();
+    GiaoDien.thanhCong('Đã chia đều điểm cho các câu');
   });
 
   // ---------- Lưu ----------
-  // Lần đầu: POST (tạo). Từ lần sau: PUT (sửa). Trả về đề đã lưu, hoặc null nếu lỗi.
-  async function save(body) {
-    const savedVersion = version,
-      oldId = currentId;
-    let result;
-    if (currentId) {
-      result = await API.put(`/api/exams/${currentId}`, body);
+  // Lần đầu tạo đề bằng POST. Những lần sau dùng PUT kèm phiên bản đã mở.
+  async function luu(noiDungGui) {
+    const banGui = chupNoiDung(danhSachCauHoi),
+      maCu = maHienTai;
+    noiDungDangGui = banGui;
+    luuNhapNgay();
+    let ketQua;
+    if (maHienTai) {
+      ketQua = await API.put(`/api/exams/${maHienTai}`, { ...noiDungGui, phienBan });
     } else {
-      result = await API.post('/api/exams', body);
-      currentId = result.id;
-      history.replaceState(null, '', `?id=${currentId}`); // từ giờ coi như đang sửa đề này
-      $('page-title').textContent = 'Sửa đề ' + result.code;
+      ketQua = await API.post('/api/exams', noiDungGui);
+      maHienTai = ketQua.id;
+      history.replaceState(null, '', `?id=${maHienTai}`); // từ giờ coi như đang sửa đề này
+      $('page-title').textContent = 'Sửa đề ' + ketQua.code;
     }
-    discard(me, oldId);
-    dirty = version !== savedVersion;
-    if (dirty && Auth.getUser()?.id === me.id) stash(me, currentId, questions);
-    else $('saved').textContent = 'Đã lưu trên máy chủ · ' + new Date().toLocaleTimeString('vi-VN');
-    return result;
+    // Chỉ đánh dấu đã lưu phần nội dung thực sự gửi đi.
+    noiDungDaLuu = banGui;
+    phienBan = ketQua.phienBan;
+    hienLanLuu(ketQua.updatedAt || Date.now());
+    chuaLuu = chupNoiDung(danhSachCauHoi) !== noiDungDaLuu;
+    clearTimeout(henGio);
+    if (maCu !== maHienTai || !chuaLuu) xoaNhap(toi, maCu);
+    if (chuaLuu) luuNhapNgay();
+    else $('saved').textContent = 'Đã lưu mọi thay đổi';
+    return ketQua;
   }
 
   $('btn-save').addEventListener('click', async () => {
-    if (busy) return;
-    setNotice('', '');
-    const body = collect(questions);
-    if (!body) return;
+    if (dangXuLy) return;
+    datThongBao('', '');
+    const noiDungGui = thuThap(danhSachCauHoi);
+    if (!noiDungGui) return;
 
-    busy = true;
-    UI.setLoading($('btn-save'), true, 'Đang lưu...');
+    dangXuLy = true;
+    GiaoDien.datTrangThaiTai($('btn-save'), true, 'Đang lưu...');
     try {
-      await save(body);
-      UI.success(dirty ? 'Đã lưu phiên bản trước. Bạn còn thay đổi mới chưa lưu.' : 'Đã lưu đề thi');
-    } catch (err) {
-      UI.error(err.message);
+      await luu(noiDungGui);
+      GiaoDien.thanhCong(chuaLuu ? 'Đã lưu phiên bản trước. Bạn còn thay đổi mới chưa lưu.' : 'Đã lưu đề thi');
+    } catch (loiGapPhai) {
+      if (!chuaLuu) {
+        noiDungDangGui = null;
+        ghiNhanThayDoi();
+      }
+      if (loiGapPhai.status === 409) datThongBao('error', loiGapPhai.message);
+      GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
-      UI.setLoading($('btn-save'), false);
-      busy = false;
+      noiDungDangGui = null;
+      GiaoDien.datTrangThaiTai($('btn-save'), false);
+      dangXuLy = false;
     }
   });
 
   $('btn-submit').addEventListener('click', async () => {
-    if (busy) return;
-    setNotice('', '');
-    const body = collect(questions);
-    if (!body) return;
+    if (dangXuLy) return;
+    datThongBao('', '');
+    const noiDungGui = thuThap(danhSachCauHoi);
+    if (!noiDungGui) return;
 
-    const problems = submitProblems(body);
-    if (problems.length) {
-      setNotice('error', 'Đề chưa đủ điều kiện gửi duyệt:\n• ' + problems.join('\n• '));
+    const vanDe = kiemTraGuiDuyet(noiDungGui);
+    if (vanDe.length) {
+      datThongBao('error', 'Đề chưa đủ điều kiện gửi duyệt:\n• ' + vanDe.join('\n• '));
       return;
     }
 
-    const checkedVersion = version;
-    const ok = await UI.confirm({
+    const phienBanDaKiemTra = lanThayDoi;
+    const thanhCong = await GiaoDien.xacNhan({
       title: 'Gửi duyệt',
       message: 'Lưu đề và gửi cho Trưởng bộ môn duyệt? Trong lúc chờ duyệt bạn không sửa được đề.',
       confirmText: 'Gửi duyệt'
     });
-    if (!ok) return;
-    if (version !== checkedVersion || busy) return UI.error('Đề vừa thay đổi. Hãy kiểm tra và gửi lại.');
+    if (!thanhCong) return;
+    if (lanThayDoi !== phienBanDaKiemTra || dangXuLy)
+      return GiaoDien.baoLoi('Đề vừa thay đổi. Hãy kiểm tra và gửi lại.');
     $('body').inert = true;
-    busy = true;
-    UI.setLoading($('btn-submit'), true, 'Đang gửi...');
+    dangXuLy = true;
+    GiaoDien.datTrangThaiTai($('btn-submit'), true, 'Đang gửi...');
     try {
-      await save(body);
-      await API.post(`/api/exams/${currentId}/submit`);
-      dirty = false;
+      await luu(noiDungGui);
+      noiDungDangGui = null;
+      if (chuaLuu) throw new Error('Đề vừa thay đổi. Hãy kiểm tra lại trước khi gửi.');
+      await API.post(`/api/exams/${maHienTai}/submit?phienBan=${phienBan}`);
+      chuaLuu = false;
       location.href = '/giaovien/exams.html?sent=1';
-    } catch (err) {
+    } catch (loiGapPhai) {
       // Nếu đã lưu được nhưng gửi lỗi, nội dung vẫn an toàn ở dạng nháp
+      noiDungDangGui = null;
       $('body').inert = false;
-      setNotice('error', err.message);
-      UI.setLoading($('btn-submit'), false);
-      busy = false;
+      datThongBao('error', loiGapPhai.message);
+      GiaoDien.datTrangThaiTai($('btn-submit'), false);
+      dangXuLy = false;
     }
   });
 
   // ---------- Cảnh báo khi rời trang mà chưa lưu ----------
-  let version = 0,
-    timer;
-  function flush() {
-    if (dirty && Auth.getUser()?.id === me.id) stash(me, currentId, questions);
+  let lanThayDoi = 0,
+    henGio;
+  function luuNhapNgay() {
+    // Có thể người dùng đã hoàn tác trong lúc máy chủ đang lưu bản khác.
+    const khacBanGui = noiDungDangGui !== null && chupNoiDung(danhSachCauHoi) !== noiDungDangGui;
+    if ((chuaLuu || khacBanGui) && XacThuc.layNguoiDung()?.id === toi.id)
+      luuNhap(toi, maHienTai, danhSachCauHoi, phienBan);
   }
-  function changed() {
-    version++;
-    dirty = true;
+  function ghiNhanThayDoi() {
+    lanThayDoi++;
+    chuaLuu = chupNoiDung(danhSachCauHoi) !== noiDungDaLuu;
+    clearTimeout(henGio);
+    if (!chuaLuu && noiDungDangGui === null) {
+      xoaNhap(toi, maHienTai);
+      $('saved').textContent = 'Không có thay đổi chưa lưu';
+      return;
+    }
     $('saved').textContent = 'Chưa lưu lên máy chủ';
-    clearTimeout(timer);
-    timer = setTimeout(flush, 600);
+    henGio = setTimeout(luuNhapNgay, 600);
   }
-  for (const event of ['input', 'change'])
-    $('body').addEventListener(event, () => {
-      changed();
-      overview(questions);
+  for (const suKien of ['input', 'change'])
+    $('body').addEventListener(suKien, () => {
+      ghiNhanThayDoi();
+      tongQuan(danhSachCauHoi);
     });
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', luuNhapNgay);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) flush();
+    if (document.hidden) luuNhapNgay();
   });
   window.addEventListener('beforeunload', (e) => {
-    if (dirty) {
-      flush();
+    if (chuaLuu || noiDungDangGui !== null) {
+      luuNhapNgay();
       e.preventDefault();
       e.returnValue = '';
     }
   });
 
-  async function init() {
+  async function khoiTao() {
     try {
       // Lấy lại thông tin mới nhất (Admin có thể vừa đổi bộ môn của bạn)
-      const profile = await API.get('/api/auth/me');
-      if (!profile.departmentId) {
+      const hoSo = await API.get('/api/auth/me');
+      if (!hoSo.departmentId) {
         $('loading').innerHTML =
           `<div class="alert alert-error"><i class="bi bi-exclamation-circle-fill"></i><div>Tài khoản của bạn chưa thuộc bộ môn nào nên chưa soạn được đề. Hãy liên hệ quản trị viên.</div></div>`;
         return;
       }
 
-      const [subjects, periods, exam] = await Promise.all([
-        API.get('/api/subjects' + qs({ departmentId: profile.departmentId, onlyActive: true })),
+      const [cacMonHoc, cacDotThi, deThi] = await Promise.all([
+        API.get('/api/subjects' + taoTruyVan({ departmentId: hoSo.departmentId, onlyActive: true })),
         API.get('/api/exam-periods'),
-        examId ? API.get('/api/exams/' + examId) : Promise.resolve(null)
+        maDeThi ? API.get('/api/exams/' + maDeThi) : Promise.resolve(null)
       ]);
 
-      if (exam && exam.status !== 'Draft' && exam.status !== 'NeedsRevision') {
-        const name = (UI.STATUS[exam.status] || { text: exam.status }).text;
-        UI.error(`Đề đang ở trạng thái "${name}" nên không thể sửa`);
+      if (deThi && deThi.status !== 'Draft' && deThi.status !== 'NeedsRevision') {
+        const ten = (GiaoDien.STATUS[deThi.status] || { text: deThi.status }).text;
+        GiaoDien.baoLoi(`Đề đang ở trạng thái "${ten}" nên không thể sửa`);
         setTimeout(() => {
           location.href = '/giaovien/exams.html';
         }, 1500);
@@ -395,78 +428,94 @@ function start() {
 
       $('f-subject').innerHTML =
         '<option value="">-- Chọn môn học --</option>' +
-        subjects
-          .map((s) => `<option value="${s.id}">${UI.esc(s.code)} - ${UI.esc(s.name)}</option>`)
+        cacMonHoc
+          .map(
+            (s) => `<option value="${s.id}">${GiaoDien.maHoaHtml(s.code)} - ${GiaoDien.maHoaHtml(s.name)}</option>`
+          )
           .join('');
 
       // Đợt thi: chỉ hiện đợt đang mở (riêng đợt đã đóng mà đề đang dùng thì vẫn giữ)
-      const currentPeriod = exam ? exam.examPeriodId : null;
+      const dotHienTai = deThi ? deThi.examPeriodId : null;
       $('f-period').innerHTML =
         '<option value="">-- Chưa chọn --</option>' +
-        periods
-          .filter((p) => !p.isClosed || p.id === currentPeriod)
-          .map((p) => `<option value="${p.id}">${UI.esc(p.name)}${p.isClosed ? ' (đã đóng)' : ''}</option>`)
+        cacDotThi
+          .filter((p) => !p.isClosed || p.id === dotHienTai)
+          .map(
+            (p) =>
+              `<option value="${p.id}">${GiaoDien.maHoaHtml(p.name)}${p.isClosed ? ' (đã đóng)' : ''}</option>`
+          )
           .join('');
 
-      if (exam) {
-        $('page-title').textContent = 'Sửa đề ' + exam.code;
-        $('page-sub').innerHTML = UI.statusBadge(exam.status);
-        $('f-title').value = exam.title;
-        $('f-subject').value = String(exam.subjectId);
-        $('f-period').value = exam.examPeriodId ? String(exam.examPeriodId) : '';
-        $('f-type').value = exam.examType;
-        $('f-duration').value = exam.durationMinutes;
-        $('f-total').value = exam.totalScore;
-        $('f-notes').value = exam.notes || '';
-        currentType = exam.examType;
+      if (deThi) {
+        $('page-title').textContent = 'Sửa đề ' + deThi.code;
+        $('page-sub').innerHTML = GiaoDien.nhanTrangThai(deThi.status);
+        $('f-title').value = deThi.title;
+        $('f-subject').value = String(deThi.subjectId);
+        $('f-period').value = deThi.examPeriodId ? String(deThi.examPeriodId) : '';
+        $('f-type').value = deThi.examType;
+        $('f-duration').value = deThi.durationMinutes;
+        $('f-total').value = deThi.totalScore;
+        $('f-notes').value = deThi.notes || '';
+        loaiHienTai = deThi.examType;
 
-        questions = exam.questions.map((q) => ({
-          content: q.content,
-          questionType: q.questionType,
-          difficulty: q.difficulty,
-          score: String(q.score),
-          options: q.options.map((o) => ({ content: o.content, isCorrect: o.isCorrect }))
+        danhSachCauHoi = deThi.questions.map((cauHoi) => ({
+          content: cauHoi.content,
+          questionType: cauHoi.questionType,
+          difficulty: cauHoi.difficulty,
+          score: String(cauHoi.score),
+          options: cauHoi.options.map((dapAn) => ({ content: dapAn.content, isCorrect: dapAn.isCorrect }))
         }));
 
         if ($('f-subject').value === '') {
-          setNotice('warning', 'Môn học trước đây của đề này đã bị ẩn. Hãy chọn môn học khác trước khi lưu.');
+          datThongBao('warning', 'Môn học trước đây của đề này đã bị ẩn. Hãy chọn môn học khác trước khi lưu.');
         }
 
-        if (exam.status === 'NeedsRevision') {
+        if (deThi.status === 'NeedsRevision') {
           $('submit-text').textContent = 'Lưu và gửi lại duyệt';
-          const history = await API.get(`/api/exams/${examId}/history`);
-          const rejected = [...history].reverse().find((h) => h.action === 'Reject');
-          if (rejected) {
+          const lichSu = await API.get(`/api/exams/${maDeThi}/history`);
+          const biTuChoi = [...lichSu].reverse().find((h) => h.action === 'Reject');
+          if (biTuChoi) {
             $('revision-box').innerHTML = `
               <div class="alert alert-warning">
                 <i class="bi bi-chat-left-text-fill"></i>
                 <div>
-                  <b>Trưởng bộ môn yêu cầu chỉnh sửa</b> (${UI.esc(rejected.performerName)}, ${UI.fmtDateTime(rejected.createdAt)})
-                  <div class="msg mt-8">${UI.esc(rejected.comment || '(không có nhận xét)')}</div>
+                  <b>Trưởng bộ môn yêu cầu chỉnh sửa</b> (${GiaoDien.maHoaHtml(biTuChoi.performerName)}, ${GiaoDien.dinhDangNgayGio(biTuChoi.createdAt)})
+                  <div class="msg mt-8">${GiaoDien.maHoaHtml(biTuChoi.comment || '(không có nhận xét)')}</div>
                 </div>
               </div>`;
           }
         }
       }
 
-      const draft = await recover(me, examId);
-      if (draft) {
-        questions = draft;
-        currentType = $('f-type').value;
-        dirty = true;
+      phienBan = deThi?.phienBan ?? null;
+      if (deThi?.updatedAt) hienLanLuu(deThi.updatedAt);
+      noiDungDaLuu = chupNoiDung(danhSachCauHoi);
+      const banNhap = await khoiPhucNhap(toi, maDeThi);
+      if (banNhap) {
+        danhSachCauHoi = banNhap.questions;
+        loaiHienTai = $('f-type').value;
+        ghiNhanThayDoi();
+        if (chuaLuu && maDeThi && banNhap.phienBan !== phienBan) {
+          // Không gắn phiên bản mới cho nội dung khôi phục từ đề cũ.
+          phienBan = banNhap.phienBan ?? null;
+          datThongBao(
+            'error',
+            'Nháp này dựa trên phiên bản cũ. Sao chép phần cần giữ, tải lại và chọn “Bỏ bản nháp” để mở đề mới nhất.'
+          );
+        }
       }
       $('loading').classList.add('hidden');
       $('body').classList.remove('hidden');
-      render();
-    } catch (err) {
+      hienThi();
+    } catch (loiGapPhai) {
       $('loading').innerHTML =
-        `<div class="alert alert-error"><i class="bi bi-exclamation-circle-fill"></i><div>${UI.esc(err.message)}</div></div>`;
-      if (examId)
+        `<div class="alert alert-error"><i class="bi bi-exclamation-circle-fill"></i><div>${GiaoDien.maHoaHtml(loiGapPhai.message)}</div></div>`;
+      if (maDeThi)
         setTimeout(() => {
           location.href = '/giaovien/exams.html';
         }, 2500);
     }
   }
 
-  init();
+  khoiTao();
 }
