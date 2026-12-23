@@ -13,7 +13,7 @@ public class BaoCaoController(BaoCaoService service) : ControllerBase
 {
     [HttpGet("loc")]
     public IActionResult Loc() => Ok(service.Loc());
-    [HttpPost, Authorize(Roles = "Admin,TruongBoMon")]
+    [HttpPost, Authorize(Roles = "TruongBoMon")]
     public IActionResult PhanCong(Giao g) { service.Giao(g); return Ok(); }
     [HttpGet]
     public IActionResult BaoCao(int mon = 0, int dot = 0, int gv = 0, bool excel = false, int bm = 0, int khoa = 0)

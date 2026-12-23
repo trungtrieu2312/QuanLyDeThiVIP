@@ -5,7 +5,7 @@ async function khoiTao() {
   const { mon, gv, dot } = await API.get('/api/bao-cao/loc');
   const tatCa = [[0, 'Tất cả']];
   const cap = (list, key, ten) => [...new Map(list.map((x) => [x[key], x[ten]]))];
-  const giao = ['Admin', 'TruongBoMon'].includes(toi.role);
+  const giao = toi.role === 'TruongBoMon';
   $('cong-cu').innerHTML =
     '<div class="hop"><div class="hang">' +
     chon('khoa', 'Khoa', tatCa.concat(cap(mon, 'khoa_id', 'khoa'))) +

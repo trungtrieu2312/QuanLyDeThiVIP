@@ -20,9 +20,19 @@ const rut = (s) => (s.startsWith('@DT1:') ? JSON.parse(s.slice(5)).chu : s);
 const trangThai = { Private: 'Cá nhân', Pending: 'Chờ duyệt', Shared: 'Dùng chung' };
 if ($('cong-cu')) {
   const toi = BoCuc.khoiTao({ title: 'Ngân hàng câu hỏi', roles: ['GiaoVien', 'TruongBoMon'] });
-  if (toi) batDau(toi).catch((e) => ($('cong-cu').textContent = e.message));
+  if (toi)
+    batDau(toi).catch((e) => {
+      $('cong-cu').textContent =
+        e.status === 403 && toi.role === 'TruongBoMon'
+          ? 'Chưa có quyền phụ trách bộ môn. Nhờ Admin kiểm tra mục Bộ môn → Gán Trưởng bộ môn.'
+          : e.message;
+    });
 }
 async function batDau(toi) {
+  if (toi.role === 'TruongBoMon') {
+    document.title = 'Quản lý ngân hàng câu hỏi';
+    document.querySelector('h1').textContent = document.title;
+  }
   const { mon } = await API.get('/api/bao-cao/loc');
   if (!mon.length) throw Error('Chưa có môn học trong bộ môn.');
   $('cong-cu').innerHTML =
@@ -39,41 +49,87 @@ async function batDau(toi) {
 export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   const url = '/api/kho/' + mon,
     root = $('kho');
+  const phien = Symbol();
+  root.phienKho = phien;
+  const dangMo = () => root.isConnected && root.phienKho === phien && (them || +$('mon-kho').value === mon);
   root.textContent = 'Đang tải…';
   const data = await API.get(url);
-  if (!root.isConnected || (!them && +$('mon-kho').value !== mon)) return;
+  if (!dangMo()) return;
   const chuong = data.chuong.map((c) => [c.id, c.ten]);
   let trang = data;
   const tatCa = [[0, 'Tất cả']];
-  const taiLai = () => moKho(toi, mon, them, lay);
-  root.innerHTML =
-    '<section class="hop"><div class="hang">' +
-    nhap('ten-chuong', 'Chương mới') +
-    nut('them-chuong', 'Thêm chương') +
-    '</div></section>';
-  bam('them-chuong', async () => {
-    if (!$('ten-chuong').value.trim()) throw Error('Nhập tên chương');
-    await API.post(url + '/chuong', $('ten-chuong').value);
-    await taiLai();
-  });
+  const taiLai = () => dangMo() && moKho(toi, mon, them, lay);
+  const gv = toi.role === 'GiaoVien';
+  root.replaceChildren();
+  if (!gv) {
+    root.innerHTML =
+      '<section class="hop"><strong>Quản lý chương</strong><div class="hang">' +
+      nhap('ten-chuong', 'Chương mới') +
+      nut('them-chuong', 'Thêm chương', true) +
+      '</div>' +
+      (chuong.length
+        ? '<details><summary>Đổi tên chương</summary><div class="hang">' +
+          chon('chon-chuong', 'Chương', chuong) +
+          nhap('ten-moi', 'Tên mới') +
+          nut('doi-ten', 'Lưu tên chương') +
+          '</div></details>'
+        : '') +
+      '</section>';
+    bam('them-chuong', async () => {
+      const ten = $('ten-chuong').value.trim();
+      if (!ten) throw Error('Nhập tên chương');
+      await API.post(url + '/chuong', ten);
+      await taiLai();
+      GiaoDien.thanhCong('Đã thêm chương');
+    });
+    if (chuong.length) {
+      $('chon-chuong').onchange = () => ($('ten-moi').value = $('chon-chuong').selectedOptions[0].text);
+      $('chon-chuong').onchange();
+      bam('doi-ten', async () => {
+        const ten = $('ten-moi').value.trim();
+        if (!ten) throw Error('Nhập tên chương');
+        await API.put(url + '/chuong/' + $('chon-chuong').value, ten);
+        await taiLai();
+        GiaoDien.thanhCong('Đã đổi tên chương');
+      });
+    }
+  }
   if (!chuong.length) {
-    root.insertAdjacentHTML('beforeend', '<p>Thêm chương đầu tiên để nhập câu hỏi.</p>');
+    root.insertAdjacentHTML(
+      'beforeend',
+      gv
+        ? '<section class="hop">Môn này chưa có chương. Hãy liên hệ trưởng bộ môn để thêm chương trước khi nhập câu hỏi.</section>'
+        : '<p>Thêm chương đầu tiên để giáo viên có thể nhập câu hỏi.</p>',
+    );
     return;
   }
+  const mauTheoId = new Map(data.mau.map((m) => [m.id, { ...m, noiDung: JSON.parse(m.chi_tiet) }]));
+  const dsMau = [...mauTheoId.values()].map((m) => [
+    m.id,
+    (m.noiDung.chuan ? 'Chuẩn · ' : 'Cá nhân · ') + m.ten,
+  ]);
   root.insertAdjacentHTML(
     'beforeend',
-    '<section class="hop"><div class="hang">' +
-      chon('chuong', 'Chương mặc định', chuong) +
-      nut('them-cau', '+ Thêm câu hỏi', true) +
-      nut('word', 'Mẫu Word') +
-      nut('excel', 'Mẫu Excel') +
-      '</div>' +
-      '<div id="sua"></div><details><summary>Nhập Word hoặc Excel</summary><p>Dùng mẫu .xlsx hoặc .docx văn bản. Mỗi dòng Word là một đoạn. Đánh dấu * trước lựa chọn đúng hoặc ghi Đáp án: B. Tối đa 1.000 câu, 8 MB.</p><div class="hang"><input id="tep" type="file" accept=".docx,.xlsx">' +
-      nut('doc', 'Kiểm tra tệp') +
-      '</div><div id="truoc"></div></details></section>' +
-      '<section class="hop"><details><summary>Ma trận và tạo đề tự động</summary><div class="hang">' +
-      chon('mau', 'Ma trận', [[0, 'Tạo mới'], ...data.mau.map((m) => [m.id, m.ten])]) +
-      nhap('ten-mau', 'Tên mẫu') +
+    (gv
+      ? '<section class="hop"><div class="hang">' +
+        chon('chuong', 'Chương mặc định', chuong) +
+        nut('them-cau', '+ Thêm câu hỏi', true) +
+        nut('word', 'Mẫu Word') +
+        nut('excel', 'Mẫu Excel') +
+        '</div>' +
+        '<div id="sua"></div><details><summary>Nhập Word hoặc Excel</summary><p>Dùng mẫu .xlsx hoặc .docx văn bản. Mỗi dòng Word là một đoạn. Đánh dấu * trước lựa chọn đúng hoặc ghi Đáp án: B. Tối đa 1.000 câu, 8 MB.</p><div class="hang"><input id="tep" type="file" accept=".docx,.xlsx">' +
+        nut('doc', 'Kiểm tra tệp') +
+        '</div><div id="truoc"></div></details></section>'
+      : '') +
+      '<section class="hop"><details><summary>' +
+      (gv ? 'Tạo đề từ ma trận' : 'Quản lý ma trận chuẩn') +
+      '</summary>' +
+      (gv
+        ? '<p>Chọn mẫu chuẩn của bộ môn hoặc tùy chỉnh riêng cho đề đang soạn.</p>'
+        : '<p>Ma trận chuẩn dùng chung cho giáo viên của môn này. Có thể lưu trước khi có đủ câu hỏi.</p>') +
+      '<div class="hang">' +
+      chon('mau', 'Ma trận', [[0, gv ? 'Tùy chỉnh cho đề này' : 'Tạo mới'], ...dsMau]) +
+      nhap('ten-mau', gv ? 'Tên đề mới' : 'Tên ma trận chuẩn') +
       (toi.role === 'GiaoVien'
         ? chon(
             'che-do',
@@ -89,11 +145,18 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         : '') +
       '</div><div id="o"></div><div class="hang">' +
       nut('them-o', '+ Thêm dòng') +
-      nut('tao', 'Tạo từ ma trận', true) +
-      nut('luu-mau', 'Lưu mẫu và tạo') +
+      (gv ? nut('tao', 'Tạo từ ma trận', true) : nut('luu-mau', 'Lưu ma trận chuẩn', true)) +
       '</div><p id="tong"></p></details></section>' +
-      '<section class="hop"><div class="hang">' +
+      '<section class="hop"><strong>' +
+      (gv ? 'Câu hỏi cá nhân và dùng chung' : 'Kiểm duyệt câu hỏi') +
+      '</strong><div class="hang">' +
       nhap('tim', 'Tìm nội dung') +
+      chon('loc-tt', 'Trạng thái', [
+        ['', 'Tất cả'],
+        ['Pending', 'Chờ duyệt'],
+        ['Shared', 'Dùng chung'],
+        ...(gv ? [['Private', 'Cá nhân']] : []),
+      ]) +
       chon('loc-c', 'Chương', tatCa.concat(chuong)) +
       chon('loc-k', 'Độ khó', tatCa.concat(kho)) +
       chon('loc-m', 'Mức', tatCa.concat(muc)) +
@@ -117,6 +180,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   let lan = 0,
     tre;
   async function nap(so) {
+    if (!dangMo()) return;
     const luot = ++lan;
     const dieuKien = {
       trang: so,
@@ -125,10 +189,11 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       muc: $('loc-m').value,
       loai: $('loc-l').value === '0' ? '' : $('loc-l').value,
       kho: $('loc-k').value === '0' ? '' : $('loc-k').value,
+      trangThai: $('loc-tt').value,
       tim: $('tim').value.trim(),
     };
     const r = await API.get(url + taoTruyVan(dieuKien));
-    if (luot !== lan || !root.isConnected || !root.contains($('ds'))) return;
+    if (luot !== lan || !dangMo()) return;
     trang = r;
     ve();
   }
@@ -146,22 +211,24 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       rows.length +
       ' / ' +
       trang.tong +
-      ' câu · Đã chọn ' +
-      daChon.size +
+      ' câu' +
+      (gv ? ' · Đã chọn ' + daChon.size : '') +
       '</p>' +
       bang(
-        ['Chọn', 'Nội dung', 'Chương', 'Phân loại', 'Đã dùng', 'Thao tác'],
+        [gv ? 'Chọn' : 'Người gửi', 'Nội dung', 'Chương', 'Phân loại', 'Đã dùng', 'Thao tác'],
         rows.map((x) => {
           const id = x.id,
             mine = x.nguoi === toi.id;
           return [
-            '<input aria-label="Câu ' +
-              id +
-              '" type="checkbox" data-id="' +
-              id +
-              '" ' +
-              (daChon.has(id) ? 'checked' : '') +
-              '>',
+            gv
+              ? '<input aria-label="Câu ' +
+                id +
+                '" type="checkbox" data-id="' +
+                id +
+                '" ' +
+                (daChon.has(id) ? 'checked' : '') +
+                '>'
+              : esc(x.tac_gia),
             '<details><summary>#' +
               id +
               ' · ' +
@@ -172,14 +239,13 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
             esc(x.ten),
             ten(kho, x.do_kho) + ' · ' + ten(muc, x.muc) + '<br>' + trangThai[x.trang_thai],
             x.da_dung,
-            (mine
-              ? nut('s' + id, 'Sửa') +
-                nut('a' + id, 'Lưu trữ') +
-                (x.trang_thai === 'Private' ? nut('p' + id, 'Chia sẻ') : '')
-              : '') +
-              (toi.role === 'TruongBoMon' && x.trang_thai === 'Pending'
-                ? nut('d' + id, 'Duyệt') + nut('t' + id, 'Trả lại')
-                : ''),
+            gv && mine && x.trang_thai === 'Private'
+              ? nut('s' + id, 'Sửa') + nut('a' + id, 'Lưu trữ') + nut('p' + id, 'Gửi duyệt')
+              : !gv && x.trang_thai === 'Pending'
+                ? mine
+                  ? 'Không thể tự duyệt'
+                  : nut('d' + id, 'Duyệt', true) + nut('t' + id, 'Trả lại')
+                : '—',
           ];
         }),
       );
@@ -212,7 +278,16 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
             )
               return;
             await API.put(url + '/cau/' + x.id + '?den=' + den + '&lan=' + x.lan);
-            await taiLai();
+            if (den === 'Archived') daChon.delete(x.id);
+            await nap(trang.trang);
+            GiaoDien.thanhCong(
+              {
+                Archived: 'Đã lưu trữ câu hỏi',
+                Pending: 'Đã gửi duyệt',
+                Shared: 'Đã duyệt vào ngân hàng dùng chung',
+                Private: 'Đã trả lại cho giáo viên',
+              }[den],
+            );
           });
       }
     }
@@ -225,7 +300,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       ve();
     }
   };
-  for (const id of ['tim', 'loc-c', 'loc-k', 'loc-m', 'loc-l', 'co-trang'])
+  for (const id of ['tim', 'loc-tt', 'loc-c', 'loc-k', 'loc-m', 'loc-l', 'co-trang'])
     $(id).oninput = () => {
       lan++;
       clearTimeout(tre);
@@ -306,7 +381,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       await taiLai();
     });
   }
-  bam('them-cau', () => sua());
+  if (gv) bam('them-cau', () => sua());
   function duaVao(cau) {
     if (!cau.length) throw Error('Chọn ít nhất một câu');
     if (them) return them(cau);
@@ -314,72 +389,73 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     location.assign('/giaovien/exam-edit.html?chon=1');
   }
   if ($('chon-cau')) bam('chon-cau', async () => duaVao(await chonCau([...daChon])));
-  bam('word', () => tai(url + '/mau?word=true', 'Cau-hoi.docx'));
-  bam('excel', () => tai(url + '/mau', 'Cau-hoi.xlsx'));
-  bam('doc', async () => {
-    const file = $('tep').files[0];
-    if (!file || file.size > 8000000) throw Error('Chọn tệp tối đa 8 MB');
-    const f = new FormData();
-    f.set('file', file);
-    $('truoc').replaceChildren();
-    $('tep').onchange = () => $('truoc').replaceChildren();
-    const rows = await API.post('/api/kho/doc', f);
-    async function xemNhap() {
-      const trung = await API.post(
-        url + '/trung',
-        rows.map((x) => x.cau.content),
-      );
-      const names = new Set(trung.map((i) => rows[i].cau.content.trim().toLowerCase()));
-      const valid = [];
-      $('truoc').innerHTML =
-        bang(
-          ['STT', 'Câu và đáp án', 'Kiểm tra', ''],
-          rows.map((x, i) => {
-            const id = x.chuong
-              ? chuong.find((c) => c[1].toLowerCase() === x.chuong.toLowerCase())?.[0]
-              : +$('chuong').value;
-            const key = x.cau.content.trim().toLowerCase();
-            const loi = x.loi || (!id ? 'Không tìm thấy chương' : names.has(key) ? 'Trùng câu' : '');
-            if (!loi) {
-              names.add(key);
-              valid.push({ ...x, chuong: id });
-            }
-            return [
-              i + 1,
-              esc(x.cau.content) +
-                '<br>' +
-                x.cau.options.map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.content)).join(' · '),
-              loi ? '<span class="loi">' + esc(loi) + '</span>' : esc(ten(chuong, id)),
-              nut('sua-dong' + i, 'Sửa'),
-            ];
-          }),
-        ) + nut('nhap-file', 'Lưu ' + valid.length + '/' + rows.length + ' câu hợp lệ', true);
-      if (toi.role === 'GiaoVien' && valid.length) {
-        $('truoc').insertAdjacentHTML('beforeend', nut('nhap-thang', 'Đưa vào đề, không lưu kho'));
-        bam('nhap-thang', () => duaVao(valid.map((x) => x.cau)));
-      }
-      rows.forEach((x, i) =>
-        bam('sua-dong' + i, () =>
-          sua(
-            { ...x, chuong: chuong.find((c) => c[1].toLowerCase() === x.chuong.toLowerCase())?.[0] },
-            (d) => {
-              rows[i] = { ...d, chuong: ten(chuong, d.chuong) };
-              xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
-              $('truoc').scrollIntoView();
-            },
+  if (gv) {
+    bam('word', () => tai(url + '/mau?word=true', 'Cau-hoi.docx'));
+    bam('excel', () => tai(url + '/mau', 'Cau-hoi.xlsx'));
+    bam('doc', async () => {
+      const file = $('tep').files[0];
+      if (!file || file.size > 8000000) throw Error('Chọn tệp tối đa 8 MB');
+      const f = new FormData();
+      f.set('file', file);
+      $('truoc').replaceChildren();
+      $('tep').onchange = () => $('truoc').replaceChildren();
+      const rows = await API.post('/api/kho/doc', f);
+      async function xemNhap() {
+        const trung = await API.post(
+          url + '/trung',
+          rows.map((x) => x.cau.content),
+        );
+        const names = new Set(trung.map((i) => rows[i].cau.content.trim().toLowerCase()));
+        const valid = [];
+        $('truoc').innerHTML =
+          bang(
+            ['STT', 'Câu và đáp án', 'Kiểm tra', ''],
+            rows.map((x, i) => {
+              const id = x.chuong
+                ? chuong.find((c) => c[1].toLowerCase() === x.chuong.toLowerCase())?.[0]
+                : +$('chuong').value;
+              const key = x.cau.content.trim().toLowerCase();
+              const loi = x.loi || (!id ? 'Không tìm thấy chương' : names.has(key) ? 'Trùng câu' : '');
+              if (!loi) {
+                names.add(key);
+                valid.push({ ...x, chuong: id });
+              }
+              return [
+                i + 1,
+                esc(x.cau.content) +
+                  '<br>' +
+                  x.cau.options.map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.content)).join(' · '),
+                loi ? '<span class="loi">' + esc(loi) + '</span>' : esc(ten(chuong, id)),
+                nut('sua-dong' + i, 'Sửa'),
+              ];
+            }),
+          ) + nut('nhap-file', 'Lưu ' + valid.length + '/' + rows.length + ' câu hợp lệ', true);
+        if (toi.role === 'GiaoVien' && valid.length) {
+          $('truoc').insertAdjacentHTML('beforeend', nut('nhap-thang', 'Đưa vào đề, không lưu kho'));
+          bam('nhap-thang', () => duaVao(valid.map((x) => x.cau)));
+        }
+        rows.forEach((x, i) =>
+          bam('sua-dong' + i, () =>
+            sua(
+              { ...x, chuong: chuong.find((c) => c[1].toLowerCase() === x.chuong.toLowerCase())?.[0] },
+              (d) => {
+                rows[i] = { ...d, chuong: ten(chuong, d.chuong) };
+                xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
+                $('truoc').scrollIntoView();
+              },
+            ),
           ),
-        ),
-      );
-      $('nhap-file').disabled = !valid.length;
-      bam('nhap-file', async () => {
-        await API.post(url + '/cau', valid);
-        await taiLai();
-        GiaoDien.thanhCong('Đã nhập ' + valid.length + ' câu');
-      });
-    }
-    xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
-  });
-
+        );
+        $('nhap-file').disabled = !valid.length;
+        bam('nhap-file', async () => {
+          await API.post(url + '/cau', valid);
+          await taiLai();
+          GiaoDien.thanhCong('Đã nhập ' + valid.length + ' câu');
+        });
+      }
+      xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
+    });
+  }
   let stt = 0;
   function dong() {
     return [...$('o').children].map((row) => {
@@ -419,16 +495,50 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     tong();
   }
   $('o').oninput = tong;
+  const mauChon = () => mauTheoId.get(+$('mau').value);
   $('mau').onchange = () => {
-    const m = data.mau.find((x) => x.id === +$('mau').value);
+    const m = mauChon();
     $('o').replaceChildren();
+    $('sinh').replaceChildren();
     $('ten-mau').value = m?.ten || '';
-    if (m) JSON.parse(m.chi_tiet).forEach(themDong);
+    if (m) (m.noiDung.dong ?? m.noiDung).forEach(themDong);
     else themDong();
+    if (!gv) $('luu-mau').textContent = m?.noiDung.chuan ? 'Cập nhật ma trận chuẩn' : 'Lưu ma trận chuẩn';
+    const khoaMau = gv && !!m?.noiDung.chuan;
+    $('them-o').hidden = khoaMau;
+    $('o')
+      .querySelectorAll('select,input,button')
+      .forEach((el) => (el.disabled = khoaMau));
   };
-  themDong();
+  $('mau').onchange();
   bam('them-o', () => themDong());
-  async function sinh(luu) {
+  if (!gv) {
+    bam('luu-mau', async () => {
+      const ten = $('ten-mau').value.trim();
+      if (!ten) throw Error('Nhập tên ma trận chuẩn');
+      const m = mauChon();
+      const capNhat = m?.noiDung.chuan;
+      const body = { ten, dong: dong(), id: capNhat ? m.id : 0, lan: capNhat ? m.noiDung.lan : 0 };
+      if (
+        !(await GiaoDien.xacNhan({
+          title: capNhat ? 'Cập nhật ma trận chuẩn?' : 'Lưu ma trận chuẩn?',
+          message: 'Giáo viên trong bộ môn sẽ sử dụng được mẫu “' + ten + '”.',
+          confirmText: 'Lưu',
+        }))
+      )
+        return;
+      const r = await API.post(url + '/ma-tran-chuan', body);
+      if (!dangMo()) return;
+      mauTheoId.set(r.id, { id: r.id, ten, noiDung: { chuan: true, lan: body.lan + 1, dong: body.dong } });
+      if (!capNhat) $('mau').add(new Option('', r.id));
+      $('mau').value = r.id;
+      $('mau').selectedOptions[0].text = 'Chuẩn · ' + ten;
+      $('mau').onchange();
+      GiaoDien.thanhCong('Đã lưu ma trận chuẩn');
+    });
+    return;
+  }
+  async function sinh() {
     const cheDo = $('che-do')?.value || 'moi';
     const loaiTru =
       cheDo === 'them'
@@ -438,15 +548,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         : [];
     const tenMau = $('ten-mau').value.trim();
     const chiTiet = dong();
-    const cau = await API.post(url + '/ma-tran', { ten: tenMau, dong: chiTiet, luu, loaiTru });
+    const cau = await API.post(url + '/ma-tran', { ten: tenMau, dong: chiTiet, luu: false, loaiTru });
+    if (!dangMo()) return;
     const diem = cau.reduce((a, x) => a + Math.round(x.score * 100), 0) / 100;
     const nhan = { moi: 'Lưu thành đề mới', thay: 'Thay danh sách câu', them: 'Bổ sung vào đề' };
-    if (luu) {
-      const moi = (await API.get(url)).mau;
-      data.mau = moi;
-      $('mau').replaceChildren(new Option('Tạo mới', 0), ...moi.map((x) => new Option(x.ten, x.id)));
-      $('mau').value = moi[0].id;
-    }
     $('sinh').innerHTML =
       '<h3>Đề sinh từ ma trận · ' +
       cau.length +
@@ -494,8 +599,6 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         them(cau, cheDo);
       });
     $('sinh').scrollIntoView();
-    if (luu) GiaoDien.thanhCong('Đã lưu mẫu ma trận');
   }
-  bam('tao', () => sinh(false));
-  bam('luu-mau', () => sinh(true));
+  bam('tao', sinh);
 }

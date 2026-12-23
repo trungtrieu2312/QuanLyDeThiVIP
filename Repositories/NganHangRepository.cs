@@ -27,6 +27,7 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
             sql += " AND " + cot + "=@p" + args.Count;
             args.Add(giaTri);
         }
+        if (!string.IsNullOrEmpty(loc.TrangThai)) Loc("q.trang_thai", loc.TrangThai);
         if (loc.Chuong > 0) Loc("q.chuong", loc.Chuong);
         if (loc.Muc > 0) Loc("q.muc", loc.Muc);
         if (!string.IsNullOrEmpty(loc.Loai)) Loc("q.loai", loc.Loai);
@@ -38,10 +39,15 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
         }
         int tong = Convert.ToInt32(k.GiaTri("SELECT COUNT(*)" + sql, args.ToArray()));
         int trang = Math.Min(loc.Trang, Math.Max(1, (tong + loc.Co - 1) / loc.Co));
-        var cau = k.Doc("SELECT q.id,q.chuong,q.nguoi,q.muc,q.loai,q.do_kho,q.trang_thai,q.lan,c.ten, LEFT(" + Chu + ",160) tom_tat,(SELECT COUNT(*) FROM cau_hoi h WHERE h.nguon=q.id) da_dung" + sql +
+        var cau = k.Doc("SELECT q.id,q.chuong,q.nguoi,(SELECT u.full_name FROM nguoi_dung u WHERE u.id=q.nguoi) tac_gia,q.muc,q.loai,q.do_kho,q.trang_thai,q.lan,c.ten, LEFT(" + Chu + ",160) tom_tat,(SELECT COUNT(*) FROM cau_hoi h WHERE h.nguon=q.id) da_dung" + sql +
             $" ORDER BY q.id DESC LIMIT {loc.Co} OFFSET {(trang - 1) * loc.Co}", args.ToArray());
         var chuong = k.Doc("SELECT id,ten FROM chuong_mon_hoc WHERE mon=@p0 ORDER BY ten", mon);
-        var mau = k.Doc("SELECT * FROM ma_tran_de WHERE mon=@p0 AND nguoi=@p1 ORDER BY id DESC", mon, Toi);
+        // Mẫu cá nhân cũ chỉ chứa mảng các dòng. Chỉ công bố mẫu chuẩn do trưởng bộ môn lưu.
+        var mau = k.Doc("""
+            SELECT id,ten,chi_tiet FROM ma_tran_de
+            WHERE mon=@p0 AND (nguoi=@p1 OR JSON_EXTRACT(chi_tiet,'$.chuan')=true)
+            ORDER BY id DESC
+            """, mon, Toi);
         tx.Commit();
         return new { tong, trang, cau, chuong, mau };
     }
@@ -56,6 +62,35 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
         using var db = cs.TaoKetNoi();
         return new KhoLamViec(db).Ghi("INSERT IGNORE INTO chuong_mon_hoc(mon,ten) VALUES(@p0,@p1)", mon, ten.Trim()) == 1;
     }
+    public bool DoiTen(int mon, int id, string ten)
+    {
+        using var db = cs.TaoKetNoi();
+        return new KhoLamViec(db).Ghi("UPDATE IGNORE chuong_mon_hoc SET ten=@p0 WHERE id=@p1 AND mon=@p2", ten.Trim(), id, mon) == 1;
+    }
+
+    public int LuuChuan(int mon, MaTran m)
+    {
+        using var db = cs.TaoKetNoi();
+        using var tx = db.BeginTransaction();
+        var k = new KhoLamViec(db, tx);
+        k.GiaTri("SELECT id FROM mon_hoc WHERE id=@p0 FOR UPDATE", mon);
+        var chuong = k.Doc("SELECT id FROM chuong_mon_hoc WHERE mon=@p0", mon).Select(x => (int)x["id"]!).ToHashSet();
+        if (m.Dong.Any(o => !chuong.Contains(o.Chuong))) throw new LoiNghiepVu("Chương không thuộc môn này.");
+        if (k.GiaTri("SELECT id FROM ma_tran_de WHERE mon=@p0 AND ten=@p1 AND id<>@p2 AND JSON_EXTRACT(chi_tiet,'$.chuan')=true LIMIT 1", mon, m.Ten.Trim(), m.Id) != null)
+            throw new LoiNghiepVu("Tên ma trận chuẩn đã được dùng.", 409);
+        var id = m.Id;
+        var json = JsonSerializer.Serialize(new { chuan = true, lan = id == 0 ? 1 : m.Lan + 1, m.Dong }, Web);
+        if (id == 0)
+            id = k.Them("INSERT INTO ma_tran_de(mon,nguoi,ten,chi_tiet) VALUES(@p0,@p1,@p2,@p3)", mon, Toi, m.Ten.Trim(), json);
+        else if (k.Ghi("""
+            UPDATE ma_tran_de SET nguoi=@p0,ten=@p1,chi_tiet=@p2
+            WHERE mon=@p3 AND id=@p4 AND JSON_EXTRACT(chi_tiet,'$.chuan')=true AND JSON_EXTRACT(chi_tiet,'$.lan')=@p5
+            """, Toi, m.Ten.Trim(), json, mon, id, m.Lan) != 1)
+            throw new LoiNghiepVu("Ma trận đã thay đổi hoặc không thuộc môn này. Hãy tải lại.", 409);
+        tx.Commit();
+        return id;
+    }
+
     public int[] Trung(int mon, string[] nd)
     {
         using var db = cs.TaoKetNoi();
@@ -91,7 +126,7 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
             if (data.Length > 4000000) throw new LoiNghiepVu("Câu hỏi quá lớn");
             int id = d.Id;
             if (id == 0) id = k.Them("INSERT INTO ngan_hang_cau_hoi(chuong,muc,loai,du_lieu,nguoi) VALUES(@p0,@p1,@p2,@p3,@p4)", d.Chuong, d.Muc, d.Cau.KieuCauHoi, data, Toi);
-            else if (k.Ghi("UPDATE ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong SET q.chuong=@p0,q.muc=@p1,q.loai=@p2,q.du_lieu=@p3,q.lan=q.lan+1,q.trang_thai='Private' WHERE q.id=@p4 AND q.nguoi=@p5 AND q.lan=@p6 AND c.mon=@p7 AND q.trang_thai<>'Archived'", d.Chuong, d.Muc, d.Cau.KieuCauHoi, data, id, Toi, d.Lan, mon) != 1)
+            else if (k.Ghi("UPDATE ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong SET q.chuong=@p0,q.muc=@p1,q.loai=@p2,q.du_lieu=@p3,q.lan=q.lan+1,q.trang_thai='Private' WHERE q.id=@p4 AND q.nguoi=@p5 AND q.lan=@p6 AND c.mon=@p7 AND q.trang_thai='Private'", d.Chuong, d.Muc, d.Cau.KieuCauHoi, data, id, Toi, d.Lan, mon) != 1)
                 throw new LoiNghiepVu("Câu đã thay đổi hoặc không thuộc bạn", 409);
             ten[id] = d.Cau.NoiDung.Trim();
         }
@@ -100,7 +135,9 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
     public bool Doi(int mon, int id, string den, int lan, bool duyet)
     {
         using var db = cs.TaoKetNoi();
-        var dk = duyet ? "q.trang_thai='Pending'" : den == "Pending" ? "q.nguoi=@p4 AND q.trang_thai='Private'" : "q.nguoi=@p4 AND q.trang_thai<>'Archived'";
+        var dk = duyet
+            ? "q.nguoi<>@p4 AND q.trang_thai='Pending'"
+            : "q.nguoi=@p4 AND q.trang_thai='Private'";
         return new KhoLamViec(db).Ghi("UPDATE ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong SET q.trang_thai=@p0,q.lan=q.lan+1 WHERE c.mon=@p1 AND q.id=@p2 AND q.lan=@p3 AND " + dk, den, mon, id, lan, Toi) == 1;
     }
     public List<Dictionary<string, object?>> UngVien(int mon)
@@ -108,11 +145,11 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
         using var db = cs.TaoKetNoi();
         return new KhoLamViec(db).Doc("SELECT q.id,q.lan,q.chuong,q.muc,q.loai" + Nguon, mon, Toi, false);
     }
-    public List<YeuCauCauHoi> Chon(int mon, int[] ids, MaTran? mau = null, Dictionary<int, int>? lan = null)
+    public List<YeuCauCauHoi> Chon(int mon, int[] ids, Dictionary<int, int>? lan = null)
     {
         using var db = cs.TaoKetNoi();
         var k = new KhoLamViec(db);
-        var rows = k.Doc("SELECT q.id,q.lan,q.du_lieu" + Nguon + " AND q.id IN (SELECT id FROM JSON_TABLE(@p3,'$[*]' COLUMNS(id INT PATH '$')) entries)", mon, Toi, mau == null && Truong, JsonSerializer.Serialize(ids));
+        var rows = k.Doc("SELECT q.id,q.lan,q.du_lieu" + Nguon + " AND q.id IN (SELECT id FROM JSON_TABLE(@p3,'$[*]' COLUMNS(id INT PATH '$')) entries)", mon, Toi, Truong, JsonSerializer.Serialize(ids));
         var map = rows.ToDictionary(r => (int)r["id"]!);
         if (map.Count != ids.Length || lan != null && ids.Any(id => lan[id] != Convert.ToInt32(map[id]["lan"]))) throw new LoiNghiepVu("Có câu trùng hoặc không còn khả dụng. Hãy chọn lại.", 409);
         var ds = ids.Select(id =>
@@ -121,7 +158,6 @@ public class NganHangRepository(TroGiupCSDL cs, PhanQuyenService quyen)
             q.Nguon = id;
             return q;
         }).ToList();
-        if (mau?.Luu == true) k.Ghi("INSERT INTO ma_tran_de(mon,nguoi,ten,chi_tiet) VALUES(@p0,@p1,@p2,@p3)", mon, Toi, mau.Ten.Trim(), JsonSerializer.Serialize(mau.Dong, Web));
         return ds;
     }
 }

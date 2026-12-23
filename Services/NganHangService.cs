@@ -18,6 +18,8 @@ public class NganHangService(NganHangRepository kho, PhanQuyenService quyen)
     {
         KiemTra(mon);
         if (loc.Co is not (20 or 50 or 100) || loc.Trang < 1 || loc.Tim?.Length > 200) throw new LoiNghiepVu("Bộ lọc không hợp lệ");
+        if (loc.TrangThai is not (null or "" or "Private" or "Shared" or "Pending"))
+            throw new LoiNghiepVu("Trạng thái không hợp lệ.");
         return kho.Trang(mon, loc);
     }
     public void ThemChuong(int mon, string ten)
@@ -25,6 +27,12 @@ public class NganHangService(NganHangRepository kho, PhanQuyenService quyen)
         KiemTra(mon);
         if (ten.Trim().Length is 0 or > 150) throw new LoiNghiepVu("Nhập tên chương tối đa 150 ký tự");
         if (!kho.ThemChuong(mon, ten)) throw new LoiNghiepVu("Chương đã tồn tại", 409);
+    }
+    public void DoiTen(int mon, int id, string ten)
+    {
+        KiemTra(mon);
+        if (ten.Trim().Length is 0 or > 150) throw new LoiNghiepVu("Nhập tên chương tối đa 150 ký tự");
+        if (!kho.DoiTen(mon, id, ten)) throw new LoiNghiepVu("Chương không tồn tại hoặc tên đã được dùng.", 409);
     }
     public string[] Chuong(int mon) { KiemTra(mon); return kho.Chuong(mon); }
     public int[] Trung(int mon, string[] ds)
@@ -55,7 +63,7 @@ public class NganHangService(NganHangRepository kho, PhanQuyenService quyen)
     {
         KiemTra(mon);
         bool duyet = den is "Shared" or "Private";
-        if (duyet ? !quyen.Truong : den is not ("Pending" or "Archived")) throw new LoiNghiepVu("Không có quyền", 403);
+        if (duyet ? !quyen.Truong : !quyen.GiaoVien || den is not ("Pending" or "Archived")) throw new LoiNghiepVu("Không có quyền", 403);
         if (!kho.Doi(mon, id, den, lan, duyet)) throw new LoiNghiepVu("Câu đã thay đổi. Hãy tải lại.", 409);
     }
 }

@@ -149,7 +149,7 @@ const BoCuc = {
   trinhDonCho(vaiTro) {
     const ds = [...(TRINH_DON[vaiTro] || [])];
     if (['GiaoVien', 'TruongBoMon'].includes(vaiTro))
-      ds.push({href:'/ngan-hang.html', text:'Ngân hàng câu hỏi', icon:'collection', ready:true});
+      ds.push({href:'/ngan-hang.html', text: vaiTro === 'TruongBoMon' ? 'Quản lý ngân hàng câu hỏi' : 'Ngân hàng câu hỏi', icon:'collection', ready:true});
     ds.push({href:'/bao-cao.html', text:'Tiến độ và báo cáo', icon:'file-earmark-spreadsheet', ready:true});
     return ds;
   },
