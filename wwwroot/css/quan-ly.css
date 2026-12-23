@@ -1,0 +1,304 @@
+.du-lieu .table td {
+  padding: 14px 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.du-lieu .table th {
+  padding: 13px 12px;
+}
+.du-lieu .table .actions {
+  min-width: 122px;
+  text-align: right;
+}
+.du-lieu .toolbar select.form-control {
+  width: clamp(145px, 15vw, 225px);
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.du-lieu .toolbar .grow {
+  min-width: min(100%, 185px);
+}
+.du-lieu .line-limit {
+  white-space: nowrap;
+}
+.du-lieu .ho-so {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.du-lieu .person-mark {
+  float: none;
+  margin: 0;
+}
+.du-lieu .table td:has(.ho-so) {
+  min-width: 218px;
+}
+.du-lieu .table .badge {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.du-lieu .table td:not(:has(.ho-so)) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.du-lieu.lich-su-in td:first-child {
+  white-space: nowrap;
+}
+.du-lieu.lich-su-in td:nth-child(5) {
+  font-weight: 700;
+  text-align: center;
+  color: var(--primary);
+}
+.du-lieu .table td:last-child {
+  max-width: 300px;
+}
+.du-lieu .table td small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.du-lieu .table td .badge {
+  max-width: 100%;
+}
+#user-modal .modal {
+  max-width: 610px;
+}
+#user-modal .modal-body {
+  white-space: normal;
+}
+#u-dept-group:not(.hidden) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  align-items: end;
+}
+#u-dept-group label {
+  grid-row: 1;
+  margin-top: 0;
+}
+#u-dept-group select {
+  width: 100%;
+  min-width: 0;
+}
+#user-form .modal-foot,
+#dept-form .modal-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+#stats.stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#stats .stat-card {
+  padding: 16px;
+  gap: 12px;
+}
+.chart-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chart-grid > .card {
+  min-width: 0;
+}
+#trend {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  overflow: visible;
+  gap: 3px;
+  text-align: center;
+}
+.thang-thi > div {
+  height: 160px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: repeating-linear-gradient(0deg, var(--border) 0 1px, transparent 1px 40px);
+}
+.thang-thi span {
+  position: relative;
+  background: linear-gradient(#409aff, #0866d9);
+  border-radius: 6px 6px 0 0;
+  width: 55%;
+  max-width: 50px;
+}
+.thang-thi b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 4px;
+  font-size: 12px;
+  color: var(--text);
+}
+.thang-thi small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+#trend .empty {
+  grid-column: 1/-1;
+}
+.filters .form-control {
+  min-width: 0;
+  max-width: 250px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1150px) {
+  #stats.stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .du-lieu .toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .du-lieu .toolbar > :is(.grow, select.form-control) {
+    width: 100%;
+    min-width: 0;
+  }
+  .du-lieu .toolbar .grow {
+    grid-column: 1/-1;
+  }
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px), (min-width: 901px) and (max-width: 1120px) {
+  .du-lieu .table-wrap,
+  .du-lieu .table,
+  .du-lieu tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    overflow: visible;
+  }
+  .du-lieu .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .du-lieu .table tr {
+    display: grid;
+    gap: 7px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .du-lieu .table tr td,
+  .du-lieu .table tr td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100% !important;
+    padding: 0;
+    border: none;
+    white-space: normal !important;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .du-lieu .table td:not([colspan]):not(:has(.ho-so)):not(.actions):before {
+    content: attr(data-nhan);
+    font-weight: 500;
+    color: var(--muted);
+    min-width: 88px;
+    font-size: 12px;
+  }
+  .du-lieu .table tr td.actions {
+    justify-content: end;
+    background: var(--bg);
+    border-radius: 10px;
+  }
+  .du-lieu .table td > div,
+  .du-lieu .table td > small {
+    max-width: 100%;
+  }
+  .du-lieu .pagination {
+    justify-content: center;
+  }
+}
+@media (max-width: 660px) {
+  #trend {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  .thang-thi > div {
+    height: 120px;
+  }
+  #stats .stat-card {
+    padding: 12px;
+    gap: 7px;
+  }
+  #stats .stat-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+  #stats .stat-num {
+    font-size: 22px;
+  }
+  #stats .stat-label {
+    font-size: 12px;
+  }
+  .panel-title,
+  .filters > .flex {
+    flex-wrap: wrap;
+    gap: 10px;
+    max-width: 100%;
+  }
+  .filters select.form-control {
+    max-width: 100%;
+    width: 100%;
+  }
+  .ring-wrap {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .du-lieu .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .du-lieu .toolbar .line-limit {
+    margin: 0;
+    justify-content: space-between;
+  }
+  .du-lieu .toolbar label input {
+    min-width: 0;
+  }
+}
+.du-lieu.logs .toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.du-lieu.logs .toolbar .grow {
+  grid-column: span 2;
+}
+.du-lieu.logs .toolbar :is(input, select.form-control) {
+  width: 100%;
+  min-width: 0;
+}
+.du-lieu.logs td {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.du-lieu.logs td small {
+  margin: 4px 0;
+}
+.du-lieu.logs .btn[data-phien] {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+@media (max-width: 1150px) {
+  .du-lieu.logs .toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 610px) {
+  .du-lieu.logs .toolbar {
+    grid-template-columns: 1fr;
+  }
+  .du-lieu.logs .toolbar .grow {
+    grid-column: 1;
+  }
+}

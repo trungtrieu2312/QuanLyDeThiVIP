@@ -85,6 +85,7 @@ public class DeThiController : ControllerBase
         };
 
         var daTao = _deThi.Them(deThi, TaoCauHoi(yeuCau));
+        HttpContext.Items["MaDoiTuong"] = daTao.Id;
         return CreatedAtAction(nameof(LayTheoId), new { id = daTao.Id }, daTao);
     }
 
@@ -199,10 +200,18 @@ public class DeThiController : ControllerBase
         if (!LoaiDeThi.TatCa.Contains(yeuCau.KieuDe))
             return "Loại đề không hợp lệ (MultipleChoice, Essay hoặc Mixed)";
 
+        long soByte = 0;
         for (int i = 0; i < yeuCau.CacCauHoi.Count; i++)
         {
             var cauHoi = yeuCau.CacCauHoi[i];
             int soThuTu = i + 1;
+            foreach (var chu in cauHoi.CacDapAn.Select(a => a.NoiDung).Prepend(cauHoi.NoiDung))
+            {
+                var noiDung = chu.Trim();
+                soByte += System.Text.Encoding.UTF8.GetByteCount(noiDung);
+                if (soByte > 3 * 1024 * 1024) return "Nội dung cả đề vượt 3 MB. Vui lòng giảm kích thước ảnh.";
+                if (!NoiDungDe.HopLe(noiDung)) return $"Câu {soThuTu}: nội dung hoặc hình ảnh không hợp lệ.";
+            }
 
             if (!LoaiCauHoi.TatCa.Contains(cauHoi.KieuCauHoi))
                 return $"Câu {soThuTu}: loại câu hỏi không hợp lệ (MultipleChoice hoặc Essay)";

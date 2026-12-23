@@ -9,7 +9,7 @@ const HienThiDe = {
       .map(
         (dapAn) => `
       <div class="opt ${dapAn.isCorrect ? 'correct' : ''}">
-        ${GiaoDien.maHoaHtml(dapAn.label)}. ${GiaoDien.maHoaHtml(dapAn.content)}
+        ${GiaoDien.maHoaHtml(dapAn.label)}. ${NoiDung.hien(dapAn.content)}
         ${dapAn.isCorrect ? '<i class="bi bi-check-circle-fill" style="color: var(--success)"></i>' : ''}
       </div>`
       )
@@ -23,7 +23,7 @@ const HienThiDe = {
           <span class="badge badge-gray">${GiaoDien.maHoaHtml(Nhan.DIFFICULTY[cauHoi.difficulty] || cauHoi.difficulty)}</span>
           <span class="badge badge-amber">${cauHoi.score} điểm</span>
         </div>
-        <div class="q-content">${GiaoDien.maHoaHtml(cauHoi.content)}</div>
+        <div class="q-content">${NoiDung.hien(cauHoi.content)}</div>
         ${tuyChon}
       </div>`;
   },
@@ -39,7 +39,7 @@ const HienThiDe = {
         return `
         <li class="tl-item">
           <div class="flex items-center wrap gap-8">${Nhan.taoNhan(Nhan.HISTORY_ACTION, h.action)} ${thayDoi}</div>
-          <div class="tl-meta"><i class="bi bi-person"></i> ${GiaoDien.maHoaHtml(h.performerName)} · ${GiaoDien.dinhDangNgayGio(h.createdAt)}</div>
+          <div class="tl-meta"><i class="bi bi-person"></i> ${GiaoDien.maHoaHtml(h.performerName)} · ${GiaoDien.dinhDangNgayGio(h.createdAt, true)}${h.banPdf ? ' · PDF V' + h.banPdf : h.phienBan ? ' · v' + h.phienBan : ''}</div>
           ${h.comment ? `<div class="tl-comment">${GiaoDien.maHoaHtml(h.comment)}</div>` : ''}
         </li>`;
       })

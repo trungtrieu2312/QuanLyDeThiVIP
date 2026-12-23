@@ -1,3 +1,4 @@
+import { moSoan } from './soan.js';
 import { chupNoiDung, luuNhap, xoaNhap, khoiPhucNhap, tongQuan, xemTruoc } from './studio.js';
 import { TRAC_NGHIEM, TU_LUAN, quyDoiDiem, dinhDang, taoCauHoi, datLoai } from './questions.js';
 import { taoHtmlCauHoi } from './question-view.js';
@@ -58,7 +59,7 @@ function batDau() {
     thuGon(i, false);
     $('q-' + i).scrollIntoView({ block: 'start', behavior: 'smooth' });
     $('q-' + i)
-      .querySelector('textarea')
+      .querySelector('textarea, [data-soan]')
       .focus({ preventScroll: true });
   }
   $('jump').onclick = (e) => {
@@ -160,6 +161,25 @@ function batDau() {
   });
 
   danhSach.addEventListener('click', async (e) => {
+    const nutSoan = e.target.closest('[data-soan]');
+    if (nutSoan) {
+      const { q, o } = nutSoan.dataset;
+      const cau = danhSachCauHoi[+q];
+      const muc = o === undefined ? cau : cau.options[+o];
+      const ten = 'Câu ' + (+q + 1) + (o === undefined ? '' : ' · Đáp án ' + String.fromCharCode(65 + Number(o)));
+      moSoan(muc, ten, (giaTri) => {
+        const cu = muc.content;
+        muc.content = giaTri;
+        if (new Blob([JSON.stringify(danhSachCauHoi)]).size > 3 * 1024 * 1024) {
+          muc.content = cu;
+          return false;
+        }
+        ghiNhanThayDoi();
+        hienThi();
+        return true;
+      });
+      return;
+    }
     const batTat = e.target.closest('[data-fold]');
     if (batTat) {
       const i = +batTat.dataset.fold;
@@ -222,7 +242,7 @@ function batDau() {
     hienThi();
     const the = $('q-' + (danhSachCauHoi.length - 1));
     the.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    the.querySelector('textarea').focus({ preventScroll: true });
+    the.querySelector('textarea, [data-soan]').focus({ preventScroll: true });
   }
   $('add-mc').addEventListener('click', () => themCauHoi(TRAC_NGHIEM));
   $('add-essay').addEventListener('click', () => themCauHoi(TU_LUAN));

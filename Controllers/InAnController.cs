@@ -105,7 +105,7 @@ public class InAnController : ControllerBase
     // GET /api/printing/1/pdf?copies=3&outputType=PDF     (tải file về)
     // GET /api/printing/1/pdf?copies=3&outputType=Print   (mở trong trình duyệt để in)
     [HttpGet("{id:int}/pdf")]
-    public IActionResult LayPdf(int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF", string? lyDo = null)
+    public async Task<IActionResult> LayPdf([FromServices] InNangCao inNangCao, int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF", string? lyDo = null)
     {
         if (soBan < 1 || soBan > 500)
             return BadRequest(new { message = "Số bản phải từ 1 đến 500" });
@@ -132,6 +132,8 @@ public class InAnController : ControllerBase
                 if (tep == null) return Conflict(new { message = "Tệp đã duyệt bị thiếu hoặc không khớp." });
                 duLieuByte = tep;
             }
+            else if (deThi.CacCauHoi.Any(c => NoiDungDe.NangCao(c.NoiDung) || c.CacDapAn.Any(a => NoiDungDe.NangCao(a.NoiDung))))
+                duLieuByte = await inNangCao.TaoPdf(deThi, HttpContext.RequestAborted);
             else duLieuByte = _pdf.TaoPdfDeThi(deThi);
         }
         catch (Exception loi)

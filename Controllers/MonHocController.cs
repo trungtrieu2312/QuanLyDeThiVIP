@@ -45,6 +45,7 @@ public class MonHocController : ControllerBase
             return BadRequest(new { message = "Bộ môn không tồn tại" });
 
         int id = _monHoc.Them(ma, yeuCau.Ten.Trim(), yeuCau.MaBoMon.Value);
+        HttpContext.Items["MaDoiTuong"] = id;
         return CreatedAtAction(nameof(LayTheoId), new { id }, _monHoc.LayTheoId(id));
     }
 

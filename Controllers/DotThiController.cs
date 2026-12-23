@@ -41,6 +41,7 @@ public class DotThiController : ControllerBase
         if (loi != null) return BadRequest(new { message = loi });
 
         int id = _dotThi.Them(yeuCau.Ten.Trim(), yeuCau.NamHoc.Trim(), yeuCau.HocKy, yeuCau.NgayBatDau, yeuCau.NgayKetThuc);
+        HttpContext.Items["MaDoiTuong"] = id;
         return CreatedAtAction(nameof(LayTheoId), new { id }, _dotThi.LayTheoId(id));
     }
 

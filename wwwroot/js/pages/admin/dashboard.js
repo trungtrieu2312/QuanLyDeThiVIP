@@ -147,12 +147,15 @@ function batDau() {
     const chenhLech = diem[11].n - diem[10].n;
     $('delta').textContent =
       `${diem[11].label} so với ${diem[10].label}: ${chenhLech > 0 ? '+' : ''}${chenhLech} đề`;
-    const dong = diem.map((p, i) => `${i * 67 + 35},${155 - (120 * p.n) / dinh}`).join(' ');
-    dauRa.innerHTML = `<svg viewBox="0 0 807 192" role="img" aria-label="Số đề trong 12 tháng"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#208cf7" stop-opacity=".28"/><stop offset="1" stop-color="#208cf7" stop-opacity=".03"/></linearGradient></defs>
-    ${[35, 75, 115, 155].map((y) => `<path d="M35 ${y}h737" stroke="var(--border)" stroke-dasharray="4 4"/>`).join('')}
-    <polygon points="35,155 ${dong} 772,155" fill="url(#fill)"/><polyline points="${dong}" fill="none" stroke="#1881f2" stroke-width="3" stroke-linejoin="round"/>
-    ${diem.map((p, i) => `<g transform="translate(${35 + 67 * i} 0)" fill="currentColor" text-anchor="middle" font-size="12"><circle cy="${155 - (120 * p.n) / dinh}" r="4" fill="#fff" stroke="#0876eb" stroke-width="3"/><text y="${141 - (120 * p.n) / dinh}">${p.n}</text><text y="180">${p.label}</text></g>`).join('')}</svg>`;
-    dauRa.scrollLeft = dauRa.scrollWidth;
+    dauRa.innerHTML = diem
+      .map(
+        (m) => `
+      <div class="thang-thi" title="Tháng ${m.label} · ${m.n} đề">
+       <div><span style="height:${Math.max(1, (m.n / dinh) * 82)}%"><b>${m.n}</b></span></div>
+       <small>${m.label}</small>
+      </div>`
+      )
+      .join('');
   }
   async function taiDuLieu() {
     $('refresh').disabled = true;

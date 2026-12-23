@@ -4,6 +4,8 @@ namespace QuanLyDeThiAPI.Models;
 
 public class LichSuDeThi
 {
+    public int? PhienBan { get; set; }
+    public int? BanPdf { get; set; }
     public long Id { get; set; }
     [JsonPropertyName("examId")]
     public int MaDeThi { get; set; }

@@ -193,7 +193,7 @@ function batDau() {
       .map(
         (o) => `
       <div class="opt ${o.isCorrect ? 'correct' : ''}">
-        ${GiaoDien.maHoaHtml(o.label)}. ${GiaoDien.maHoaHtml(o.content)}
+        ${GiaoDien.maHoaHtml(o.label)}. ${NoiDung.hien(o.content)}
         ${o.isCorrect ? '<i class="bi bi-check-circle-fill" style="color: var(--success)"></i>' : ''}
       </div>`
       )
@@ -206,7 +206,7 @@ function batDau() {
           <span class="badge badge-gray">${GiaoDien.maHoaHtml(Nhan.DIFFICULTY[q.difficulty] || q.difficulty)}</span>
           <span class="badge badge-amber">${q.score} điểm</span>
         </div>
-        <div class="q-content">${GiaoDien.maHoaHtml(q.content)}</div>
+        <div class="q-content">${NoiDung.hien(q.content)}</div>
         ${tuyChon}
       </div>`;
   }
@@ -222,7 +222,7 @@ function batDau() {
         return `
         <li class="tl-item">
           <div class="flex items-center wrap gap-8">${Nhan.taoNhan(Nhan.HISTORY_ACTION, h.action)} ${thayDoi}</div>
-          <div class="tl-meta"><i class="bi bi-person"></i> ${GiaoDien.maHoaHtml(h.performerName)} · ${GiaoDien.dinhDangNgayGio(h.createdAt)}</div>
+          <div class="tl-meta"><i class="bi bi-person"></i> ${GiaoDien.maHoaHtml(h.performerName)} · ${GiaoDien.dinhDangNgayGio(h.createdAt, true)}${h.banPdf ? ' · PDF V' + h.banPdf : h.phienBan ? ' · v' + h.phienBan : ''}</div>
           ${h.comment ? `<div class="tl-comment">${GiaoDien.maHoaHtml(h.comment)}</div>` : ''}
         </li>`;
       })

@@ -15,11 +15,12 @@ public class DichVuToken
         _cauHinh = cauHinh;
     }
 
-    public (string Token, DateTime ExpiresAt) TaoToken(NguoiDung nguoiDung)
+    public (string Token, DateTime ExpiresAt) TaoToken(NguoiDung nguoiDung, string phien)
     {
         // Tên claim ngắn, khớp với cấu hình ở Program.cs
         var thongTinXacThuc = new List<Claim>
         {
+            new("sid", phien),
             new("sub", nguoiDung.Id.ToString()),
             new("email", nguoiDung.Email),
             new("name", nguoiDung.HoTen),

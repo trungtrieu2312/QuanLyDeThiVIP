@@ -18,6 +18,7 @@ trinhTao.Services.AddScoped<MonHocDAL>();
 trinhTao.Services.AddScoped<DotThiDAL>();
 trinhTao.Services.AddScoped<DeThiDAL>();
 trinhTao.Services.AddSingleton<DichVuXuatPdf>();
+trinhTao.Services.AddSingleton<InNangCao>();
 trinhTao.Services.AddHttpContextAccessor();   // để ActivityLogger lấy được người dùng và IP
 trinhTao.Services.AddScoped<NhatKyHoatDongDAL>();
 trinhTao.Services.AddScoped<ThongKeDAL>();
@@ -39,7 +40,9 @@ trinhTao.Services
             OnTokenValidated = nguCanh =>
             {
                 var taiKhoan = nguCanh.HttpContext.RequestServices.GetRequiredService<NguoiDungDAL>();
-                if (!int.TryParse(nguCanh.Principal?.FindFirst("sub")?.Value, out var id)
+                var nhatKy = nguCanh.HttpContext.RequestServices.GetRequiredService<NhatKyHoatDongDAL>();
+                if (nguCanh.Principal?.FindFirst("sid")?.Value is not string phien || nhatKy.DaDangXuat(phien)
+                    || !int.TryParse(nguCanh.Principal?.FindFirst("sub")?.Value, out var id)
                     || taiKhoan.LayTheoId(id) is not { DaKhoa: false } nguoiDung
                     || nguoiDung.TenVaiTro != nguCanh.Principal?.FindFirst("role")?.Value)
                     nguCanh.Fail("Tài khoản đã thay đổi. Hãy đăng nhập lại.");
@@ -112,6 +115,8 @@ ungDung.UseHttpsRedirection();
 ungDung.UseDefaultFiles();   // vào "/" thì tự mở index.html
 ungDung.UseStaticFiles();    // phục vụ file trong wwwroot
 
+ungDung.UseRouting();
+ungDung.UseMiddleware<TruyVet>();
 ungDung.UseAuthentication();   // 1. xác định "bạn là ai" (đọc token)
 ungDung.UseAuthorization();    // 2. kiểm tra "bạn có quyền không"
 

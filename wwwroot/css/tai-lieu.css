@@ -157,4 +157,91 @@
     grid-template-columns: 1fr 1fr;
   }
 }
-.xem-pdf [hidden], .luoi-pdf [hidden] {display:none!important}
+.xem-pdf [hidden],
+.luoi-pdf [hidden] {
+  display: none !important;
+}
+.luoi-pdf #mau h2 {
+  margin-bottom: 12px;
+}
+.luoi-pdf #mau .hint {
+  margin: 0 0 18px;
+  line-height: 1.55;
+}
+.luoi-pdf .cap-pdf {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.luoi-pdf .tep-pdf {
+  position: relative;
+  text-align: center;
+  cursor: pointer;
+  padding: 16px 7px;
+  margin-bottom: 8px;
+  color: var(--primary);
+}
+.tep-pdf i {
+  display: block;
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.tep-pdf small {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 5px;
+}
+.tep-pdf:focus-within,
+.tep-pdf:hover {
+  outline: 2px solid var(--primary);
+}
+.luoi-pdf .tep-pdf input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.luoi-pdf #mau details {
+  margin: 0 0 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.luoi-pdf #mau .nut-pdf {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.luoi-pdf #mau .nut-pdf button {
+  flex: auto;
+}
+.luoi-pdf #bao:empty {
+  display: none;
+}
+.luoi-pdf #chon:not(:empty) {
+  margin-bottom: 12px;
+}
+.luoi-pdf .nen-pdf {
+  min-height: 52vh;
+  gap: 8px;
+  font-size: 14px;
+}
+.luoi-pdf .nen-pdf b {
+  font-size: 17px;
+  color: var(--text);
+}
+@media (min-width: 1001px) {
+  .luoi-pdf {
+    grid-template-columns: minmax(390px, 4fr) minmax(0, 5fr);
+  }
+  .ban-xem {
+    position: sticky;
+    top: 100px;
+    max-height: calc(100dvh - 115px);
+    overflow: auto;
+  }
+}

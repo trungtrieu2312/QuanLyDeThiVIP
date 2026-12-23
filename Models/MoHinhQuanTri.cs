@@ -18,6 +18,8 @@ public class KetQuaPhanTrang<T>
 // Một dòng lịch sử xử lý đề (toàn hệ thống)
 public class BanGhiLichSu
 {
+    public int? PhienBan { get; set; }
+    public int? BanPdf { get; set; }
     public long Id { get; set; }
     [JsonPropertyName("examId")]
     public int MaDeThi { get; set; }
@@ -42,6 +44,9 @@ public class BanGhiLichSu
 // Một dòng nhật ký hoạt động
 public class NhatKyHoatDong
 {
+    public string? MaPhien { get; set; }
+    public string? ThietBi { get; set; }
+    public int? KetQua { get; set; }
     public long Id { get; set; }
     [JsonPropertyName("userId")]
     public int? MaNguoiDung { get; set; }

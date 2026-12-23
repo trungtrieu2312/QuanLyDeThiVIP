@@ -94,7 +94,7 @@ function batDau() {
             : GiaoDien.nhanTrangThai(h.toStatus);
         return `
         <tr>
-          <td style="white-space: nowrap">${GiaoDien.dinhDangNgayGio(h.createdAt)}</td>
+          <td style="white-space: nowrap">${GiaoDien.dinhDangNgayGio(h.createdAt, true)}${h.banPdf ? ' · PDF V' + h.banPdf : h.phienBan ? ' · v' + h.phienBan : ''}</td>
           <td>
             <a href="/admin/exams.html?open=${h.examId}"><b>${GiaoDien.maHoaHtml(h.examCode)}</b></a>
             <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(h.examTitle)}</div>

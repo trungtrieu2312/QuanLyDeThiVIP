@@ -46,6 +46,7 @@ public class BoMonController : ControllerBase
             return BadRequest(new { message = "Mã bộ môn đã tồn tại" });
 
         int id = _boMon.Them(ma, yeuCau.Ten.Trim(), yeuCau.MaKhoa);
+        HttpContext.Items["MaDoiTuong"] = id;
         return CreatedAtAction(nameof(LayTheoId), new { id }, _boMon.LayTheoId(id));
     }
 

@@ -74,6 +74,13 @@ const TRINH_DON = {
       ready: true
     },
     {
+      href: '/admin/dang-nhap.html',
+      icon: 'shield-lock',
+      text: 'Lịch sử đăng nhập',
+      desc: 'Tra cứu phiên đăng nhập và thiết bị',
+      ready: true
+    },
+    {
       href: '/admin/logs.html',
       icon: 'journal-text',
       text: 'Nhật ký hoạt động',
@@ -425,7 +432,15 @@ const BoCuc = {
         confirmText: 'Đăng xuất',
         danger: true
       });
-      if (thanhCong) XacThuc.dangXuat();
+      if (thanhCong) {
+        try {
+          await API.post('/api/auth/logout');
+        } catch (loi) {
+          GiaoDien.baoLoi(loi.message);
+          return;
+        }
+        XacThuc.dangXuat();
+      }
     });
   }
 };

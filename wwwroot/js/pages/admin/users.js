@@ -104,8 +104,8 @@ function batDau() {
     return `
       <tr>
         <td>
-          <span class="person-mark">${GiaoDien.maHoaHtml(u.fullName.trim().split(/\s+/).at(-1).slice(0, 1).toUpperCase())}</span><div><b>${GiaoDien.maHoaHtml(u.fullName)}</b> ${banThan ? '<span class="badge badge-gray">Bạn</span>' : ''}</div>
-          <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(u.email)}</div>
+          <div class="ho-so"><span class="person-mark">${GiaoDien.maHoaHtml(u.fullName.trim().split(/\s+/).at(-1).slice(0, 1).toUpperCase())}</span><div><b>${GiaoDien.maHoaHtml(u.fullName)}</b> ${banThan ? '<span class="badge badge-gray">Bạn</span>' : ''}
+          <div class="text-muted" style="font-size: 13px">${GiaoDien.maHoaHtml(u.email)}</div></div></div>
         </td>
         <td><span class="badge badge-${NHAN_VAI_TRO[u.role] || 'gray'}">${GiaoDien.maHoaHtml(tenVaiTro(u.role))}</span></td>
         <td>${u.departmentId ? GiaoDien.maHoaHtml(tenBoMon(u.departmentId)) : '<span class="text-muted">—</span>'}</td>

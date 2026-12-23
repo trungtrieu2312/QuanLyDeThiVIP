@@ -36,10 +36,10 @@
       : '—';
   },
 
-  dinhDangNgayGio(s) {
+  dinhDangNgayGio(s, hienGiay = false) {
     const d = GiaoDien.sangNgay(s);
     return d
-      ? `${GiaoDien.dinhDangNgay(s)} ${GiaoDien.themSoKhong(d.getHours())}:${GiaoDien.themSoKhong(d.getMinutes())}`
+      ? `${GiaoDien.dinhDangNgay(s)} ${GiaoDien.themSoKhong(d.getHours())}:${GiaoDien.themSoKhong(d.getMinutes())}${hienGiay ? ':' + GiaoDien.themSoKhong(d.getSeconds()) : ''}`
       : '—';
   },
 

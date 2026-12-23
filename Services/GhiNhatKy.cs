@@ -17,7 +17,7 @@ public class GhiNhatKy
 
     // userId: truyền vào khi người dùng chưa đăng nhập (ví dụ lúc đăng nhập). Bỏ trống thì lấy từ token.
     public void Ghi(string hanhDong, string? loaiDoiTuong = null, int? maDoiTuong = null,
-        string? chiTiet = null, int? maNguoiDung = null)
+        string? chiTiet = null, int? maNguoiDung = null, int ketQua = 200, string? phien = null)
     {
         try
         {
@@ -32,10 +32,15 @@ public class GhiNhatKy
 
             var ip = nguCanh?.Connection.RemoteIpAddress?.ToString();
 
-            _khoDuLieu.Them(maTaiKhoan, CatChuoi(hanhDong, 50)!, CatChuoi(loaiDoiTuong, 50), maDoiTuong, CatChuoi(chiTiet, 500), CatChuoi(ip, 45));
+            if (hanhDong is not ("Login" or "LoginFailed" or "LoginBlocked"))
+                phien ??= nguCanh?.User.FindFirst("sid")?.Value;
+            var thietBi = nguCanh?.Request.Headers.UserAgent.ToString();
+            _khoDuLieu.Them(maTaiKhoan, CatChuoi(hanhDong, 50)!, CatChuoi(loaiDoiTuong, 50), maDoiTuong, CatChuoi(chiTiet, 500), CatChuoi(ip, 45), phien, CatChuoi(thietBi, 250), ketQua);
+            if (nguCanh != null) nguCanh.Items["DaGhiNhatKy"] = true;
         }
         catch (Exception ngoaiLe)
         {
+            if (hanhDong == "Logout") throw;
             _boGhiLog.LogError(ngoaiLe, "Không ghi được nhật ký hoạt động");
         }
     }

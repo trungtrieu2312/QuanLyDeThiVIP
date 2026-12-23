@@ -33,20 +33,20 @@ public class XacThucController : ControllerBase
         // Sai email hoặc sai mật khẩu đều trả cùng một thông báo, để không lộ email nào tồn tại
         if (nguoiDung == null || !BCrypt.Net.BCrypt.Verify(yeuCau.MatKhau, nguoiDung.MaBamMatKhau))
         {
-            _ghiNhatKy.Ghi("LoginFailed", "User", nguoiDung?.Id, $"Đăng nhập thất bại: {yeuCau.Email}", nguoiDung?.Id);
+            _ghiNhatKy.Ghi("LoginFailed", "User", nguoiDung?.Id, $"Đăng nhập thất bại: {yeuCau.Email}", nguoiDung?.Id, 401);
             return Unauthorized(new { message = "Email hoặc mật khẩu không đúng" });
         }
 
         if (nguoiDung.DaKhoa)
         {
-            _ghiNhatKy.Ghi("LoginBlocked", "User", nguoiDung.Id, "Tài khoản bị khóa", nguoiDung.Id);
+            _ghiNhatKy.Ghi("LoginBlocked", "User", nguoiDung.Id, "Tài khoản bị khóa", nguoiDung.Id, 403);
             return StatusCode(403, new { message = "Tài khoản đã bị khóa, vui lòng liên hệ quản trị viên" });
         }
 
         _nguoiDung.CapNhatLanDangNhapCuoi(nguoiDung.Id);
-        _ghiNhatKy.Ghi("Login", "User", nguoiDung.Id, "Đăng nhập thành công", nguoiDung.Id);
-
-        var (token, thoiDiemHetHan) = _dichVuToken.TaoToken(nguoiDung);
+        var phien = Guid.NewGuid().ToString("N");
+        var (token, thoiDiemHetHan) = _dichVuToken.TaoToken(nguoiDung, phien);
+        _ghiNhatKy.Ghi("Login", "User", nguoiDung.Id, "Đăng nhập thành công", nguoiDung.Id, phien: phien);
 
         return Ok(new PhanHoiDangNhap
         {
@@ -56,7 +56,14 @@ public class XacThucController : ControllerBase
         });
     }
 
-    // Kiểm tra token: trả về thông tin người đang đăng nhập
+    [HttpPost("logout"), Authorize]
+    public IActionResult DangXuat()
+    {
+        _ghiNhatKy.Ghi("Logout", "User", MaNguoiDungHienTai, "Đăng xuất");
+        return Ok();
+    }
+
+    // Trả về thông tin người đang đăng nhập.
     [HttpGet("me")]
     [Authorize]
     public IActionResult ThongTinCuaToi()

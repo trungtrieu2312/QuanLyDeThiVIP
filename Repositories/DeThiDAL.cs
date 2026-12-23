@@ -128,7 +128,7 @@ public class DeThiDAL
         using var ketNoi = _csdl.TaoKetNoi();
         using var lenh = new MySqlCommand(
             "SELECT h.id, h.exam_id, h.action, h.from_status, h.to_status, h.performed_by, h.comment, " +
-            "h.created_at, u.full_name AS performer_name " +
+            "h.phien_ban,h.ban_pdf,h.created_at, u.full_name AS performer_name " +
             "FROM lich_su_de_thi h JOIN nguoi_dung u ON u.id = h.performed_by " +
             "WHERE h.exam_id = @id ORDER BY h.id", ketNoi);
         lenh.Parameters.AddWithValue("@id", maDeThi);
@@ -139,6 +139,8 @@ public class DeThiDAL
             int nhanXet = boDoc.GetOrdinal("comment");
             danhSach.Add(new LichSuDeThi
             {
+                PhienBan = boDoc["phien_ban"] is DBNull ? null : boDoc.GetInt32("phien_ban"),
+                BanPdf = boDoc["ban_pdf"] is DBNull ? null : boDoc.GetInt32("ban_pdf"),
                 Id = boDoc.GetInt64("id"),
                 MaDeThi = boDoc.GetInt32("exam_id"),
                 HanhDong = boDoc.GetString("action"),
@@ -215,7 +217,7 @@ public class DeThiDAL
         {
             lenh.CommandText =
                 "SELECT h.id, h.exam_id, e.code, e.title, h.action, h.from_status, h.to_status, " +
-                "h.comment, h.created_at, u.full_name AS performer_name " + sqlCoSo + TaoDieuKien(lenh) +
+                "h.comment, h.phien_ban,h.ban_pdf,h.created_at, u.full_name AS performer_name " + sqlCoSo + TaoDieuKien(lenh) +
                 $"ORDER BY h.id DESC LIMIT {kichThuocTrang} OFFSET {(trang - 1) * kichThuocTrang}";
 
             using var boDoc = lenh.ExecuteReader();
@@ -225,6 +227,8 @@ public class DeThiDAL
                 int nhanXet = boDoc.GetOrdinal("comment");
                 ketQua.DanhSach.Add(new BanGhiLichSu
                 {
+                    PhienBan = boDoc["phien_ban"] is DBNull ? null : boDoc.GetInt32("phien_ban"),
+                    BanPdf = boDoc["ban_pdf"] is DBNull ? null : boDoc.GetInt32("ban_pdf"),
                     Id = boDoc.GetInt64("id"),
                     MaDeThi = boDoc.GetInt32("exam_id"),
                     MaDe = boDoc.GetString("code"),
@@ -250,7 +254,7 @@ public class DeThiDAL
         using var ketNoi = _csdl.TaoKetNoi();
         using var lenh = new MySqlCommand(
             "SELECT h.id, h.exam_id, e.code, e.title, s.name AS subject_name, " +
-            "h.action, h.to_status, h.comment, h.created_at, u.full_name AS performer_name " +
+            "h.action, h.to_status, h.comment, h.phien_ban,h.ban_pdf,h.created_at, u.full_name AS performer_name " +
             "FROM lich_su_de_thi h " +
             "JOIN de_thi e ON e.id = h.exam_id " +
             "JOIN mon_hoc s ON s.id = e.subject_id " +
@@ -444,8 +448,8 @@ public class DeThiDAL
         string hanhDong, string? tu, string den, int maNguoiDung, string? nhanXet)
     {
         using var lenh = new MySqlCommand(
-            "INSERT INTO lich_su_de_thi (exam_id, action, from_status, to_status, performed_by, comment) " +
-            "VALUES (@exam, @action, @from, @to, @user, @comment)", ketNoi, giaoDich);
+            "INSERT INTO lich_su_de_thi (exam_id, action, from_status, to_status, performed_by, comment,phien_ban,ban_pdf) " +
+            "SELECT id, @action, @from, @to, @user, @comment,phien_ban,NULLIF(ban_pdf,0) FROM de_thi WHERE id=@exam", ketNoi, giaoDich);
         lenh.Parameters.AddWithValue("@exam", maDeThi);
         lenh.Parameters.AddWithValue("@action", hanhDong);
         lenh.Parameters.AddWithValue("@from", (object?)tu ?? DBNull.Value);

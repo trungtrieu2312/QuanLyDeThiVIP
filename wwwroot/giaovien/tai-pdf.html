@@ -19,6 +19,13 @@
       </header>
       <div class="luoi-pdf">
         <form id="mau" class="card">
+          <h2>1. Chọn tài liệu</h2>
+          <div class="cap-pdf">
+            <label class="tep-pdf"><i class="bi bi-file-earmark-pdf"></i>Đề thi *<input name="de" type="file" accept=".pdf" required><small>Chọn hoặc thả tệp</small></label>
+            <label class="tep-pdf"><i class="bi bi-file-earmark-check"></i>Đáp án<input name="dapAn" type="file" accept=".pdf"><small>Không bắt buộc</small></label>
+          </div>
+          <p class="hint">PDF không mật khẩu · Tối đa 20 MB và 300 trang mỗi tệp. Khi thay đề, chọn lại cả đáp án nếu có.</p>
+          <h2>2. Thông tin đề</h2>
           <label
             >Tên đề thi<input
               class="form-control"
@@ -67,26 +74,21 @@
                 value="10"
             /></label>
           </div>
-          <label class="tep-pdf"
-            >Đề thi · PDF bắt buộc<input name="de" type="file" accept=".pdf" required
-          /></label>
-          <label class="tep-pdf">Đáp án · Không bắt buộc<input name="dapAn" type="file" accept=".pdf" /></label>
-          <p class="hint">Mỗi tệp tối đa 20 MB và 300 trang. Bản mới cần đính kèm lại cả đáp án nếu có.</p>
-          <label>Ghi chú<textarea class="form-control" name="ghiChu" maxlength="2000" rows="2"></textarea></label>
+          <details><summary>Thêm ghi chú</summary><label>Ghi chú<textarea class="form-control" name="ghiChu" maxlength="2000" rows="2"></textarea></label></details>
           <div class="nut-pdf">
             <button class="btn btn-secondary" type="submit">Lưu nháp</button
             ><button id="gui" class="btn" type="submit">Lưu và gửi duyệt</button>
           </div>
           <p role="status" id="bao"></p>
         </form>
-        <section class="card">
+        <section class="card ban-xem">
           <div class="hang-pdf">
             <h2>Xem trước</h2>
             <a id="mo" hidden target="_blank" rel="noopener">Mở riêng ↗</a>
           </div>
           <div id="chon" class="nut-pdf"></div>
           <div id="trong" class="nen-pdf">
-            <i class="bi bi-file-earmark-text"></i>Chọn tệp để kiểm tra nội dung trước khi gửi.
+            <i class="bi bi-file-earmark-text"></i><b>Chưa chọn tài liệu</b>Đề thi và đáp án sẽ hiển thị riêng tại đây.
           </div>
           <iframe class="khung-pdf" hidden id="khung" title="Xem trước tệp đã chọn"></iframe>
           <div id="cu"></div>

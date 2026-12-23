@@ -64,12 +64,12 @@ public class QuanTriController : ControllerBase
     [HttpGet("logs")]
     public IActionResult LayNhatKy([FromQuery(Name = "userId")] int? maNguoiDung, [FromQuery(Name = "action")] string? hanhDong,
         [FromQuery(Name = "keyword")] string? tuKhoa, [FromQuery(Name = "from")] DateTime? tu, [FromQuery(Name = "to")] DateTime? den,
-        [FromQuery(Name = "page")] int trang = 1, [FromQuery(Name = "pageSize")] int kichThuocTrang = 20)
+        [FromQuery(Name = "page")] int trang = 1, [FromQuery(Name = "pageSize")] int kichThuocTrang = 20, bool dangNhap = false, string? ketQua = null)
     {
         if (tu.HasValue && den.HasValue && tu > den)
             return BadRequest(new { message = "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc" });
 
-        return Ok(_nhatKy.TimKiem(maNguoiDung, hanhDong, tuKhoa, tu, den, trang, kichThuocTrang));
+        return Ok(_nhatKy.TimKiem(maNguoiDung, hanhDong, tuKhoa, tu, den, trang, kichThuocTrang, dangNhap, ketQua));
     }
 
     // Các loại hành động đã có trong nhật ký (để làm ô chọn lọc)

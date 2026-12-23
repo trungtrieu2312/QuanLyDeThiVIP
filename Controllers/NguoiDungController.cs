@@ -61,7 +61,7 @@ public class NguoiDungController : ControllerBase
         var maBam = BCrypt.Net.BCrypt.HashPassword(yeuCau.MatKhau);
         int id = _nguoiDung.Them(yeuCau.HoTen.Trim(), email, maBam, yeuCau.VaiTro, maBoMon);
 
-        _ghiNhatKy.Ghi("CreateUser", "User", id, $"Tạo tài khoản {email} (vai trò {yeuCau.VaiTro})");
+        _ghiNhatKy.Ghi("CreateUser", "User", id, $"Tạo tài khoản {email} (vai trò {yeuCau.VaiTro})", ketQua: 201);
 
         return CreatedAtAction(nameof(LayTheoId), new { id }, ChuyenSangDto(_nguoiDung.LayTheoId(id)!));
     }
@@ -103,7 +103,7 @@ public class NguoiDungController : ControllerBase
         _nguoiDung.DatTrangThaiKhoa(id, yeuCau.DaKhoa);
 
         _ghiNhatKy.Ghi(yeuCau.DaKhoa ? "LockUser" : "UnlockUser", "User", id, $"{(yeuCau.DaKhoa ? "Khóa" : "Mở khóa")} tài khoản");
-        
+
         return Ok(new { message = yeuCau.DaKhoa ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản" });
     }
 

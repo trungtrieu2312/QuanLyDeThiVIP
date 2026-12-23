@@ -17,8 +17,7 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
         <input type="radio" name="correct-${i}" data-q="${i}" data-o="${j}" data-field="correct"
                ${dapAn.isCorrect ? 'checked' : ''} title="Chọn làm đáp án đúng">
         <span class="opt-label">${chuCai(j)}</span>
-        <input class="form-control" data-q="${i}" data-o="${j}" data-field="optContent"
-               value="${GiaoDien.maHoaHtml(dapAn.content)}" placeholder="Nội dung đáp án ${chuCai(j)}">
+        ${oSoan(dapAn.content, i, j)}
         <button type="button" class="btn-icon" data-act="delopt" data-q="${i}" data-o="${j}" title="Xóa đáp án"
                 ${cauHoi.options.length <= 2 ? 'disabled style="opacity: .3; cursor: not-allowed"' : ''}><i class="bi bi-x-lg"></i></button>
       </div>`
@@ -59,9 +58,21 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
       </div>
       <div class="question-error"></div><div class="q-card-body">
         <div class="form-group">
-          <textarea class="form-control" rows="3" data-q="${i}" data-field="content" placeholder="Nhập nội dung câu hỏi">${GiaoDien.maHoaHtml(cauHoi.content)}</textarea>
+          ${oSoan(cauHoi.content, i)}
         </div>
         ${tuyChon}
       </div>
     </div>`;
+}
+
+function oSoan(noiDung, i, j) {
+  const dapAn = j !== undefined;
+  const viTri = `data-q="${i}" ${dapAn ? 'data-o="' + j + '"' : ''}`;
+  const ten = dapAn ? 'Đáp án ' + chuCai(j) : 'Câu hỏi';
+  const o = NoiDung.laNangCao(noiDung)
+    ? `<div class="ban-soan">${NoiDung.hien(noiDung)}</div>`
+    : dapAn
+      ? `<input class="form-control" ${viTri} data-field="optContent" value="${GiaoDien.maHoaHtml(noiDung)}" placeholder="Nội dung đáp án ${chuCai(j)}">`
+      : `<textarea class="form-control" rows="3" ${viTri} data-field="content" placeholder="Nhập nội dung câu hỏi">${GiaoDien.maHoaHtml(noiDung)}</textarea>`;
+  return `<div class="o-soan">${o}<button type="button" data-soan ${viTri} title="Soạn nâng cao · ${ten}" aria-label="Soạn nâng cao · ${ten}"><i class="bi bi-pencil-square"></i>${dapAn ? '' : ' Soạn nâng cao'}</button></div>`;
 }

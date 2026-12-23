@@ -14,6 +14,37 @@ const Nhan = {
 
   // Hành động trong nhật ký hoạt động (bảng activity_logs)
   LOG_ACTION: {
+    Logout: { text: 'Đăng xuất', cls: 'gray', icon: 'box-arrow-right' },
+    ...Object.fromEntries(
+      Object.entries({
+        TaoBoMon: 'Tạo bộ môn',
+        SuaBoMon: 'Sửa bộ môn',
+        DatTruongBoMon: 'Gán trưởng bộ môn',
+        TrangThaiBoMon: 'Trạng thái bộ môn',
+        TaoDotThi: 'Tạo đợt thi',
+        SuaDotThi: 'Sửa đợt thi',
+        TrangThaiDotThi: 'Đóng/mở đợt thi',
+        TaoMon: 'Tạo môn học',
+        SuaMon: 'Sửa môn học',
+        TrangThaiMon: 'Trạng thái môn học',
+        XemNhatKy: 'Xem nhật ký',
+        XemLichSuIn: 'Xem lịch sử in',
+        XemLichSu: 'Xem lịch sử xử lý',
+        TaoDe: 'Tạo đề',
+        SuaDe: 'Sửa đề',
+        GuiDuyet: 'Gửi duyệt',
+        DuyetDe: 'Duyệt đề',
+        TraDe: 'Yêu cầu sửa',
+        KiemTraIn: 'Kiểm tra in',
+        SanSangIn: 'Sẵn sàng in',
+        XemDe: 'Xem hồ sơ đề',
+        TaiLenPdf: 'Tải lên PDF',
+        XemPdf: 'Xem PDF',
+        XemDapAn: 'Xem đáp án',
+        LuuKhoa: 'Lưu khoa',
+        TrangThaiKhoa: 'Trạng thái khoa'
+      }).map(([ma, ten]) => [ma, { text: ten, cls: 'blue', icon: 'journal-text' }])
+    ),
     Login: { text: 'Đăng nhập', cls: 'green', icon: 'box-arrow-in-right' },
     LoginFailed: { text: 'Đăng nhập thất bại', cls: 'red', icon: 'x-octagon' },
     LoginBlocked: { text: 'Đăng nhập bị chặn', cls: 'amber', icon: 'lock' },

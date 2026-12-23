@@ -35,6 +35,8 @@ async function khoiTao() {
     o.diem.value = de.totalScore;
     o.loai.value = de.examType;
     o.ghiChu.value = de.notes || '';
+    if (de.notes) o.ghiChu.closest('details').open = true;
+    lay('trong').style.display = 'none';
     xemPdf(lay('cu'), de);
   }
   mau.oninput = () => (daSua = true);
@@ -46,6 +48,9 @@ async function khoiTao() {
   });
   for (const tep of [o.de, o.dapAn])
     tep.onchange = () => {
+      daSua = true;
+      const ten = tep.nextElementSibling;
+      ten.textContent = tep === o.de ? 'Chọn hoặc thả tệp' : 'Không bắt buộc';
       const khung = lay('khung'),
         mo = lay('mo');
       lay('chon').replaceChildren();
@@ -59,11 +64,14 @@ async function khoiTao() {
           GiaoDien.baoLoi('Chọn PDF tối đa 20 MB');
           continue;
         }
+        truong.nextElementSibling.textContent = file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' MB';
+        if (truong === o.de && !o.tieuDe.value) o.tieuDe.value = file.name.slice(0, -4).slice(0, 200);
         const nut = document.createElement('button');
         nut.type = 'button';
         nut.className = 'btn btn-secondary';
         nut.textContent = truong === o.de ? 'Đề thi' : 'Đáp án';
         nut.onclick = () => {
+          for (const n of lay('chon').children) n.classList.toggle('btn-secondary', n !== nut);
           lay('trong').style.display = 'none';
           ganTep(khung, new Blob([file], { type: 'application/pdf' }), mo);
         };

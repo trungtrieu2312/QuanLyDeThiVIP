@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/css/Style.css?v=clinical4">
 </head>
 <body>
-    <main id="content">
+    <main id="content" class="du-lieu logs">
         <div class="page-header">
             <div>
                 <h1>Nhật ký hoạt động</h1>
@@ -20,8 +20,9 @@
         <div class="toolbar">
             <div class="input-icon grow">
                 <i class="bi bi-search"></i>
-                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo nội dung hoặc tên người dùng">
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tên, nội dung, IP hoặc mã phiên">
             </div>
+            <select id="f-kq" class="form-control" aria-label="Kết quả"><option value="">Tất cả kết quả</option><option value="dat">Thành công</option><option value="loi">Thất bại</option></select>
             <select id="f-action" class="form-control"><option value="">Tất cả hành động</option></select>
             <select id="f-user" class="form-control"><option value="">Tất cả người dùng</option></select>
             <label class="flex items-center gap-8 text-muted">Từ <input id="f-from" type="date" class="form-control"></label>
@@ -36,9 +37,9 @@
                         <tr>
                             <th>Thời gian</th>
                             <th>Người dùng</th>
-                            <th>Hành động</th>
+                            <th>Hành động và kết quả</th>
                             <th>Chi tiết</th>
-                            <th>Địa chỉ IP</th>
+                            <th>IP và thiết bị</th>
                         </tr>
                     </thead>
                     <tbody id="rows"></tbody>
@@ -53,5 +54,6 @@
     <script src="/js/layout.js?v=clinical5"></script>
     <script src="/js/tables.js?v=clinical4"></script>
     <script type="module" src="/js/pages/admin/logs.js"></script>
-</body>
+    <script type="module" src="/js/bang-nho.js"></script>
+  </body>
 </html>
