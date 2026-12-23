@@ -65,9 +65,27 @@ public class KhoPdf
         catch { HuyBanTam(ketQua); throw; }
     }
 
-    public void HuyBanTam(BanPdf ban)
+    public void XoaBanNhap(string thuMuc, int nguoiTao)
     {
-        var dich = Path.Combine(_goc, ban.ThuMuc);
+        // Chỉ chấp nhận cấu trúc do Luu tạo, không đi qua đường dẫn liên kết.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(thuMuc,
+            $@"\AKhoa-[0-9]+/BM-[0-9]+/GV-{nguoiTao}/[0-9a-f]{{32}}/V[0-9]+\z"))
+            throw new InvalidDataException("Thư mục PDF không hợp lệ.");
+        var dich = _goc;
+        foreach (var phan in thuMuc.Split('/'))
+        {
+            dich = Path.Combine(dich, phan);
+            if (!Directory.Exists(dich)) return;
+            if ((File.GetAttributes(dich) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Thư mục PDF là liên kết.");
+        }
+        XoaTep(dich);
+    }
+
+    public void HuyBanTam(BanPdf ban) => XoaTep(Path.Combine(_goc, ban.ThuMuc));
+
+    private static void XoaTep(string dich)
+    {
         File.Delete(Path.Combine(dich, "DeThi.pdf"));
         File.Delete(Path.Combine(dich, "DapAn.pdf"));
         Directory.Delete(dich);

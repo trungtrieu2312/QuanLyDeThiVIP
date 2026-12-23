@@ -37,27 +37,34 @@ public class DeThiController : ControllerBase
     [HttpGet]
     [Authorize(Roles = VaiTroHeThong.GiaoVien)]
     public IActionResult LayDeCuaToi([FromQuery(Name = "keyword")] string? tuKhoa, [FromQuery(Name = "subjectId")] int? maMonHoc,
-        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai,
-        [FromQuery] bool thungRac = false)
+        [FromQuery(Name = "examPeriodId")] int? maDotThi, [FromQuery(Name = "status")] string? trangThai)
     {
-        return Ok(_deThi.TimKiem(MaNguoiDungHienTai, tuKhoa, maMonHoc, maDotThi, trangThai, thungRac: thungRac));
+        return Ok(_deThi.TimKiem(MaNguoiDungHienTai, tuKhoa, maMonHoc, maDotThi, trangThai));
     }
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = VaiTroHeThong.GiaoVien)]
-    public IActionResult XoaDeNhap(int id, [FromQuery] int phienBan)
-        => ChuyenDeNhap(id, phienBan, khoiPhuc: false);
-
-    [HttpPost("{id:int}/restore")]
-    [Authorize(Roles = VaiTroHeThong.GiaoVien)]
-    public IActionResult KhoiPhucDeNhap(int id, [FromQuery] int phienBan)
-        => ChuyenDeNhap(id, phienBan, khoiPhuc: true);
-
-    private IActionResult ChuyenDeNhap(int id, int phienBan, bool khoiPhuc)
+    public IActionResult XoaDeNhap(int id, [FromQuery] int phienBan, [FromServices] KhoPdf kho,
+        [FromServices] GhiNhatKy nhatKy, [FromServices] ILogger<DeThiController> log)
     {
         if (phienBan < 1) return BadRequest(new { message = "Thiếu phiên bản đề thi." });
-        if (!_deThi.ChuyenDeNhap(id, MaNguoiDungHienTai, phienBan, khoiPhuc))
+        var thuMuc = _deThi.XoaDeNhap(id, MaNguoiDungHienTai, phienBan);
+        if (thuMuc == null)
             return Conflict(new { message = "Đề đã thay đổi hoặc không còn là bản nháp của bạn. Hãy kiểm tra lại danh sách." });
+
+        // Chỉ dọn tệp sau khi giao dịch MySQL thành công.
+        bool conTep = false;
+        foreach (var muc in thuMuc)
+        {
+            try { kho.XoaBanNhap(muc, MaNguoiDungHienTai); }
+            catch (Exception loi) when (loi is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                log.LogError(loi, "Không dọn được PDF đề {Id} trong {ThuMuc}", id, muc);
+                conTep = true;
+            }
+        }
+        nhatKy.Ghi("XoaDeNhap", "Exam", id, conTep ? "Cần kiểm tra tệp PDF còn lại" : null);
+        if (conTep) return Ok(new { warning = "Đề đã xóa nhưng chưa dọn hết tệp PDF. Hãy báo quản trị viên." });
         return NoContent();
     }
 

@@ -44,7 +44,7 @@ public class BaoCaoRepository(TroGiupCSDL cs, PhanQuyenService quyen)
         if (quyen.GiaoVien) gv = Toi;
         var args = new object[] { bm, mon, dot, gv, khoa };
         string loc = " WHERE (@p0=0 OR m.department_id=@p0) AND (@p1=0 OR m.id=@p1) AND (@p2=0 OR d.id=@p2) AND (@p3=0 OR u.id=@p3) AND (@p4=0 OR b.khoa_id=@p4)";
-        string tu = " FROM de_thi e JOIN mon_hoc m ON m.id=e.subject_id AND e.deleted_at IS NULL JOIN bo_mon b ON b.id=m.department_id JOIN nguoi_dung u ON u.id=e.created_by LEFT JOIN dot_thi d ON d.id=e.exam_period_id ";
+        string tu = " FROM de_thi e JOIN mon_hoc m ON m.id=e.subject_id JOIN bo_mon b ON b.id=m.department_id JOIN nguoi_dung u ON u.id=e.created_by LEFT JOIN dot_thi d ON d.id=e.exam_period_id ";
         var data = new Dictionary<string, List<Dictionary<string, object?>>>();
         data["Tiến độ"] = k.Doc("""
             SELECT b.name 'Bộ môn',m.name 'Môn',d.name 'Đợt',u.full_name 'Giáo viên',p.so_de 'Yêu cầu',

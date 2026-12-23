@@ -14,7 +14,7 @@ public class KhoaRepository(TroGiupCSDL csdl)
               (SELECT COUNT(*) FROM bo_mon b WHERE b.khoa_id=k.id),
               (SELECT COUNT(*) FROM nguoi_dung u JOIN bo_mon b ON b.id=u.department_id
                JOIN vai_tro v ON v.id=u.role_id WHERE b.khoa_id=k.id AND v.name='GiaoVien'),
-              (SELECT COUNT(*) FROM de_thi e JOIN mon_hoc m ON e.subject_id=m.id AND e.deleted_at IS NULL
+              (SELECT COUNT(*) FROM de_thi e JOIN mon_hoc m ON e.subject_id=m.id
                JOIN bo_mon b ON m.department_id=b.id WHERE b.khoa_id=k.id)
             FROM khoa k ORDER BY k.name
             """, ketNoi);

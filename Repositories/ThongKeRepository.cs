@@ -17,7 +17,7 @@ public class ThongKeRepository
         using var ketNoi = _csdl.TaoKetNoi();
 
         // Bảo đảm trạng thái nào cũng có mặt (kể cả khi chưa có đề nào), theo đúng thứ tự quy trình
-        var theoTrangThai = DocCapGiaTri(ketNoi, "SELECT status, COUNT(*) FROM de_thi WHERE deleted_at IS NULL GROUP BY status")
+        var theoTrangThai = DocCapGiaTri(ketNoi, "SELECT status, COUNT(*) FROM de_thi GROUP BY status")
             .ToDictionary(x => x.Ten, x => x.SoLuong);
         var thuTuTrangThai = new[]
         {
@@ -32,7 +32,7 @@ public class ThongKeRepository
             TongBoMon = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM bo_mon"),
             TongMonHoc = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM mon_hoc"),
             TongDotThi = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM dot_thi"),
-            TongDeThi = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM de_thi WHERE deleted_at IS NULL"),
+            TongDeThi = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM de_thi"),
             SoLanIn = LayGiaTri(ketNoi, "SELECT COUNT(*) FROM nhat_ky_in"),
             TongSoBanIn = LayGiaTri(ketNoi, "SELECT COALESCE(SUM(copies), 0) FROM nhat_ky_in"),
 
@@ -42,17 +42,17 @@ public class ThongKeRepository
                 "SELECT d.name, COUNT(e.id) " +
                 "FROM bo_mon d " +
                 "LEFT JOIN mon_hoc s ON s.department_id = d.id " +
-                "LEFT JOIN de_thi e ON e.deleted_at IS NULL AND e.subject_id = s.id " +
+                "LEFT JOIN de_thi e ON e.subject_id = s.id " +
                 "GROUP BY d.id, d.name ORDER BY d.name"),
 
             DeTheoMonHoc = DocCapGiaTri(ketNoi,
                 "SELECT s.name, COUNT(e.id) AS c " +
-                "FROM mon_hoc s JOIN de_thi e ON e.deleted_at IS NULL AND e.subject_id = s.id " +
+                "FROM mon_hoc s JOIN de_thi e ON e.subject_id = s.id " +
                 "GROUP BY s.id, s.name ORDER BY c DESC, s.name LIMIT 10"),
 
             DeTheoGiaoVien = DocCapGiaTri(ketNoi,
                 "SELECT u.full_name, COUNT(e.id) AS c " +
-                "FROM nguoi_dung u JOIN de_thi e ON e.deleted_at IS NULL AND e.created_by = u.id " +
+                "FROM nguoi_dung u JOIN de_thi e ON e.created_by = u.id " +
                 "GROUP BY u.id, u.full_name ORDER BY c DESC, u.full_name LIMIT 10"),
 
             NguoiDungTheoVaiTro = DocCapGiaTri(ketNoi,
