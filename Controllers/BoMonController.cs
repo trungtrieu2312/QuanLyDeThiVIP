@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -11,11 +11,11 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]   // mọi người đã đăng nhập được xem; thêm/sửa chỉ Admin (đặt riêng từng hàm)
 public class BoMonController : ControllerBase
 {
-    private readonly KhoaDAL _khoa;
-    private readonly BoMonDAL _boMon;
-    private readonly NguoiDungDAL _nguoiDung;
+    private readonly KhoaRepository _khoa;
+    private readonly BoMonRepository _boMon;
+    private readonly NguoiDungRepository _nguoiDung;
 
-    public BoMonController(KhoaDAL khoa, BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
+    public BoMonController(KhoaRepository khoa, BoMonRepository danhSachBoMon, NguoiDungRepository danhSachNguoiDung)
     {
         _khoa = khoa;
         _boMon = danhSachBoMon;

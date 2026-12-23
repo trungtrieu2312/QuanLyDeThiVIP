@@ -20,7 +20,7 @@ Chạy ứng dụng ASP.NET Core và truy cập qua HTTP hoặc HTTPS. Các tran
 
 ## Trang soạn đề
 
-Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. questions.js quản lý kiểu câu hỏi và tính điểm. question-view.js dựng giao diện từng câu. exam-validation.js thu thập dữ liệu và kiểm tra điều kiện lưu, gửi duyệt. Khi đổi quy tắc tính điểm, kiểm tra cả trường hợp lưu nháp và gửi duyệt.
+Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. Các mô-đun dùng chung nằm trong js/modules/de-thi. cau-hoi.js quản lý kiểu câu hỏi và tính điểm. hien-thi-cau-hoi.js dựng giao diện từng câu. kiem-tra-de.js thu thập dữ liệu và kiểm tra điều kiện lưu, gửi duyệt. Khi đổi quy tắc tính điểm, kiểm tra cả trường hợp lưu nháp và gửi duyệt.
 
 ## Thêm trang mới
 

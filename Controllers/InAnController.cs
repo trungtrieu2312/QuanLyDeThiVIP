@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.Models;
 using QuanLyDeThiAPI.Repositories;
@@ -15,11 +15,11 @@ public class InAnController : ControllerBase
     private static readonly string[] TrangThaiHienThi =
         { TrangThaiDeThi.DaDuyet, TrangThaiDeThi.SanSangIn, TrangThaiDeThi.DaIn };
 
-    private readonly DeThiDAL _deThi;
+    private readonly DeThiRepository _deThi;
     private readonly DichVuXuatPdf _pdf;
     private readonly GhiNhatKy _ghiNhatKy;
 
-    public InAnController(KhoPdf kho, DeThiDAL danhSachDeThi, DichVuXuatPdf pdf, GhiNhatKy nhatKy)
+    public InAnController(KhoPdf kho, DeThiRepository danhSachDeThi, DichVuXuatPdf pdf, GhiNhatKy nhatKy)
     {
         _kho = kho;
         _deThi = danhSachDeThi;
@@ -105,7 +105,7 @@ public class InAnController : ControllerBase
     // GET /api/printing/1/pdf?copies=3&outputType=PDF     (tải file về)
     // GET /api/printing/1/pdf?copies=3&outputType=Print   (mở trong trình duyệt để in)
     [HttpGet("{id:int}/pdf")]
-    public async Task<IActionResult> LayPdf([FromServices] InNangCao inNangCao, int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF", string? lyDo = null)
+    public async Task<IActionResult> LayPdf([FromServices] InNangCao inNangCao, int id, [FromQuery(Name = "copies")] int soBan = 1, [FromQuery(Name = "outputType")] string loaiDauRa = "PDF", string? lyDo = null, int? ma = null)
     {
         if (soBan < 1 || soBan > 500)
             return BadRequest(new { message = "Số bản phải từ 1 đến 500" });
@@ -118,6 +118,7 @@ public class InAnController : ControllerBase
         if (deThi.TrangThai != TrangThaiDeThi.SanSangIn && deThi.TrangThai != TrangThaiDeThi.DaIn)
             return BadRequest(new { message = "Chỉ in hoặc xuất PDF được đề đã xác nhận đủ điều kiện in" });
 
+        if (ma.HasValue && !MaDeController.ApDung(HttpContext.RequestServices.GetRequiredService<TroGiupCSDL>(), deThi, ma.Value)) return NotFound();
         lyDo = lyDo?.Trim();
         if (lyDo?.Length > 300 || (deThi.TrangThai == TrangThaiDeThi.DaIn && string.IsNullOrWhiteSpace(lyDo)))
             return BadRequest(new { message = "Hãy nhập lý do in lại, tối đa 300 ký tự." });
@@ -144,7 +145,9 @@ public class InAnController : ControllerBase
 
         try
         {
-            _deThi.GhiNhanIn(id, deThi.TrangThai, MaNguoiDungHienTai, soBan, loaiDauRa, deThi.BanDuyet, lyDo);
+            string? ghiChu = ma == null ? lyDo : $"Mã {ma} · {lyDo}".Trim();
+            _deThi.GhiNhanIn(id, deThi.TrangThai, MaNguoiDungHienTai, soBan, loaiDauRa, deThi.BanDuyet,
+                ghiChu?.Length > 300 ? ghiChu[..300] : ghiChu);
         }
         catch (InvalidOperationException)
         {

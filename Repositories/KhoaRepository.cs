@@ -4,7 +4,7 @@ namespace QuanLyDeThiAPI.Repositories;
 
 public record Khoa(int Id, string Ma, string Ten, bool HoatDong, int SoBoMon, int SoGiaoVien, int SoDe);
 
-public class KhoaDAL(TroGiupCSDL csdl)
+public class KhoaRepository(TroGiupCSDL csdl)
 {
     public List<Khoa> LayTatCa()
     {

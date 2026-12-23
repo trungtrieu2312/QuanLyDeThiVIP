@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -13,11 +13,11 @@ namespace QuanLyDeThiAPI.Controllers;
 public class DuyetDeController : ControllerBase
 {
     private readonly KhoPdf _kho;
-    private readonly DeThiDAL _deThi;
-    private readonly BoMonDAL _boMon;
-    private readonly NguoiDungDAL _nguoiDung;
+    private readonly DeThiRepository _deThi;
+    private readonly BoMonRepository _boMon;
+    private readonly NguoiDungRepository _nguoiDung;
 
-    public DuyetDeController(KhoPdf kho, DeThiDAL danhSachDeThi, BoMonDAL danhSachBoMon, NguoiDungDAL danhSachNguoiDung)
+    public DuyetDeController(KhoPdf kho, DeThiRepository danhSachDeThi, BoMonRepository danhSachBoMon, NguoiDungRepository danhSachNguoiDung)
     {
         _kho = kho;
         _deThi = danhSachDeThi;

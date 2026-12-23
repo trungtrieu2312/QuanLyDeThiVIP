@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -11,10 +11,10 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]
 public class MonHocController : ControllerBase
 {
-    private readonly MonHocDAL _monHoc;
-    private readonly BoMonDAL _boMon;
+    private readonly MonHocRepository _monHoc;
+    private readonly BoMonRepository _boMon;
 
-    public MonHocController(MonHocDAL cacMonHoc, BoMonDAL danhSachBoMon)
+    public MonHocController(MonHocRepository cacMonHoc, BoMonRepository danhSachBoMon)
     {
         _monHoc = cacMonHoc;
         _boMon = danhSachBoMon;

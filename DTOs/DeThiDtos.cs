@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 using System.Text.Json.Serialization;
 
@@ -6,6 +6,7 @@ namespace QuanLyDeThiAPI.DTOs;
 
 public class YeuCauDapAn
 {
+    public int Id { get; set; }
     [JsonPropertyName("content")]
     [Required(ErrorMessage = "Nội dung đáp án không được để trống")]
     public string NoiDung { get; set; } = null!;
@@ -16,6 +17,10 @@ public class YeuCauDapAn
 
 public class YeuCauCauHoi
 {
+    public int Id { get; set; }
+    public int? Nguon { get; set; }
+    public bool KhoaTron { get; set; }
+    public int Nhom { get; set; }
     [JsonPropertyName("content")]
     [Required(ErrorMessage = "Nội dung câu hỏi không được để trống")]
     public string NoiDung { get; set; } = null!;

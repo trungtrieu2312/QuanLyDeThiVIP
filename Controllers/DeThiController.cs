@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -12,15 +12,17 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]
 public class DeThiController : ControllerBase
 {
-    private readonly DeThiDAL _deThi;
-    private readonly MonHocDAL _monHoc;
-    private readonly DotThiDAL _dotThi;
-    private readonly BoMonDAL _boMon;
-    private readonly NguoiDungDAL _nguoiDung;
+    private readonly SoanDeService _soan;
+    private readonly DeThiRepository _deThi;
+    private readonly MonHocRepository _monHoc;
+    private readonly DotThiRepository _dotThi;
+    private readonly BoMonRepository _boMon;
+    private readonly NguoiDungRepository _nguoiDung;
 
-    public DeThiController(DeThiDAL deThi, MonHocDAL monHoc,
-        DotThiDAL dotThi, BoMonDAL boMon, NguoiDungDAL nguoiDung)
+    public DeThiController(SoanDeService soan, DeThiRepository deThi, MonHocRepository monHoc,
+        DotThiRepository dotThi, BoMonRepository boMon, NguoiDungRepository nguoiDung)
     {
+        _soan = soan;
         _deThi = deThi;
         _monHoc = monHoc;
         _dotThi = dotThi;
@@ -69,7 +71,7 @@ public class DeThiController : ControllerBase
         if (giaoVien?.MaBoMon == null)
             return BadRequest(new { message = "Tài khoản chưa thuộc bộ môn nào, hãy liên hệ Admin" });
 
-        var loi = KiemTraYeuCau(yeuCau, giaoVien.MaBoMon.Value, null);
+        var loi = _soan.KiemTraYeuCau(yeuCau, giaoVien.MaBoMon.Value, null);
         if (loi != null) return BadRequest(new { message = loi });
 
         var deThi = new DeThi
@@ -84,7 +86,7 @@ public class DeThiController : ControllerBase
             GhiChu = yeuCau.GhiChu?.Trim()
         };
 
-        var daTao = _deThi.Them(deThi, TaoCauHoi(yeuCau));
+        var daTao = _deThi.Them(deThi, SoanDeService.TaoCauHoi(yeuCau));
         HttpContext.Items["MaDoiTuong"] = daTao.Id;
         return CreatedAtAction(nameof(LayTheoId), new { id = daTao.Id }, daTao);
     }
@@ -92,7 +94,21 @@ public class DeThiController : ControllerBase
     // ===== GIÁO VIÊN: SỬA ĐỀ =====
     [HttpPut("{id:int}")]
     [Authorize(Roles = VaiTroHeThong.GiaoVien)]
-    public IActionResult CapNhat(int id, YeuCauDeThi yeuCau)
+    public IActionResult CapNhat(int id, YeuCauDeThi yeuCau) => Luu(id, yeuCau, null);
+
+    [HttpPost("{id:int}/restore/{so:int}")]
+    [Authorize(Roles = VaiTroHeThong.GiaoVien)]
+    public IActionResult KhoiPhuc(int id, int so, [FromQuery] int phienBan)
+    {
+        var (_, loi) = TaiDeThiCuaMinh(id);
+        if (loi != null) return loi;
+        var cu = _deThi.BanCu(id, so);
+        if (cu == null) return NotFound();
+        cu.PhienBan = phienBan;
+        return Luu(id, cu, so);
+    }
+
+    private IActionResult Luu(int id, YeuCauDeThi yeuCau, int? tuBan)
     {
         var (deThi, loiTai) = TaiDeThiCuaMinh(id);
         if (loiTai != null) return loiTai;
@@ -109,7 +125,7 @@ public class DeThiController : ControllerBase
 
         if (giaoVien.MaBoMon != deThi.MaBoMon)
             return BadRequest(new { message = "Đề thuộc bộ môn cũ, hãy liên hệ quản trị viên." });
-        var loi = KiemTraYeuCau(yeuCau, giaoVien.MaBoMon.Value, deThi.MaDotThi);
+        var loi = _soan.KiemTraYeuCau(yeuCau, giaoVien.MaBoMon.Value, deThi.MaDotThi);
         if (loi != null) return BadRequest(new { message = loi });
 
         deThi.TieuDe = yeuCau.TieuDe.Trim();
@@ -120,7 +136,7 @@ public class DeThiController : ControllerBase
         deThi.TongDiem = yeuCau.TongDiem;
         deThi.GhiChu = yeuCau.GhiChu?.Trim();
 
-        var daLuu = _deThi.CapNhat(deThi, TaoCauHoi(yeuCau), MaNguoiDungHienTai);
+        var daLuu = _deThi.CapNhat(deThi, SoanDeService.TaoCauHoi(yeuCau), MaNguoiDungHienTai, tuBan: tuBan);
         return daLuu == null ? XungDotPhienBan() : Ok(daLuu);
     }
 
@@ -143,15 +159,17 @@ public class DeThiController : ControllerBase
         if (!QuyTrinhDeThi.CoTheGiaoVienSua(deThi!.TrangThai))
             return BadRequest(new { message = "Chỉ gửi duyệt được đề ở trạng thái Nháp hoặc Yêu cầu chỉnh sửa" });
 
+        if (_nguoiDung.LayTheoId(MaNguoiDungHienTai)?.MaBoMon != deThi.MaBoMon ||
+            _monHoc.LayTheoId(deThi.MaMonHoc) is not { DangHoatDong: true } mon || mon.MaBoMon != deThi.MaBoMon ||
+            deThi.MaDotThi == null || _dotThi.LayTheoId(deThi.MaDotThi.Value)?.DaDong != false)
+            return BadRequest(new { message = "Kiểm tra bộ môn, môn học và chọn đợt thi đang mở." });
+
         if (deThi.BanPdf > 0)
         {
             var ban = _deThi.CacBan(id).FirstOrDefault(b => b.SoBan == deThi.BanPdf);
             if (ban == null || ban.LucGui != null || kho.Doc(ban) == null || (ban.CoDapAn && kho.Doc(ban, true) == null))
                 return BadRequest(new { message = "Hãy tải lên bản PDF mới hợp lệ trước khi gửi." });
-            if (_nguoiDung.LayTheoId(MaNguoiDungHienTai)?.MaBoMon != deThi.MaBoMon ||
-                _monHoc.LayTheoId(deThi.MaMonHoc)?.MaBoMon != deThi.MaBoMon ||
-                _dotThi.LayTheoId(deThi.MaDotThi ?? 0)?.DaDong != false)
-                return BadRequest(new { message = "Bộ môn hoặc đợt thi không còn phù hợp." });
+
         }
         var danhSachLoi = QuyTrinhDeThi.KiemTraNoiDung(deThi);
         if (danhSachLoi.Count > 0)
@@ -179,71 +197,5 @@ public class DeThiController : ControllerBase
         if (deThi.NguoiTao != MaNguoiDungHienTai)
             return (null, StatusCode(403, new { message = "Bạn chỉ được thao tác trên đề do mình soạn" }));
         return (deThi, null);
-    }
-
-    // Kiểm tra dữ liệu gửi lên (khi lưu nháp chỉ kiểm tra "đúng dạng", việc "đủ điều kiện" để lúc gửi duyệt)
-    private string? KiemTraYeuCau(YeuCauDeThi yeuCau, int maBoMonGiaoVien, int? maDotThiHienTai)
-    {
-        var monHoc = _monHoc.LayTheoId(yeuCau.MaMonHoc!.Value);
-        if (monHoc == null || !monHoc.DangHoatDong)
-            return "Môn học không tồn tại hoặc đã bị ẩn";
-        if (monHoc.MaBoMon != maBoMonGiaoVien)
-            return "Bạn chỉ được soạn đề cho môn học thuộc bộ môn của mình";
-
-        if (yeuCau.MaDotThi.HasValue)
-        {
-            var dotThi = _dotThi.LayTheoId(yeuCau.MaDotThi.Value);
-            if (dotThi == null) return "Đợt thi không tồn tại";
-            if (dotThi.DaDong && dotThi.Id != maDotThiHienTai) return "Đợt thi đã đóng";
-        }
-
-        if (!LoaiDeThi.TatCa.Contains(yeuCau.KieuDe))
-            return "Loại đề không hợp lệ (MultipleChoice, Essay hoặc Mixed)";
-
-        long soByte = 0;
-        for (int i = 0; i < yeuCau.CacCauHoi.Count; i++)
-        {
-            var cauHoi = yeuCau.CacCauHoi[i];
-            int soThuTu = i + 1;
-            foreach (var chu in cauHoi.CacDapAn.Select(a => a.NoiDung).Prepend(cauHoi.NoiDung))
-            {
-                var noiDung = chu.Trim();
-                soByte += System.Text.Encoding.UTF8.GetByteCount(noiDung);
-                if (soByte > 3 * 1024 * 1024) return "Nội dung cả đề vượt 3 MB. Vui lòng giảm kích thước ảnh.";
-                if (!NoiDungDe.HopLe(noiDung)) return $"Câu {soThuTu}: nội dung hoặc hình ảnh không hợp lệ.";
-            }
-
-            if (!LoaiCauHoi.TatCa.Contains(cauHoi.KieuCauHoi))
-                return $"Câu {soThuTu}: loại câu hỏi không hợp lệ (MultipleChoice hoặc Essay)";
-            if (!DoKho.TatCa.Contains(cauHoi.DoKho))
-                return $"Câu {soThuTu}: độ khó không hợp lệ (Easy, Medium hoặc Hard)";
-            if (yeuCau.KieuDe == LoaiDeThi.TracNghiem && cauHoi.KieuCauHoi != LoaiCauHoi.TracNghiem)
-                return $"Câu {soThuTu}: đề trắc nghiệm chỉ gồm câu trắc nghiệm";
-            if (yeuCau.KieuDe == LoaiDeThi.TuLuan && cauHoi.KieuCauHoi != LoaiCauHoi.TuLuan)
-                return $"Câu {soThuTu}: đề tự luận chỉ gồm câu tự luận";
-            if (cauHoi.KieuCauHoi == LoaiCauHoi.TuLuan && cauHoi.CacDapAn.Count > 0)
-                return $"Câu {soThuTu}: câu tự luận không có đáp án";
-            if (cauHoi.CacDapAn.Count > 6)
-                return $"Câu {soThuTu}: tối đa 6 đáp án";
-        }
-
-        return null;
-    }
-
-    // Đổi dữ liệu gửi lên thành Model (OrderNo và Label do Repository đánh số)
-    private static List<CauHoi> TaoCauHoi(YeuCauDeThi yeuCau)
-    {
-        return yeuCau.CacCauHoi.Select(cauHoi => new CauHoi
-        {
-            NoiDung = cauHoi.NoiDung.Trim(),
-            KieuCauHoi = cauHoi.KieuCauHoi,
-            DoKho = cauHoi.DoKho,
-            Diem = cauHoi.Diem,
-            CacDapAn = cauHoi.CacDapAn.Select(dapAn => new DapAn
-            {
-                NoiDung = dapAn.NoiDung.Trim(),
-                Dung = dapAn.Dung
-            }).ToList()
-        }).ToList();
     }
 }

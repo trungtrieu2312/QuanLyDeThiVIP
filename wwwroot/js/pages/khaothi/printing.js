@@ -185,6 +185,7 @@ function batDau() {
         API.get(`/api/printing/${id}/history`)
       ]);
       deHienTai = deThi;
+      const cacMa = deThi.banPdf ? [] : await API.get('/api/ma-de/'+id);
 
       const daDuyet = deThi.status === 'Approved';
       const coTheIn = deThi.status === 'ReadyToPrint' || deThi.status === 'Printed';
@@ -218,6 +219,7 @@ function batDau() {
             </div>
           </div>
           ${deThi.status === 'Printed' ? '<label>Lý do in hoặc xuất lại<input class="form-control" maxlength="300" id="ly-do" required></label>' : ''}
+          ${cacMa.length?'<label>Mã đề<select class="form-control" id="ma-in">'+cacMa.map(x=>'<option>'+x.ma+'</option>').join('')+'</select></label>':''}
           <button type="button" class="btn" id="btn-print"><i class="bi bi-printer"></i> In / xuất PDF</button>
           <div class="hint">
             Hệ thống chỉ xuất tệp đề. Số bản được ghi vào nhật ký, còn số tờ in thực tế chọn ở hộp thoại in.
@@ -358,7 +360,7 @@ function batDau() {
     GiaoDien.datTrangThaiTai(nut, true, 'Đang tạo PDF...');
     try {
       const { blob: duLieuTep } = await taiTep(
-        `/api/printing/${deHienTai.id}/pdf` + taoTruyVan({ copies: soBan, outputType: loai, lyDo })
+        `/api/printing/${deHienTai.id}/pdf` + taoTruyVan({ copies: soBan, outputType: loai, lyDo, ma: $("ma-in")?.value })
       );
 
       if (loai === 'Print') {

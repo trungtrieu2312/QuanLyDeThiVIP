@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -11,11 +11,11 @@ namespace QuanLyDeThiAPI.Controllers;
 [Route("api/auth")]
 public class XacThucController : ControllerBase
 {
-    private readonly NguoiDungDAL _nguoiDung;
+    private readonly NguoiDungRepository _nguoiDung;
     private readonly DichVuToken _dichVuToken;
     private readonly GhiNhatKy _ghiNhatKy;
 
-    public XacThucController(NguoiDungDAL danhSachNguoiDung, DichVuToken dichVuToken, GhiNhatKy nhatKy)
+    public XacThucController(NguoiDungRepository danhSachNguoiDung, DichVuToken dichVuToken, GhiNhatKy nhatKy)
     {
         _nguoiDung = danhSachNguoiDung;
         _dichVuToken = dichVuToken;

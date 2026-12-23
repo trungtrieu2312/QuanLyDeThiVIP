@@ -15,7 +15,7 @@ public class YeuCauKhoa
 }
 
 [ApiController, Route("api/khoa"), Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-public class KhoaController(KhoaDAL khoa, GhiNhatKy nhatKy) : ControllerBase
+public class KhoaController(KhoaRepository khoa, GhiNhatKy nhatKy) : ControllerBase
 {
     [HttpGet]
     public IActionResult DanhSach() => Ok(khoa.LayTatCa());

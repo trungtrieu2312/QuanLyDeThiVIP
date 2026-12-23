@@ -13,7 +13,7 @@ const taoCauHoi = (loai) => ({
   questionType: loai,
   difficulty: 'Medium',
   score: '1',
-  options: loai === TRAC_NGHIEM ? dapAnTrong() : []
+  options: loai === TRAC_NGHIEM ? dapAnTrong() : [],
 });
 
 // Đổi loại câu: giữ lại đáp án cũ để nếu đổi ngược lại thì không mất

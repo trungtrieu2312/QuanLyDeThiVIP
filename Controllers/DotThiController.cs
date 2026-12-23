@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
@@ -12,9 +12,9 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize]
 public class DotThiController : ControllerBase
 {
-    private readonly DotThiDAL _dotThi;
+    private readonly DotThiRepository _dotThi;
 
-    public DotThiController(DotThiDAL cacDotThi)
+    public DotThiController(DotThiRepository cacDotThi)
     {
         _dotThi = cacDotThi;
     }

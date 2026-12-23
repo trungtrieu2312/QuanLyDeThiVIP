@@ -140,6 +140,7 @@ function batDau() {
         API.get(`/api/reviews/${id}/history`)
       ]);
       const deThi = phanHoi.exam;
+      const cacMa = deThi.banPdf ? [] : await API.get('/api/ma-de/'+deThi.id);
       const s = phanHoi.summary;
       deHienTai = deThi;
       $('detail-modal').classList.toggle('duyet-pdf', !!deThi.banPdf);
@@ -217,6 +218,20 @@ function batDau() {
         thongTin.append(...$('dt-body').childNodes);
         $('dt-body').append(thongTin);
         xemPdf($('dt-body'), deThi);
+      }
+      if (cacMa.length) {
+        const hop = document.createElement('details');
+        hop.innerHTML = '<summary>Kiểm tra bộ mã đề ('+cacMa.length+')</summary><select class="form-control"><option value="">Chọn mã</option>'+cacMa.map(x=>'<option>'+x.ma+'</option>').join('')+'</select><div></div>';
+        hop.querySelector('select').onchange = async e => {
+          const ma = e.target.value;
+          hop.lastChild.replaceChildren();
+          if (!ma) return;
+          try {
+            const ban = await API.get('/api/ma-de/'+deThi.id+'?ma='+ma);
+            if(e.target.value===ma) hop.lastChild.innerHTML=ban.questions.map(HienThiDe.taoHtmlCauHoi).join('');
+          } catch(err){GiaoDien.baoLoi(err.message)}
+        };
+        $('dt-body').prepend(hop);
       }
       const danhSach = [...$('dt-body').querySelectorAll('.q-item')];
       if (danhSach.length) {

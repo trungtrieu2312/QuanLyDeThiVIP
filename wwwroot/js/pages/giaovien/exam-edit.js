@@ -1,14 +1,30 @@
-import { moSoan } from './soan.js';
-import { chupNoiDung, luuNhap, xoaNhap, khoiPhucNhap, tongQuan, xemTruoc } from './studio.js';
-import { TRAC_NGHIEM, TU_LUAN, quyDoiDiem, dinhDang, taoCauHoi, datLoai } from './questions.js';
-import { taoHtmlCauHoi } from './question-view.js';
-import { thuThap, kiemTraGuiDuyet } from './exam-validation.js';
+import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
+import { congCu } from '../../modules/de-thi/cong-cu-de.js';
+import { moSoan } from '../../modules/de-thi/soan-noi-dung.js';
+import {
+  chupNoiDung,
+  luuNhap,
+  xoaNhap,
+  khoiPhucNhap,
+  tongQuan,
+  xemTruoc,
+} from '../../modules/de-thi/ban-nhap.js';
+import {
+  TRAC_NGHIEM,
+  TU_LUAN,
+  quyDoiDiem,
+  dinhDang,
+  taoCauHoi,
+  datLoai,
+} from '../../modules/de-thi/cau-hoi.js';
+import { taoHtmlCauHoi } from '../../modules/de-thi/hien-thi-cau-hoi.js';
+import { thuThap, kiemTraGuiDuyet } from '../../modules/de-thi/kiem-tra-de.js';
 
 const maDeThi = Number(new URLSearchParams(location.search).get('id')) || null;
 const toi = BoCuc.khoiTao({
   title: maDeThi ? 'Sửa đề thi' : 'Soạn đề mới',
   roles: ['GiaoVien'],
-  active: maDeThi ? '/giaovien/exams.html' : null // sửa đề thì tô sáng mục "Đề thi của tôi"
+  active: maDeThi ? '/giaovien/exams.html' : null, // sửa đề thì tô sáng mục "Đề thi của tôi"
 });
 if (toi) batDau();
 
@@ -23,6 +39,51 @@ function batDau() {
   let phienBan = null;
   let noiDungDaLuu;
   let noiDungDangGui = null;
+  const lay = () => ({ id: maHienTai, phienBan, questions: danhSachCauHoi, thayDoi: chuaLuu, ban: dangXuLy });
+  const dongBo = taoDongBo(toi, lay, luuBanSao);
+  async function luuBanSao() {
+    const gui = thuThap(danhSachCauHoi);
+    if (!gui || dangXuLy) return;
+    if (
+      !(await GiaoDien.xacNhan({
+        title: 'Tạo đề riêng?',
+        message: 'Các thay đổi trong tab này sẽ được lưu thành đề mới. Bản trên máy chủ được giữ nguyên.',
+        focusCancel: true,
+      }))
+    )
+      return;
+    dangXuLy = true;
+    $('body').inert = true;
+    try {
+      const ban = await API.post('/api/exams', { ...gui, title: ('Bản sao · ' + gui.title).slice(0, 200) });
+      xoaNhap(toi, maHienTai);
+      chuaLuu = false;
+      location.assign('/giaovien/exam-edit.html?id=' + ban.id);
+    } catch (e) {
+      GiaoDien.baoLoi(e.message);
+    } finally {
+      dangXuLy = false;
+      $('body').inert = false;
+    }
+  }
+  function themTuKho(ds) {
+    if (dangXuLy) throw Error('Đang lưu, vui lòng chờ.');
+    const rong = !danhSachCauHoi.length;
+    for (const q of ds) {
+      if (q.nguon && danhSachCauHoi.some((c) => c.nguon === q.nguon)) continue;
+      danhSachCauHoi.push({
+        ...q,
+        id: 0,
+        score: String(q.score),
+        options: q.options.map((a) => ({ ...a, id: 0 })),
+      });
+    }
+    if (rong) $('f-total').value = danhSachCauHoi.reduce((a, q) => a + Number(q.score), 0).toFixed(2);
+    if (danhSachCauHoi.some((q) => q.questionType !== loaiHienTai)) $('f-type').value = loaiHienTai = 'Mixed';
+    ghiNhanThayDoi();
+    hienThi();
+    GiaoDien.thanhCong('Đề có ' + danhSachCauHoi.length + ' câu. Đã bỏ qua câu trùng nguồn.');
+  }
 
   function hienLanLuu(lucLuu) {
     $('lan-luu').textContent = 'Máy chủ · ' + new Date(lucLuu).toLocaleString('vi-VN');
@@ -37,7 +98,7 @@ function batDau() {
     const cacBieuTuong = {
       error: 'exclamation-circle-fill',
       warning: 'exclamation-triangle-fill',
-      info: 'info-circle-fill'
+      info: 'info-circle-fill',
     };
     hop.innerHTML = `<div class="alert alert-${loai}"><i class="bi bi-${cacBieuTuong[loai]}"></i><div class="msg" id="notice-text"></div></div>`;
     $('notice-text').textContent = vanBan; // textContent: không cần escape
@@ -97,7 +158,9 @@ function batDau() {
   };
   function hienThi() {
     $('q-list').innerHTML = danhSachCauHoi.length
-      ? danhSachCauHoi.map((cauHoi, i) => taoHtmlCauHoi(cauHoi, i, loaiHienTai, danhSachCauHoi.length)).join('')
+      ? danhSachCauHoi
+          .map((cauHoi, i) => taoHtmlCauHoi(cauHoi, i, loaiHienTai, danhSachCauHoi.length))
+          .join('')
       : `<div class="empty"><i class="bi bi-question-circle"></i>Đề chưa có câu hỏi. Bấm nút bên dưới để thêm câu hỏi.</div>`;
 
     danhSachCauHoi.forEach((cauHoi, i) => {
@@ -115,7 +178,11 @@ function batDau() {
     const tongDiemQuyDoi = quyDoiDiem($('f-total').value);
     const tinhTrang = n === 0 ? '' : tongQuyDoi === tongDiemQuyDoi ? 'ok' : 'bad';
     const bieuTuong =
-      tinhTrang === 'ok' ? 'check-circle-fill' : tinhTrang === 'bad' ? 'exclamation-circle-fill' : 'dash-circle';
+      tinhTrang === 'ok'
+        ? 'check-circle-fill'
+        : tinhTrang === 'bad'
+          ? 'exclamation-circle-fill'
+          : 'dash-circle';
 
     $('sum-text').innerHTML = `
       <span><i class="bi bi-list-ol"></i> ${n} câu</span>
@@ -166,7 +233,8 @@ function batDau() {
       const { q, o } = nutSoan.dataset;
       const cau = danhSachCauHoi[+q];
       const muc = o === undefined ? cau : cau.options[+o];
-      const ten = 'Câu ' + (+q + 1) + (o === undefined ? '' : ' · Đáp án ' + String.fromCharCode(65 + Number(o)));
+      const ten =
+        'Câu ' + (+q + 1) + (o === undefined ? '' : ' · Đáp án ' + String.fromCharCode(65 + Number(o)));
       moSoan(muc, ten, (giaTri) => {
         const cu = muc.content;
         muc.content = giaTri;
@@ -201,7 +269,10 @@ function batDau() {
         hienThi();
         break;
       case 'dup':
-        danhSachCauHoi.splice(i + 1, 0, JSON.parse(JSON.stringify(cauHoi)));
+        const banSao = structuredClone(cauHoi);
+        banSao.id = 0;
+        banSao.options.forEach((a) => (a.id = 0));
+        danhSachCauHoi.splice(i + 1, 0, banSao);
         hienThi();
         break;
       case 'del': {
@@ -211,7 +282,7 @@ function batDau() {
             title: 'Xóa câu hỏi',
             message: `Xóa câu ${i + 1}? Việc này không hoàn tác được.`,
             confirmText: 'Xóa',
-            danger: true
+            danger: true,
           });
           if (!thanhCong) return;
         }
@@ -257,7 +328,7 @@ function batDau() {
       const thanhCong = await GiaoDien.xacNhan({
         title: 'Đổi loại đề',
         message: `Có ${saiLoai.length} câu không đúng loại. Nếu đổi, các câu này sẽ được chuyển sang ${loaiCanDung === TRAC_NGHIEM ? 'trắc nghiệm' : 'tự luận'}.`,
-        confirmText: 'Đổi loại đề'
+        confirmText: 'Đổi loại đề',
       });
       if (!thanhCong) {
         $('f-type').value = loaiHienTai;
@@ -307,6 +378,13 @@ function batDau() {
     }
     // Chỉ đánh dấu đã lưu phần nội dung thực sự gửi đi.
     noiDungDaLuu = banGui;
+    if (chupNoiDung(danhSachCauHoi) === banGui) {
+      ketQua.questions.forEach((q, i) => {
+        danhSachCauHoi[i].id = q.id;
+        q.options.forEach((a, j) => (danhSachCauHoi[i].options[j].id = a.id));
+      });
+      noiDungDaLuu = chupNoiDung(danhSachCauHoi);
+    }
     phienBan = ketQua.phienBan;
     hienLanLuu(ketQua.updatedAt || Date.now());
     chuaLuu = chupNoiDung(danhSachCauHoi) !== noiDungDaLuu;
@@ -314,6 +392,8 @@ function batDau() {
     if (maCu !== maHienTai || !chuaLuu) xoaNhap(toi, maCu);
     if (chuaLuu) luuNhapNgay();
     else $('saved').textContent = 'Đã lưu mọi thay đổi';
+    if ($('cac-ma')) $('phan').replaceChildren();
+    await dongBo.daLuu(maCu);
     return ketQua;
   }
 
@@ -327,13 +407,18 @@ function batDau() {
     GiaoDien.datTrangThaiTai($('btn-save'), true, 'Đang lưu...');
     try {
       await luu(noiDungGui);
-      GiaoDien.thanhCong(chuaLuu ? 'Đã lưu phiên bản trước. Bạn còn thay đổi mới chưa lưu.' : 'Đã lưu đề thi');
+      GiaoDien.thanhCong(
+        chuaLuu ? 'Đã lưu phiên bản trước. Bạn còn thay đổi mới chưa lưu.' : 'Đã lưu đề thi',
+      );
     } catch (loiGapPhai) {
       if (!chuaLuu) {
         noiDungDangGui = null;
         ghiNhanThayDoi();
       }
-      if (loiGapPhai.status === 409) datThongBao('error', loiGapPhai.message);
+      if (loiGapPhai.status === 409) {
+        datThongBao('error', loiGapPhai.message);
+        dongBo.xungDot();
+      }
       GiaoDien.baoLoi(loiGapPhai.message);
     } finally {
       noiDungDangGui = null;
@@ -355,10 +440,19 @@ function batDau() {
     }
 
     const phienBanDaKiemTra = lanThayDoi;
+    if (chuaLuu && maHienTai) {
+      try {
+        const cacMa = await API.get('/api/ma-de/' + maHienTai);
+        if (cacMa.length)
+          return GiaoDien.baoLoi('Bạn đã sửa đề sau khi trộn. Hãy bấm Lưu rồi tạo lại bộ mã trước khi gửi.');
+      } catch (e) {
+        return GiaoDien.baoLoi(e.message);
+      }
+    }
     const thanhCong = await GiaoDien.xacNhan({
       title: 'Gửi duyệt',
       message: 'Lưu đề và gửi cho Trưởng bộ môn duyệt? Trong lúc chờ duyệt bạn không sửa được đề.',
-      confirmText: 'Gửi duyệt'
+      confirmText: 'Gửi duyệt',
     });
     if (!thanhCong) return;
     if (lanThayDoi !== phienBanDaKiemTra || dangXuLy)
@@ -394,6 +488,7 @@ function batDau() {
   }
   function ghiNhanThayDoi() {
     lanThayDoi++;
+    dongBo.hen();
     chuaLuu = chupNoiDung(danhSachCauHoi) !== noiDungDaLuu;
     clearTimeout(henGio);
     if (!chuaLuu && noiDungDangGui === null) {
@@ -428,7 +523,7 @@ function batDau() {
       const [cacMonHoc, cacDotThi, deThi] = await Promise.all([
         API.get('/api/subjects' + taoTruyVan({ departmentId: hoSo.departmentId, onlyActive: true })),
         API.get('/api/exam-periods'),
-        maDeThi ? API.get('/api/exams/' + maDeThi) : Promise.resolve(null)
+        maDeThi ? API.get('/api/exams/' + maDeThi) : Promise.resolve(null),
       ]);
 
       if (deThi?.banPdf) {
@@ -448,7 +543,8 @@ function batDau() {
         '<option value="">-- Chọn môn học --</option>' +
         cacMonHoc
           .map(
-            (s) => `<option value="${s.id}">${GiaoDien.maHoaHtml(s.code)} - ${GiaoDien.maHoaHtml(s.name)}</option>`
+            (s) =>
+              `<option value="${s.id}">${GiaoDien.maHoaHtml(s.code)} - ${GiaoDien.maHoaHtml(s.name)}</option>`,
           )
           .join('');
 
@@ -460,7 +556,7 @@ function batDau() {
           .filter((p) => !p.isClosed || p.id === dotHienTai)
           .map(
             (p) =>
-              `<option value="${p.id}">${GiaoDien.maHoaHtml(p.name)}${p.isClosed ? ' (đã đóng)' : ''}</option>`
+              `<option value="${p.id}">${GiaoDien.maHoaHtml(p.name)}${p.isClosed ? ' (đã đóng)' : ''}</option>`,
           )
           .join('');
 
@@ -477,15 +573,26 @@ function batDau() {
         loaiHienTai = deThi.examType;
 
         danhSachCauHoi = deThi.questions.map((cauHoi) => ({
+          id: cauHoi.id,
+          nguon: cauHoi.nguon,
+          khoaTron: cauHoi.khoaTron,
+          nhom: cauHoi.nhom,
           content: cauHoi.content,
           questionType: cauHoi.questionType,
           difficulty: cauHoi.difficulty,
           score: String(cauHoi.score),
-          options: cauHoi.options.map((dapAn) => ({ content: dapAn.content, isCorrect: dapAn.isCorrect }))
+          options: cauHoi.options.map((dapAn) => ({
+            id: dapAn.id,
+            content: dapAn.content,
+            isCorrect: dapAn.isCorrect,
+          })),
         }));
 
         if ($('f-subject').value === '') {
-          datThongBao('warning', 'Môn học trước đây của đề này đã bị ẩn. Hãy chọn môn học khác trước khi lưu.');
+          datThongBao(
+            'warning',
+            'Môn học trước đây của đề này đã bị ẩn. Hãy chọn môn học khác trước khi lưu.',
+          );
         }
 
         if (deThi.status === 'NeedsRevision') {
@@ -508,6 +615,7 @@ function batDau() {
       phienBan = deThi?.phienBan ?? null;
       if (deThi?.updatedAt) hienLanLuu(deThi.updatedAt);
       noiDungDaLuu = chupNoiDung(danhSachCauHoi);
+      await dongBo.doc(maDeThi);
       const banNhap = await khoiPhucNhap(toi, maDeThi);
       if (banNhap) {
         danhSachCauHoi = banNhap.questions;
@@ -518,9 +626,23 @@ function batDau() {
           phienBan = banNhap.phienBan ?? null;
           datThongBao(
             'error',
-            'Nháp này dựa trên phiên bản cũ. Sao chép phần cần giữ, tải lại và chọn “Bỏ bản nháp” để mở đề mới nhất.'
+            'Nháp này dựa trên phiên bản cũ. Sao chép phần cần giữ, tải lại và chọn “Bỏ bản nháp” để mở đề mới nhất.',
           );
         }
+      }
+      if (!banNhap && dongBo.daDoc()) await dongBo.daLuu(maDeThi);
+      if (!deThi)
+        $('page-sub').textContent = 'Tự lưu nháp trong tab và đồng bộ lên máy chủ. Bấm Lưu để tạo phiên bản.';
+      congCu(toi, lay, themTuKho, dongBo);
+      if (new URLSearchParams(location.search).has('chon')) {
+        const key = 'exam-draft:' + toi.id + ':pick';
+        const pick = JSON.parse(sessionStorage.getItem(key));
+        if (pick && (!banNhap || !$('f-subject').value || +$('f-subject').value === pick.mon)) {
+          $('f-subject').value = pick.mon;
+          themTuKho(pick.cau);
+          sessionStorage.removeItem(key);
+          history.replaceState(null, '', location.pathname);
+        } else if (pick) GiaoDien.baoLoi('Nháp đang ở môn khác. Hãy lưu nháp trước.');
       }
       $('loading').classList.add('hidden');
       $('body').classList.remove('hidden');

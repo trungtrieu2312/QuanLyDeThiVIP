@@ -1,9 +1,12 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 
 namespace QuanLyDeThiAPI.Models;
 
 public class CauHoi
 {
+    public int? Nguon { get; set; }
+    public bool KhoaTron { get; set; }
+    public int Nhom { get; set; }
     public int Id { get; set; }
     [JsonPropertyName("examId")]
     public int MaDeThi { get; set; }

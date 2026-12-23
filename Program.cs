@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -9,20 +9,21 @@ var trinhTao = WebApplication.CreateBuilder(args);
 
 // ================== ĐĂNG KÝ DỊCH VỤ ==================
 trinhTao.Services.AddControllers();
+trinhTao.Services.AddScoped<SoanDeService>();
 
 // Kết nối MySQL và các Repository
 trinhTao.Services.AddSingleton<TroGiupCSDL>();
-trinhTao.Services.AddScoped<BoMonDAL>();
-trinhTao.Services.AddScoped<NguoiDungDAL>();
-trinhTao.Services.AddScoped<MonHocDAL>();
-trinhTao.Services.AddScoped<DotThiDAL>();
-trinhTao.Services.AddScoped<DeThiDAL>();
+trinhTao.Services.AddScoped<BoMonRepository>();
+trinhTao.Services.AddScoped<NguoiDungRepository>();
+trinhTao.Services.AddScoped<MonHocRepository>();
+trinhTao.Services.AddScoped<DotThiRepository>();
+trinhTao.Services.AddScoped<DeThiRepository>();
 trinhTao.Services.AddSingleton<DichVuXuatPdf>();
 trinhTao.Services.AddSingleton<InNangCao>();
 trinhTao.Services.AddHttpContextAccessor();   // để ActivityLogger lấy được người dùng và IP
-trinhTao.Services.AddScoped<NhatKyHoatDongDAL>();
-trinhTao.Services.AddScoped<ThongKeDAL>();
-trinhTao.Services.AddScoped<KhoaDAL>();
+trinhTao.Services.AddScoped<NhatKyHoatDongRepository>();
+trinhTao.Services.AddScoped<ThongKeRepository>();
+trinhTao.Services.AddScoped<KhoaRepository>();
 trinhTao.Services.AddSingleton<KhoPdf>();
 trinhTao.Services.AddScoped<GhiNhatKy>();
 
@@ -39,8 +40,8 @@ trinhTao.Services
         {
             OnTokenValidated = nguCanh =>
             {
-                var taiKhoan = nguCanh.HttpContext.RequestServices.GetRequiredService<NguoiDungDAL>();
-                var nhatKy = nguCanh.HttpContext.RequestServices.GetRequiredService<NhatKyHoatDongDAL>();
+                var taiKhoan = nguCanh.HttpContext.RequestServices.GetRequiredService<NguoiDungRepository>();
+                var nhatKy = nguCanh.HttpContext.RequestServices.GetRequiredService<NhatKyHoatDongRepository>();
                 if (nguCanh.Principal?.FindFirst("sid")?.Value is not string phien || nhatKy.DaDangXuat(phien)
                     || !int.TryParse(nguCanh.Principal?.FindFirst("sub")?.Value, out var id)
                     || taiKhoan.LayTheoId(id) is not { DaKhoa: false } nguoiDung

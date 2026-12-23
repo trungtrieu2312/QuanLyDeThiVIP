@@ -1,4 +1,4 @@
-import { TRAC_NGHIEM, quyDoiDiem, dinhDang, toiDaHaiSoLe } from './questions.js';
+import { TRAC_NGHIEM, quyDoiDiem, dinhDang, toiDaHaiSoLe } from './cau-hoi.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -10,7 +10,9 @@ function baoLoi(thongBao, maPhanTu) {
     phanTu.querySelector('[data-fold][aria-expanded="false"]')?.click();
     if (phanTu.matches('input,select')) GiaoDien.loiTruong(maPhanTu, thongBao);
     phanTu.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const coTheChon = phanTu.matches('input, textarea, select') ? phanTu : phanTu.querySelector('textarea, input');
+    const coTheChon = phanTu.matches('input, textarea, select')
+      ? phanTu
+      : phanTu.querySelector('textarea, input');
     if (coTheChon) coTheChon.focus({ preventScroll: true });
   }
   return null;
@@ -56,15 +58,23 @@ export function thuThap(danhSachCauHoi) {
     totalScore: tongDiem,
     notes: $('f-notes').value.trim() || null,
     questions: danhSachCauHoi.map((cauHoi) => ({
+      id: cauHoi.id || 0,
+      nguon: cauHoi.nguon,
+      khoaTron: !!cauHoi.khoaTron,
+      nhom: cauHoi.nhom || 0,
       content: cauHoi.content.trim(),
       questionType: cauHoi.questionType,
       difficulty: cauHoi.difficulty,
       score: Number(cauHoi.score),
       options:
         cauHoi.questionType === TRAC_NGHIEM
-          ? cauHoi.options.map((dapAn) => ({ content: dapAn.content.trim(), isCorrect: dapAn.isCorrect }))
-          : []
-    }))
+          ? cauHoi.options.map((dapAn) => ({
+              id: dapAn.id || 0,
+              content: dapAn.content.trim(),
+              isCorrect: dapAn.isCorrect,
+            }))
+          : [],
+    })),
   };
 }
 
@@ -72,7 +82,8 @@ export function thuThap(danhSachCauHoi) {
 export function kiemTraGuiDuyet(noiDungGui) {
   const { questions: danhSachCauHoi } = noiDungGui;
   const danhSachLoi = [];
-  if (!noiDungGui.examPeriodId) danhSachLoi.push('Chưa chọn đợt thi (Khảo thí không in được đề thiếu đợt thi)');
+  if (!noiDungGui.examPeriodId)
+    danhSachLoi.push('Chưa chọn đợt thi (Khảo thí không in được đề thiếu đợt thi)');
   if (noiDungGui.questions.length === 0) danhSachLoi.push('Đề chưa có câu hỏi nào');
 
   danhSachCauHoi.forEach((cauHoi, i) => {
@@ -85,7 +96,7 @@ export function kiemTraGuiDuyet(noiDungGui) {
   const tongQuyDoi = danhSachCauHoi.reduce((t, cauHoi) => t + quyDoiDiem(cauHoi.score), 0);
   if (danhSachCauHoi.length && tongQuyDoi !== quyDoiDiem(noiDungGui.totalScore))
     danhSachLoi.push(
-      `Tổng điểm các câu (${dinhDang(tongQuyDoi)}) khác tổng điểm của đề (${dinhDang(quyDoiDiem(noiDungGui.totalScore))})`
+      `Tổng điểm các câu (${dinhDang(tongQuyDoi)}) khác tổng điểm của đề (${dinhDang(quyDoiDiem(noiDungGui.totalScore))})`,
     );
   return danhSachLoi;
 }

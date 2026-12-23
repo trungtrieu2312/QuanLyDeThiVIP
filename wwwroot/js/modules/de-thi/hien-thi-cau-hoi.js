@@ -1,4 +1,4 @@
-import { TRAC_NGHIEM, TU_LUAN } from './questions.js';
+import { TRAC_NGHIEM, TU_LUAN } from './cau-hoi.js';
 
 const chuCai = (j) => String.fromCharCode(65 + j);
 // ---------- Vẽ danh sách câu hỏi ----------
@@ -20,7 +20,7 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
         ${oSoan(dapAn.content, i, j)}
         <button type="button" class="btn-icon" data-act="delopt" data-q="${i}" data-o="${j}" title="Xóa đáp án"
                 ${cauHoi.options.length <= 2 ? 'disabled style="opacity: .3; cursor: not-allowed"' : ''}><i class="bi bi-x-lg"></i></button>
-      </div>`
+      </div>`,
       )
       .join('');
     tuyChon +=

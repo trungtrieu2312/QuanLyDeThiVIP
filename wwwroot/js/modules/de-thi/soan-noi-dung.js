@@ -6,7 +6,7 @@ const mauCongThuc = [
   ['Tích phân', String.raw`\int_0^1 x^2\,dx`],
   ['Tổng', String.raw`\sum_{i=1}^{n} i`],
   ['Giới hạn', String.raw`\lim_{x \to 0} \frac{\sin x}{x}`],
-  ['Ma trận', String.raw`\begin{pmatrix}a & b \\ c & d\end{pmatrix}`]
+  ['Ma trận', String.raw`\begin{pmatrix}a & b \\ c & d\end{pmatrix}`],
 ];
 
 async function nenAnh(tep) {

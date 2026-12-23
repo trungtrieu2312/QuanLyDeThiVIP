@@ -1,4 +1,4 @@
-﻿using QuanLyDeThiAPI.Repositories;
+using QuanLyDeThiAPI.Repositories;
 
 namespace QuanLyDeThiAPI.Services;
 
@@ -8,8 +8,8 @@ public static class KhoiTaoDuLieu
 
     public static void KhoiTao(IServiceProvider nhaCungCap)
     {
-        var danhSachNguoiDung = nhaCungCap.GetRequiredService<NguoiDungDAL>();
-        var danhSachBoMon = nhaCungCap.GetRequiredService<BoMonDAL>();
+        var danhSachNguoiDung = nhaCungCap.GetRequiredService<NguoiDungRepository>();
+        var danhSachBoMon = nhaCungCap.GetRequiredService<BoMonRepository>();
 
         if (danhSachNguoiDung.Dem() > 0) return;   // Không tạo lại dữ liệu mẫu khi đã có người dùng.
 

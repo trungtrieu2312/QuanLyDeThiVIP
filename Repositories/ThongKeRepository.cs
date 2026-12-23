@@ -1,13 +1,13 @@
-﻿using MySql.Data.MySqlClient;
+using MySql.Data.MySqlClient;
 using QuanLyDeThiAPI.Models;
 
 namespace QuanLyDeThiAPI.Repositories;
 
-public class ThongKeDAL
+public class ThongKeRepository
 {
     private readonly TroGiupCSDL _csdl;
 
-    public ThongKeDAL(TroGiupCSDL csdl)
+    public ThongKeRepository(TroGiupCSDL csdl)
     {
         _csdl = csdl;
     }

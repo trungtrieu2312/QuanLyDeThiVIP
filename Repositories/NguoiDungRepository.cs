@@ -1,13 +1,13 @@
-﻿using MySql.Data.MySqlClient;
+using MySql.Data.MySqlClient;
 using QuanLyDeThiAPI.Models;
 
 namespace QuanLyDeThiAPI.Repositories;
 
-public class NguoiDungDAL
+public class NguoiDungRepository
 {
     private readonly TroGiupCSDL _csdl;
 
-    public NguoiDungDAL(TroGiupCSDL csdl)
+    public NguoiDungRepository(TroGiupCSDL csdl)
     {
         _csdl = csdl;
     }

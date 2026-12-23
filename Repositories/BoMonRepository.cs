@@ -1,13 +1,13 @@
-﻿using MySql.Data.MySqlClient;
+using MySql.Data.MySqlClient;
 using QuanLyDeThiAPI.Models;
 
 namespace QuanLyDeThiAPI.Repositories;
 
-public class BoMonDAL
+public class BoMonRepository
 {
     private readonly TroGiupCSDL _csdl;
 
-    public BoMonDAL(TroGiupCSDL csdl)
+    public BoMonRepository(TroGiupCSDL csdl)
     {
         _csdl = csdl;
     }

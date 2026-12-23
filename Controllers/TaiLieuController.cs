@@ -9,8 +9,8 @@ namespace QuanLyDeThiAPI.Controllers;
 
 [ApiController, Route("api/tai-lieu"), Authorize(Roles = "GiaoVien,TruongBoMon,KhaoThi")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class TaiLieuController(DeThiDAL deThi, MonHocDAL mon, DotThiDAL dot, NguoiDungDAL nguoi,
-    BoMonDAL boMon, KhoPdf kho, GhiNhatKy nhatKy) : ControllerBase
+public class TaiLieuController(DeThiRepository deThi, MonHocRepository mon, DotThiRepository dot, NguoiDungRepository nguoi,
+    BoMonRepository boMon, KhoPdf kho, GhiNhatKy nhatKy) : ControllerBase
 {
     private int MaToi => int.Parse(User.FindFirst("sub")!.Value);
 

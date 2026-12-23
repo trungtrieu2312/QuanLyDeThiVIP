@@ -5,7 +5,7 @@ using QuanLyDeThiAPI.Repositories;
 namespace QuanLyDeThiAPI.Controllers;
 
 [ApiController, Route("api/lich-su-in"), Authorize(Roles = "Admin,KhaoThi")]
-public class LichSuInController(DeThiDAL deThi) : ControllerBase
+public class LichSuInController(DeThiRepository deThi) : ControllerBase
 {
     [HttpGet]
     public IActionResult TraCuu(string? tuKhoa, int trang = 1)

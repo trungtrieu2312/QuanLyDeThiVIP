@@ -1,4 +1,4 @@
-﻿const TEN_VAI_TRO = {
+const TEN_VAI_TRO = {
   Admin: 'Quản trị viên',
   GiaoVien: 'Giáo viên',
   TruongBoMon: 'Trưởng bộ môn',
@@ -147,7 +147,11 @@ const TRINH_DON = {
 
 const BoCuc = {
   trinhDonCho(vaiTro) {
-    return TRINH_DON[vaiTro] || [];
+    const ds = [...(TRINH_DON[vaiTro] || [])];
+    if (['GiaoVien', 'TruongBoMon'].includes(vaiTro))
+      ds.push({href:'/ngan-hang.html', text:'Ngân hàng câu hỏi', icon:'collection', ready:true});
+    ds.push({href:'/bao-cao.html', text:'Tiến độ và báo cáo', icon:'file-earmark-spreadsheet', ready:true});
+    return ds;
   },
 
   // Gọi ở đầu mỗi trang (sau khi đã nạp api.js, ui.js, layout.js).

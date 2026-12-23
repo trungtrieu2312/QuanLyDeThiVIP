@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.DTOs;
 using QuanLyDeThiAPI.Models;
@@ -12,11 +12,11 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize(Roles = VaiTroHeThong.QuanTriVien)]   // cả controller chỉ Admin được vào
 public class NguoiDungController : ControllerBase
 {
-    private readonly NguoiDungDAL _nguoiDung;
-    private readonly BoMonDAL _boMon;
+    private readonly NguoiDungRepository _nguoiDung;
+    private readonly BoMonRepository _boMon;
     private readonly GhiNhatKy _ghiNhatKy;
 
-    public NguoiDungController(NguoiDungDAL danhSachNguoiDung, BoMonDAL danhSachBoMon, GhiNhatKy nhatKy)
+    public NguoiDungController(NguoiDungRepository danhSachNguoiDung, BoMonRepository danhSachBoMon, GhiNhatKy nhatKy)
     {
         _nguoiDung = danhSachNguoiDung;
         _boMon = danhSachBoMon;

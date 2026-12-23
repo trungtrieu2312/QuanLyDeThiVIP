@@ -1,4 +1,4 @@
-import { TRAC_NGHIEM, toiDaHaiSoLe } from './questions.js';
+import { TRAC_NGHIEM, toiDaHaiSoLe } from './cau-hoi.js';
 const $ = (id) => document.getElementById(id);
 const cacTruong = ['title', 'subject', 'period', 'duration', 'total', 'notes', 'type'];
 const khoa = (nguoiDung, id) => `exam-draft:${nguoiDung.id}:${id || 'new'}`;
@@ -10,7 +10,7 @@ export function luuNhap(nguoiDung, id, danhSachCauHoi, phienBan) {
   try {
     sessionStorage.setItem(
       khoa(nguoiDung, id),
-      JSON.stringify({ data: duLieu, questions: danhSachCauHoi, phienBan, time: Date.now() })
+      JSON.stringify({ data: duLieu, questions: danhSachCauHoi, phienBan, time: Date.now() }),
     );
     $('saved').textContent = 'Nháp trong tab · ' + new Date().toLocaleTimeString('vi-VN');
   } catch {
@@ -37,9 +37,9 @@ export async function khoiPhucNhap(nguoiDung, id) {
   const thanhCong = await GiaoDien.xacNhan({
     explicit: true,
     title: 'Khôi phục bản nháp?',
-    message: `Có bản nháp trong tab này từ ${GiaoDien.dinhDangNgayGio(thoiGian)}. Khôi phục để tiếp tục soạn? Hãy kiểm tra nội dung trước khi lưu lên máy chủ.`,
+    message: `Có bản nháp từ ${GiaoDien.dinhDangNgayGio(thoiGian)}. Khôi phục để tiếp tục soạn? Hãy kiểm tra nội dung trước khi lưu lên máy chủ.`,
     confirmText: 'Khôi phục',
-    cancelText: 'Bỏ bản nháp'
+    cancelText: 'Bỏ bản nháp',
   });
   if (!thanhCong) {
     xoaNhap(nguoiDung, id);
@@ -76,7 +76,7 @@ export function tongQuan(danhSachCauHoi) {
   $('jump').innerHTML = danhSachLoi
     .map(
       (lyDo, i) =>
-        `<button type="button" data-index="${i}" draggable="true" class="${lyDo ? 'missing' : 'done'}" title="Câu ${i + 1} · ${lyDo || 'Hoàn thành'}">${i + 1}</button>`
+        `<button type="button" data-index="${i}" draggable="true" class="${lyDo ? 'missing' : 'done'}" title="Câu ${i + 1} · ${lyDo || 'Hoàn thành'}">${i + 1}</button>`,
     )
     .join('');
   danhSachLoi.forEach((loiGapPhai, i) => {

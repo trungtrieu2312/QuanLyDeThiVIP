@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLyDeThiAPI.Models;
 using QuanLyDeThiAPI.Repositories;
@@ -10,11 +10,11 @@ namespace QuanLyDeThiAPI.Controllers;
 [Authorize(Roles = VaiTroHeThong.QuanTriVien)]   // cả controller chỉ Admin được vào
 public class QuanTriController : ControllerBase
 {
-    private readonly DeThiDAL _deThi;
-    private readonly NhatKyHoatDongDAL _nhatKy;
-    private readonly ThongKeDAL _thongKe;
+    private readonly DeThiRepository _deThi;
+    private readonly NhatKyHoatDongRepository _nhatKy;
+    private readonly ThongKeRepository _thongKe;
 
-    public QuanTriController(DeThiDAL danhSachDeThi, NhatKyHoatDongDAL cacNhatKy, ThongKeDAL thongKe)
+    public QuanTriController(DeThiRepository danhSachDeThi, NhatKyHoatDongRepository cacNhatKy, ThongKeRepository thongKe)
     {
         _deThi = danhSachDeThi;
         _nhatKy = cacNhatKy;

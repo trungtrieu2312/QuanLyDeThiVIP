@@ -1,14 +1,14 @@
-﻿using QuanLyDeThiAPI.Repositories;
+using QuanLyDeThiAPI.Repositories;
 
 namespace QuanLyDeThiAPI.Services;
 
 public class GhiNhatKy
 {
-    private readonly NhatKyHoatDongDAL _khoDuLieu;
+    private readonly NhatKyHoatDongRepository _khoDuLieu;
     private readonly IHttpContextAccessor _http;
     private readonly ILogger<GhiNhatKy> _boGhiLog;
 
-    public GhiNhatKy(NhatKyHoatDongDAL khoDuLieu, IHttpContextAccessor http, ILogger<GhiNhatKy> boGhiLog)
+    public GhiNhatKy(NhatKyHoatDongRepository khoDuLieu, IHttpContextAccessor http, ILogger<GhiNhatKy> boGhiLog)
     {
         _khoDuLieu = khoDuLieu;
         _http = http;
