@@ -1,26 +1,51 @@
 import { $, esc, nut, nhap, bam, bang, tai } from '../../pages/cong-cu.js';
-import { moKho } from '../../pages/ngan-hang.js';
+import { moKho } from '../../pages/ngan-hang.js?v=12';
+import { ganHuongDan } from '../../pages/huong-dan.js';
+import { moNhapTep } from './nhap-tep.js';
 
 export function congCu(toi, lay, them, dongBo, capNhat) {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/css/cong-cu.css';
+  css.href = '/css/cong-cu.css?v=12';
   document.head.append(css);
-  $('body').insertAdjacentHTML(
-    'beforebegin',
-    '<section class="cong-cu" id="tien-ich"><div class="hop"><div class="hang">' +
-      nut('chon-kho', 'Ngân hàng và ma trận') +
-      nut('nhom-cau', 'Nhóm câu hỏi') +
-      nut('moc', 'Lịch sử phiên bản') +
-      nut('tron', 'Trộn mã đề') +
-      nut('dong-tien-ich', 'Thu gọn') +
-      '</div><div id="phan"></div></div></section>',
-  );
+  const muc = [
+    ['nhap-tep', 'cloud-arrow-up', 'Nhập Word / Excel'],
+    ['chon-kho', 'collection', 'Ngân hàng & ma trận'],
+    ['nhom-cau', 'layers', 'Nhóm câu hỏi'],
+    ['moc', 'clock-history', 'Lịch sử phiên bản'],
+    ['tron', 'shuffle', 'Trộn mã đề'],
+  ];
+  $('body').insertAdjacentHTML('beforebegin',
+    '<section class="cong-cu" id="tien-ich"><div class="hop"><div class="thanh-tien-ich">' +
+    muc.map(([id, icon, ten]) => nut(id, '<i class="bi bi-' + icon + '"></i>' + ten)).join('') +
+    nut('hd-de', '<i class="bi bi-question-circle"></i> Hướng dẫn sử dụng') +
+    nut('dong-tien-ich', '<i class="bi bi-chevron-up"></i> Thu gọn') +
+    '</div><div id="phan"></div></div></section>');
+  ganHuongDan($('hd-de'), 'de');
   const phan = $('phan');
-  bam('dong-tien-ich', () => phan.replaceChildren());
+  let luot = 0;
+  function hienMuc(id) {
+    luot++;
+    for (const [key] of muc) {
+      $(key).setAttribute('aria-controls', 'phan');
+      $(key).setAttribute('aria-expanded', String(key === id));
+    }
+    $('dong-tien-ich').hidden = !id;
+    phan.replaceChildren();
+  }
+  const dong = () => hienMuc(null);
+  $('dong-tien-ich').onclick = dong;
+  $('nhap-tep').onclick = () => {
+    if ($('tep-cau') && !$('kho')) return;
+    hienMuc('nhap-tep');
+    moNhapTep(phan, lay, them, dong);
+  };
+  if (lay().questions.length) dong();
+  else $('nhap-tep').click();
   bam('chon-kho', async () => {
     const mon = +$('f-subject').value;
     if (!mon) throw Error('Chọn môn học trong thông tin đề trước.');
+    hienMuc('chon-kho');
     phan.innerHTML = '<div class="cong-cu" id="kho"></div>';
     await moKho(
       toi,
@@ -28,12 +53,13 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
       (cau, cheDo) => {
         if (+$('f-subject').value !== mon) throw Error('Môn học đã thay đổi. Mở lại ngân hàng.');
         them(cau, cheDo);
-        phan.replaceChildren();
+        dong();
       },
       lay,
     );
   });
   bam('nhom-cau', () => {
+    hienMuc('nhom-cau');
     function ve() {
       const { questions: ds } = lay();
       const nhom = [...new Set(ds.map((q) => q.nhom).filter(Boolean))];
@@ -113,7 +139,10 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
     const { id } = lay();
     if (!id) throw Error('Chưa có phiên bản. Hãy lưu đề.');
     const url = '/api/soan/' + id + '/moc';
+    const lan = ++luot;
     const ds = await API.get(url);
+    if (lan !== luot) return;
+    hienMuc('moc');
     phan.innerHTML = ds.length
       ? bang(
           ['Phiên bản', 'Thời gian', 'Nguồn', ''],
@@ -128,6 +157,7 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
     for (const x of ds)
       bam('v' + x.so, async () => {
         const cu = await API.get(url + '?so=' + x.so);
+        if (luot !== lan + 1) return;
         const nay = lay().questions;
         const chuoi = (s) => (s.startsWith('@DT1:') ? JSON.parse(s.slice(5)).chu : s);
         const hien = (q) =>
@@ -181,6 +211,8 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
   });
   bam('tron', async () => {
     const { id } = daLuu();
+    hienMuc('tron');
+    const lan = luot;
     const url = '/api/ma-de/' + id;
     phan.innerHTML =
       '<div class="hang">' +
@@ -192,6 +224,7 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
       '<div id="cac-ma"></div>';
     async function hien() {
       const ds = await API.get(url);
+      if (lan !== luot) return;
       $('cac-ma').innerHTML =
         '<div class="hang">' +
         ds.map((x) => nut('ma' + x.ma, 'Mã ' + x.ma)).join('') +
@@ -203,6 +236,7 @@ export function congCu(toi, lay, them, dongBo, capNhat) {
       for (const x of ds)
         bam('ma' + x.ma, async () => {
           const d = await API.get(url + '?ma=' + x.ma);
+          if (lan !== luot) return;
           $('xem-ma').innerHTML =
             '<h3>' +
             esc(d.title) +

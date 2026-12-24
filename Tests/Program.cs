@@ -7,14 +7,16 @@ static void KiemTra(bool ok, string ten)
     if (!ok) throw new Exception(ten);
 }
 
+foreach (string[] chuong in new[] { Array.Empty<string>(), new[] { "Chương 1" } })
 foreach (bool word in new[] { false, true })
 {
-    var file = TepCauHoiBLL.Tao(word, new[] { "Chương 1" });
+    var file = TepCauHoiBLL.Tao(word, chuong);
     using var stream = new MemoryStream(file);
     var rows = TepCauHoiBLL.Doc(new TepNhapDTO(word ? "test.docx" : "test.xlsx", file.Length, () => stream));
-    KiemTra(rows.Length == (word ? 2 : 1), "Đọc lại mẫu Word/Excel");
+    KiemTra(rows.Length == 2, "Đọc lại mẫu Word/Excel");
     KiemTra(rows.All(x => x.Loi == null), "Mẫu có câu không hợp lệ");
-    if (word) KiemTra(rows[1].Cau.KieuCauHoi == "Essay", "Sai loại câu tự luận Word");
+    KiemTra(rows[1].Cau.KieuCauHoi == "Essay" && rows[1].Cau.Diem == 2 && rows[1].Muc == 2, "Sai câu tự luận");
+    KiemTra(rows[0].Cau.Diem == 0.5m && rows[0].Cau.CacDapAn[2].Dung, "Sai điểm hoặc đáp án");
 }
 
 for (int lan = 0; lan < 100; lan++)

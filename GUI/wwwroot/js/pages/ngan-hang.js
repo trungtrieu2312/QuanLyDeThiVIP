@@ -1,4 +1,6 @@
-import { $, esc, nut, chon, nhap, bam, tai, bang } from './cong-cu.js';
+import { moNhapTep } from '../modules/de-thi/nhap-tep.js';
+import { ganHuongDan } from './huong-dan.js';
+import { $, esc, nut, chon, nhap, bam, bang } from './cong-cu.js';
 const loai = [
   ['MultipleChoice', 'Trắc nghiệm'],
   ['Essay', 'Tự luận'],
@@ -33,16 +35,17 @@ async function batDau(toi) {
     document.title = 'Quản lý ngân hàng câu hỏi';
     document.querySelector('h1').textContent = document.title;
   }
+  ganHuongDan($('hd-kho'), toi.role === 'GiaoVien' ? 'kho' : 'duyet');
   const { mon } = await API.get('/api/bao-cao/loc');
   if (!mon.length) throw Error('Chưa có môn học trong bộ môn.');
   $('cong-cu').innerHTML =
-    '<div class="hop">' +
+    '<div class="hop mon-kho" id="chon-mon">' +
     chon(
       'mon-kho',
       'Môn học',
       mon.map((x) => [x.id, x.name]),
     ) +
-    '</div><div id="kho" class="cong-cu"></div>';
+    '<span>Chọn môn để xem câu hỏi và ma trận tương ứng.</span></div><div id="kho" class="cong-cu"></div>';
   $('mon-kho').onchange = () => moKho(toi, +$('mon-kho').value).catch((e) => GiaoDien.baoLoi(e.message));
   await $('mon-kho').onchange();
 }
@@ -52,6 +55,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   const phien = Symbol();
   root.phienKho = phien;
   const dangMo = () => root.isConnected && root.phienKho === phien && (them || +$('mon-kho').value === mon);
+  if (!them) {
+    $('chon-mon').prepend($('mon-kho').closest('label'));
+    $('chon-mon').hidden = false;
+  }
   root.textContent = 'Đang tải…';
   const data = await API.get(url);
   if (!dangMo()) return;
@@ -114,14 +121,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       ? '<section class="hop"><div class="hang">' +
         chon('chuong', 'Chương mặc định', chuong) +
         nut('them-cau', '+ Thêm câu hỏi', true) +
-        nut('word', 'Mẫu Word') +
-        nut('excel', 'Mẫu Excel') +
-        '</div>' +
-        '<div id="sua"></div><details><summary>Nhập Word hoặc Excel</summary><p>Dùng mẫu .xlsx hoặc .docx văn bản. Mỗi dòng Word là một đoạn. Đánh dấu * trước lựa chọn đúng hoặc ghi Đáp án: B. Tối đa 1.000 câu, 8 MB.</p><div class="hang"><input id="tep" type="file" accept=".docx,.xlsx">' +
-        nut('doc', 'Kiểm tra tệp') +
-        '</div><div id="truoc"></div></details></section>'
+        nut('mo-tep', '<i class="bi bi-cloud-arrow-up"></i> Nhập Word / Excel') +
+        '</div><div id="sua"></div><div id="nhap-kho" hidden></div></section>'
       : '') +
-      '<section class="hop"><details><summary>' +
+      '<section class="hop ma-tran"><details><summary><i class="bi bi-grid-3x3-gap"></i> ' +
       (gv ? 'Tạo đề từ ma trận' : 'Quản lý ma trận chuẩn') +
       '</summary>' +
       (gv
@@ -147,9 +150,9 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       nut('them-o', '+ Thêm dòng') +
       (gv ? nut('tao', 'Tạo từ ma trận', true) : nut('luu-mau', 'Lưu ma trận chuẩn', true)) +
       '</div><p id="tong"></p></details></section>' +
-      '<section class="hop"><strong>' +
+      '<section class="hop ds-kho"><strong>' +
       (gv ? 'Câu hỏi cá nhân và dùng chung' : 'Kiểm duyệt câu hỏi') +
-      '</strong><div class="hang">' +
+      '</strong><div class="hang loc-kho">' +
       nhap('tim', 'Tìm nội dung') +
       chon('loc-tt', 'Trạng thái', [
         ['', 'Tất cả'],
@@ -158,6 +161,9 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         ...(gv ? [['Private', 'Cá nhân']] : []),
       ]) +
       chon('loc-c', 'Chương', tatCa.concat(chuong)) +
+      nut('bo-loc', '<i class="bi bi-funnel"></i> Bộ lọc khác') +
+      nut('xoa-loc', 'Xóa lọc') +
+      '</div><div class="hang" hidden id="loc-them">' +
       chon('loc-k', 'Độ khó', tatCa.concat(kho)) +
       chon('loc-m', 'Mức', tatCa.concat(muc)) +
       chon('loc-l', 'Loại', tatCa.concat(loai)) +
@@ -176,6 +182,23 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         : '') +
       '</div><div id="sinh"></div></section>',
   );
+  if (gv && !them) {
+    $('chuong').closest('.hang').prepend($('mon-kho').closest('label'));
+    $('chon-mon').hidden = true;
+  }
+  $('tim').placeholder = 'Nhập từ khóa câu hỏi…';
+  const loc = $('loc-them');
+  $('bo-loc').setAttribute('aria-expanded', 'false');
+  $('bo-loc').onclick = () => {
+    loc.hidden = !loc.hidden;
+    $('bo-loc').setAttribute('aria-expanded', String(!loc.hidden));
+  };
+  bam('xoa-loc', () => {
+    clearTimeout(tre);
+    $('tim').value = '';
+    loc.closest('section').querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+    return nap(1);
+  });
   const daChon = new Set();
   let lan = 0,
     tre;
@@ -200,6 +223,11 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   const chonCau = (ids) => API.post(url + '/chon', ids);
   $('lui').onclick = () => nap(trang.trang - 1).catch((e) => GiaoDien.baoLoi(e.message));
   $('tiep').onclick = () => nap(trang.trang + 1).catch((e) => GiaoDien.baoLoi(e.message));
+  function capNhatChon() {
+    if (!gv) return;
+    $('so-chon').textContent = 'Đã chọn ' + daChon.size;
+    $('chon-cau').disabled = !daChon.size;
+  }
   function ve() {
     const rows = trang.cau;
     const soTrang = Math.max(1, Math.ceil(trang.tong / +$('co-trang').value));
@@ -212,7 +240,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       ' / ' +
       trang.tong +
       ' câu' +
-      (gv ? ' · Đã chọn ' + daChon.size : '') +
+      (gv ? ' · <span id="so-chon" aria-live="polite"></span>' : '') +
       '</p>' +
       bang(
         [gv ? 'Chọn' : 'Người gửi', 'Nội dung', 'Chương', 'Phân loại', 'Đã dùng', 'Thao tác'],
@@ -249,6 +277,8 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
           ];
         }),
       );
+    capNhatChon();
+    if (!rows.length) $('ds').insertAdjacentHTML('beforeend', '<p class="trong">Không có câu hỏi phù hợp. Hãy thử thay đổi bộ lọc.</p>');
     for (const x of rows) {
       const body = $('noi-dung-' + x.id);
       body.parentElement.ontoggle = async (ev) => {
@@ -297,7 +327,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     if (id) {
       if (e.target.checked) daChon.add(id);
       else daChon.delete(id);
-      ve();
+      capNhatChon();
     }
   };
   for (const id of ['tim', 'loc-tt', 'loc-c', 'loc-k', 'loc-m', 'loc-l', 'co-trang'])
@@ -390,24 +420,27 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   }
   if ($('chon-cau')) bam('chon-cau', async () => duaVao(await chonCau([...daChon])));
   if (gv) {
-    bam('word', () => tai(url + '/mau?word=true', 'Cau-hoi.docx'));
-    bam('excel', () => tai(url + '/mau', 'Cau-hoi.xlsx'));
-    bam('doc', async () => {
-      const file = $('tep').files[0];
-      if (!file || file.size > 8000000) throw Error('Chọn tệp tối đa 8 MB');
-      const f = new FormData();
-      f.set('file', file);
-      $('truoc').replaceChildren();
-      $('tep').onchange = () => $('truoc').replaceChildren();
-      const rows = await API.post('/api/kho/doc', f);
+    const vung = $('nhap-kho');
+    $('mo-tep').setAttribute('aria-expanded', 'false');
+    $('mo-tep').onclick = () => {
+      vung.hidden = !vung.hidden;
+      $('mo-tep').setAttribute('aria-expanded', String(!vung.hidden));
+      if (!vung.hasChildNodes()) moNhapTep(vung, null, null, null, { url, xem: docKho });
+    };
+    async function docKho(rows, conHieuLuc) {
+      const truoc = $('xem-tep');
+      let luot = 0;
       async function xemNhap() {
+        const lan = ++luot;
+        truoc.replaceChildren();
         const trung = await API.post(
           url + '/trung',
           rows.map((x) => x.cau.content),
         );
+        if (!dangMo() || !conHieuLuc() || lan !== luot) return;
         const names = new Set(trung.map((i) => rows[i].cau.content.trim().toLowerCase()));
         const valid = [];
-        $('truoc').innerHTML =
+        truoc.innerHTML =
           bang(
             ['STT', 'Câu và đáp án', 'Kiểm tra', ''],
             rows.map((x, i) => {
@@ -431,7 +464,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
             }),
           ) + nut('nhap-file', 'Lưu ' + valid.length + '/' + rows.length + ' câu hợp lệ', true);
         if (toi.role === 'GiaoVien' && valid.length) {
-          $('truoc').insertAdjacentHTML('beforeend', nut('nhap-thang', 'Đưa vào đề, không lưu kho'));
+          truoc.insertAdjacentHTML('beforeend', nut('nhap-thang', 'Đưa vào đề, không lưu kho'));
           bam('nhap-thang', () => duaVao(valid.map((x) => x.cau)));
         }
         rows.forEach((x, i) =>
@@ -441,7 +474,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
               (d) => {
                 rows[i] = { ...d, chuong: ten(chuong, d.chuong) };
                 xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
-                $('truoc').scrollIntoView();
+                truoc.scrollIntoView();
               },
             ),
           ),
@@ -453,8 +486,11 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
           GiaoDien.thanhCong('Đã nhập ' + valid.length + ' câu');
         });
       }
-      xemNhap().catch((e) => GiaoDien.baoLoi(e.message));
-    });
+      $('chuong').onchange = () => {
+        if (conHieuLuc()) xemNhap().catch(e => GiaoDien.baoLoi(e.message));
+      };
+      await xemNhap();
+    }
   }
   let stt = 0;
   function dong() {

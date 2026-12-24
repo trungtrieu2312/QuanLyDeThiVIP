@@ -26,10 +26,10 @@ public class NganHangController(NganHangCauHoiBLL nganHangCauHoiBLL, MaTranBLL m
     [HttpPost("{mon:int}/ma-tran-chuan"), Authorize(Roles = "TruongBoMon")]
     public IActionResult LuuChuan(int mon, YeuCauMaTranDTO m) => Ok(new { id = maTranBLL.LuuChuan(mon, m) });
 
-    [HttpGet("{mon:int}/mau"), Authorize(Roles = "GiaoVien")]
-    public IActionResult Mau(int mon, bool word = false)
+    [HttpGet("mau"), HttpGet("{mon:int}/mau"), Authorize(Roles = "GiaoVien")]
+    public IActionResult Mau(int? mon, bool word = false)
     {
-        var chuong = nganHangCauHoiBLL.Chuong(mon);
+        var chuong = mon.HasValue ? nganHangCauHoiBLL.Chuong(mon.Value) : Array.Empty<string>();
         return File(TepCauHoiBLL.Tao(word, chuong), word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : TepCauHoiBLL.Excel, word ? "mau.docx" : "mau.xlsx");
     }
 

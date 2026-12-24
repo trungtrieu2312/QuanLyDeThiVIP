@@ -1,5 +1,5 @@
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
-import { congCu } from '../../modules/de-thi/cong-cu-de.js';
+import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=12';
 import { moSoan } from '../../modules/de-thi/soan-noi-dung.js';
 import {
   chupNoiDung,
