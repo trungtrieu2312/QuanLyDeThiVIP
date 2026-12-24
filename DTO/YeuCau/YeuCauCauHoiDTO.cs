@@ -9,9 +9,6 @@ public class YeuCauCauHoiDTO
     public int Id { get; set; }
     public int? Nguon { get; set; }
     public bool KhoaTron { get; set; }
-    public int Nhom { get; set; }
-    public string? DoanChung { get; set; }
-    public bool TronNhom { get; set; }
     [JsonPropertyName("content")]
     [Required(ErrorMessage = "Nội dung câu hỏi không được để trống")]
     public string NoiDung { get; set; } = null!;

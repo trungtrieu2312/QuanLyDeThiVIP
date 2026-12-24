@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace QuanLyDeThiVIP.BLL;
 public static class TepCauHoiBLL
 {
-    static readonly string[] Cot = ["Nội dung", "Loại", "A", "B", "C", "D", "E", "F", "Đúng", "Độ khó", "Điểm", "Chương", "Khóa trộn"];
+    static readonly string[] Cot = ["Nội dung", "Loại", "A", "B", "C", "D", "Đúng", "Độ khó", "Điểm", "Chương", "Khóa trộn"];
     static readonly string[] CotKho = Cot.Where(x => x != "Điểm").ToArray();
     public const string Excel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     public static byte[] Tao(bool word, string[] chuong, bool nganHang = false)
@@ -41,7 +41,7 @@ public static class TepCauHoiBLL
         hd.Header = new Header(
             Dong("Mẫu nhập câu hỏi", "183B69", 34, true),
             Dong("Thay hai ví dụ dưới đây bằng câu hỏi của bạn. Mỗi dòng là một đoạn, xuống dòng bằng Enter.", "395675", 20),
-            Dong("TN   Dùng 2–6 lựa chọn liên tiếp từ A đến F. Đặt dấu * trước một đáp án đúng, ví dụ *C.", "176A59", 20),
+            Dong("TN   Dùng 2–4 lựa chọn liên tiếp từ A đến D. Đặt dấu * trước một đáp án đúng, ví dụ *C.", "176A59", 20),
             Dong("TL    Bỏ các dòng lựa chọn. Ghi độ khó Dễ, Trung bình hoặc Khó cho mỗi câu.", "395675", 20),
             Dong(nganHang ? "Ghi đúng tên chương hoặc để trống để dùng chương mặc định. Bạn sẽ đặt điểm khi soạn đề." : "Ghi điểm cho từng câu, ví dụ 0,5 hoặc 2. Có thể để trống chương khi nhập trực tiếp vào đề.", "395675", 20));
         var body = new Body(Dong("Câu 1. " + TracNghiem, "183B69", 24, true, 260), Dong("Loại: TN", "235CAE", 21, true));
@@ -76,9 +76,9 @@ public static class TepCauHoiBLL
         s.Columns(1, cuoi).Width = 14;
         s.Column(1).Width = 48;
         s.Column(2).Width = 9;
-        s.Columns(3, 8).Width = 17;
-        s.Column(9).Width = 9;
-        s.Column(11).Width = 10;
+        s.Columns(3, 6).Width = 17;
+        s.Column(7).Width = 9;
+        s.Column(9).Width = 10;
         for (int i = 0; i < cuoi; i++) s.Cell(1, i + 1).Value = cot[i];
         var dau = s.Range(1, 1, 1, cuoi).Style;
         dau.Font.Bold = true;
@@ -86,25 +86,25 @@ public static class TepCauHoiBLL
         dau.Fill.BackgroundColor = xanh;
         dau.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         dau.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        s.Range("C1:H1").Style.Fill.BackgroundColor = luc;
+        s.Range("C1:F1").Style.Fill.BackgroundColor = luc;
         s.Row(1).Height = 30;
         s.Cell("A2").Value = TracNghiem;
         s.Cell("B2").Value = "TN";
         for (int i = 0; i < LuaChon.Length; i++) s.Cell(2, i + 3).Value = LuaChon[i];
-        s.Cell("I2").Value = "C";
-        s.Cell("J2").Value = "Dễ";
-        if (!nganHang) s.Cell("K2").Value = 0.5;
+        s.Cell("G2").Value = "C";
+        s.Cell("H2").Value = "Dễ";
+        if (!nganHang) s.Cell("I2").Value = 0.5;
         s.Cell("A3").Value = TuLuan;
         s.Cell("B3").Value = "TL";
-        s.Cell("J3").Value = "Trung bình";
-        if (!nganHang) s.Cell("K3").Value = 2;
+        s.Cell("H3").Value = "Trung bình";
+        if (!nganHang) s.Cell("I3").Value = 2;
         s.Rows(2, 3).Height = 56;
         s.Range(2, 1, 3, cuoi).Style.Alignment.WrapText = true;
         s.Range(2, 1, 3, cuoi).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         s.Range(2, 1, 2, cuoi).Style.Fill.BackgroundColor = XLColor.FromHtml("#E6F5EF");
         s.Range(3, 1, 3, cuoi).Style.Fill.BackgroundColor = XLColor.FromHtml("#EDF4FF");
         s.Range(2, 2, 3, cuoi).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        foreach (var (col, list) in new[] { ("B", "TN,TL"), ("I", "A,B,C,D,E,F"), ("J", "Dễ,Trung bình,Khó"), (nganHang ? "L" : "M", "Có,Không") })
+        foreach (var (col, list) in new[] { ("B", "TN,TL"), ("G", "A,B,C,D"), ("H", "Dễ,Trung bình,Khó"), (nganHang ? "J" : "K", "Có,Không") })
             s.Range(col + "2:" + col + "1001").CreateDataValidation().List("\"" + list + "\"");
 
         s.Column(cuoi - 1).Width = 32;
@@ -129,11 +129,11 @@ public static class TepCauHoiBLL
             ("Bắt đầu", "Trong trang Câu hỏi, thay hoặc xóa hai dòng ví dụ. Giữ nguyên tên trang và hàng tiêu đề. Mỗi dòng là một câu."),
             ("A   Nội dung", "Nhập văn bản, không cần đánh số. Thêm ảnh hoặc công thức sau khi nhập vào trình soạn đề."),
             ("B   Loại", "Chọn TN cho trắc nghiệm hoặc TL cho tự luận."),
-            ("C–H   Lựa chọn", "Với TN, nhập 2–6 lựa chọn liên tiếp từ A đến F. Với TL, để trống cả phần lựa chọn và cột Đúng."),
-            ("I   Đúng", "Chọn một chữ cái tương ứng với đáp án đúng, ví dụ C cho lựa chọn thứ ba."),
-            nganHang ? ("J   Độ khó", "Chọn Dễ, Trung bình hoặc Khó. Bạn sẽ đặt điểm khi soạn đề hoặc trong ma trận.") : ("J–K   Độ khó và điểm", "Chọn Dễ, Trung bình hoặc Khó. Nhập điểm bằng số, tối đa hai chữ số thập phân. Không dùng công thức Excel."),
-            (nganHang ? "K   Chương" : "L   Chương", "Khi nhập vào ngân hàng, chọn tên chương của môn hoặc để trống để dùng chương mặc định. Khi nhập thẳng vào đề, có thể bỏ trống."),
-            (nganHang ? "L   Khóa trộn" : "M   Khóa trộn", "Chọn Có để giữ vị trí câu khi trộn mã đề. Chọn Không để cho phép đổi vị trí."),
+            ("C–F   Lựa chọn", "Với TN, nhập 2–4 lựa chọn liên tiếp từ A đến D. Với TL, để trống cả phần lựa chọn và cột Đúng."),
+            ("G   Đúng", "Chọn một chữ cái tương ứng với đáp án đúng, ví dụ C cho lựa chọn thứ ba."),
+            nganHang ? ("H   Độ khó", "Chọn Dễ, Trung bình hoặc Khó. Bạn sẽ đặt điểm khi soạn đề hoặc trong ma trận.") : ("H–I   Độ khó và điểm", "Chọn Dễ, Trung bình hoặc Khó. Nhập điểm bằng số, tối đa hai chữ số thập phân. Không dùng công thức Excel."),
+            (nganHang ? "I   Chương" : "J   Chương", "Khi nhập vào ngân hàng, chọn tên chương của môn hoặc để trống để dùng chương mặc định. Khi nhập thẳng vào đề, có thể bỏ trống."),
+            (nganHang ? "J   Khóa trộn" : "K   Khóa trộn", "Chọn Có để giữ vị trí câu khi trộn mã đề. Chọn Không để cho phép đổi vị trí."),
             ("Kiểm tra", "Lưu dạng .xlsx, tối đa 1.000 câu và 8 MB. Chọn tệp, bấm Kiểm tra tệp và xem lại các câu trước khi lưu.")
         };
         int r = 2;
@@ -168,19 +168,21 @@ public static class TepCauHoiBLL
                 r = Enumerable.Repeat("", Cot.Length).ToArray(); r[0] = m.Groups[1].Value; r[1] = "TN"; continue;
             }
             if (r == null) throw new InvalidDataException("Mỗi câu bắt đầu bằng Câu 1. …");
-            m = Regex.Match(line, @"^(\*?)\s*([A-F])[.)]\s*(.+)$");
+            if (Regex.IsMatch(line, @"^\*?\s*[EF][.)]\s*.+$"))
+                throw new InvalidDataException("Mỗi câu chỉ được dùng đáp án A–D. Hãy sửa tệp Word trước khi nhập.");
+            m = Regex.Match(line, @"^(\*?)\s*([A-D])[.)]\s*(.+)$");
             if (m.Success)
             {
                 var key = m.Groups[2].Value;
                 int pos = 2 + key[0] - 'A';
                 if (r[pos] != "") throw new InvalidDataException("Nhãn đáp án trùng: " + key);
                 r[pos] = m.Groups[3].Value;
-                if (m.Groups[1].Value == "*") r[8] += key;
+                if (m.Groups[1].Value == "*") r[6] += key;
                 continue;
             }
             var t = line.Split(':', 2);
             if (t.Length == 2 && t[0].Trim().Equals("Mức", StringComparison.OrdinalIgnoreCase)) continue; // Mẫu cũ
-            int j = t[0].Trim().ToLowerInvariant() switch { "loại" => 1, "đáp án" => 8, "độ khó" => 9, "điểm" => 10, "chương" => 11, "khóa trộn" => 12, _ => -1 };
+            int j = t[0].Trim().ToLowerInvariant() switch { "loại" => 1, "đáp án" => 6, "độ khó" => 7, "điểm" => 8, "chương" => 9, "khóa trộn" => 10, _ => -1 };
             if (t.Length != 2 || j < 0) throw new InvalidDataException("Không nhận diện được đoạn: " + line[..Math.Min(60, line.Length)]);
             if (j == 1) r[j] = t[1].Trim();
             else r[j] += t[1].Trim();
@@ -191,15 +193,18 @@ public static class TepCauHoiBLL
     {
         using var wb = new XLWorkbook(stream);
         var s = wb.Worksheet("Câu hỏi");
-        // Hỗ trợ cả hai mẫu mới và mẫu cũ có cột Mức trước Khóa trộn.
-        string[] cu = [.. Cot[..^1], "Mức", Cot[^1]];
-        var tieuDe = new[] { Cot, CotKho, cu }.FirstOrDefault(ds =>
+        // Mẫu cũ chỉ được nhập khi hai cột thừa không có dữ liệu.
+        string[] cu = [.. Cot[..6], "E", "F", .. Cot[6..]];
+        string[] cuCoMuc = [.. cu[..^1], "Mức", cu[^1]];
+        var tieuDe = new[] { Cot, CotKho, cu, cu.Where(x => x != "Điểm").ToArray(), cuCoMuc }.FirstOrDefault(ds =>
             ds.Select((ten, i) => s.Cell(1, i + 1).GetString().Trim() == ten).All(ok => ok))
             ?? throw new InvalidDataException("Sai tiêu đề. Dùng mẫu Excel của hệ thống.");
         var viTri = Cot.Select(ten => Array.IndexOf(tieuDe, ten) + 1).ToArray();
         foreach (var row in s.RowsUsed().Skip(1))
         {
             if (row.CellsUsed().Any(x => x.HasFormula)) throw new InvalidDataException("Chỉ nhập giá trị, không dùng công thức Excel.");
+            if (tieuDe[6] == "E" && (!row.Cell(7).IsEmpty() || !row.Cell(8).IsEmpty()))
+                throw new InvalidDataException($"Dòng {row.RowNumber()} có hơn 4 lựa chọn. Chỉ dùng đáp án A–D.");
             yield return viTri.Select(i => i == 0 ? "" : row.Cell(i).GetString().Trim()).ToArray();
         }
     }
@@ -225,18 +230,18 @@ public static class TepCauHoiBLL
             {
                 NoiDung = r[0],
                 KieuCauHoi = r[1].ToUpperInvariant() switch { "TN" or "TRẮC NGHIỆM" => "MultipleChoice", "TL" or "TỰ LUẬN" => "Essay", _ => "" },
-                DoKho = r[9].ToLowerInvariant() switch { "dễ" => "Easy", "" or "vừa" or "trung bình" => "Medium", "khó" => "Hard", _ => "" },
-                KhoaTron = r[12].Equals("Có", StringComparison.OrdinalIgnoreCase)
+                DoKho = r[7].ToLowerInvariant() switch { "dễ" => "Easy", "" or "vừa" or "trung bình" => "Medium", "khó" => "Hard", _ => "" },
+                KhoaTron = r[10].Equals("Có", StringComparison.OrdinalIgnoreCase)
             };
-            if (!nganHang && r[10] != "") q.Diem = decimal.TryParse(r[10].Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : -1;
-            string? loi = null;
-            for (int i = 0; i < 6; i++) if (r[i + 2] != "")
+            if (!nganHang && r[8] != "") q.Diem = decimal.TryParse(r[8].Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : -1;
+            string? loi = r[6] != "" && !Regex.IsMatch(r[6], "^[A-Da-d]$") ? "Đáp án đúng phải là A, B, C hoặc D" : null;
+            for (int i = 0; i < 4; i++) if (r[i + 2] != "")
                 {
                     if (q.CacDapAn.Count != i) loi = "Thiếu lựa chọn ở giữa";
-                    q.CacDapAn.Add(new() { NoiDung = r[i + 2], Dung = r[8].ToUpperInvariant() == ((char)('A' + i)).ToString() });
+                    q.CacDapAn.Add(new() { NoiDung = r[i + 2], Dung = r[6].ToUpperInvariant() == ((char)('A' + i)).ToString() });
                 }
-            if (q.KieuCauHoi == "Essay" && r[8] != "") loi = "Tự luận không có đáp án trắc nghiệm";
-            ds.Add(new DongNhapDTO(q, r[11], loi ?? TaoDeBLL.Loi(q)));
+            if (q.KieuCauHoi == "Essay" && r[6] != "") loi = "Tự luận không có đáp án trắc nghiệm";
+            ds.Add(new DongNhapDTO(q, r[9], loi ?? TaoDeBLL.Loi(q)));
         }
         if (ds.Count == 0) throw new InvalidDataException("Không có câu hỏi");
         return ds.ToArray();

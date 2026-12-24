@@ -47,28 +47,13 @@ for (int lan = 0; lan < 100; lan++)
 }
 Console.WriteLine("OK: nhập hai mẫu, 100 lần trộn, giữ câu khóa, đáp án và câu tự luận.");
 
-for (int lan = 0; lan < 100; lan++)
+foreach (int so in new[] { 2, 3, 4, 5, 6 })
 {
-    var ds = Enumerable.Range(1, 12).Select(i => new CauHoiDTO
+    var cau = new YeuCauCauHoiDTO
     {
-        Id = i,
-        NoiDung = "Câu " + i,
-        KieuCauHoi = "MultipleChoice",
-        Nhom = i is >= 2 and <= 4 ? 1 : i is >= 7 and <= 9 ? 2 : 0,
-        TronNhom = i is >= 7 and <= 9,
-        DoanChung = i is >= 2 and <= 4 ? "Đoạn A" : null
-    }).ToList();
-    var de = new DeThiDTO { TieuDe = "Nhóm", Ma = "N", CacCauHoi = ds };
-    var map = TaoDeBLL.Tron(de, true, false, []);
-    TaoDeBLL.ApDung(de, 101, map);
-    foreach (var n in new[] { 1, 2 })
-    {
-        var nhom = de.CacCauHoi.Where(q => q.Nhom == n).ToArray();
-        KiemTra(nhom.Length == 3 && nhom[2].ThuTu - nhom[0].ThuTu == 2, "Tách rời nhóm");
-        if (n == 1) KiemTra(nhom.Select(q => q.Id).SequenceEqual(new[] { 2, 3, 4 }) && nhom[0].DoanChung == "Đoạn A", "Đảo sai nhóm");
-    }
-    de.CacCauHoi = ds;
-    var khoa = TaoDeBLL.Tron(de, true, false, [8]);
-    KiemTra(khoa.Skip(6).Take(3).Select(x => x.Cau).SequenceEqual(new[] { 6, 7, 8 }), "Khóa cả nhóm");
+        NoiDung = "Câu thử",
+        CacDapAn = Enumerable.Range(1, so).Select(i => new YeuCauDapAnDTO { NoiDung = $"Đáp án {i}", Dung = i == so }).ToList()
+    };
+    KiemTra((TaoDeBLL.Loi(cau) == null) == (so <= 4), "Giới hạn 4 đáp án");
 }
-Console.WriteLine("OK: 100 lần trộn theo nhóm và giữ vị trí nhóm có câu khóa.");
+Console.WriteLine("OK: chỉ chấp nhận 2–4 lựa chọn.");

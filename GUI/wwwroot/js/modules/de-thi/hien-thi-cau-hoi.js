@@ -24,18 +24,18 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
       )
       .join('');
     tuyChon +=
-      cauHoi.options.length < 6
+      cauHoi.options.length < 4
         ? `<button type="button" class="btn btn-secondary btn-sm" data-act="addopt" data-q="${i}"><i class="bi bi-plus-lg"></i> Thêm đáp án</button>`
         : '';
     tuyChon +=
-      '<div class="hint">Chọn nút tròn bên trái của đáp án đúng. Mỗi câu có đúng 1 đáp án đúng, tối thiểu 2 và tối đa 6 đáp án.</div>';
+      '<div class="hint">Chọn nút tròn bên trái của đáp án đúng. Mỗi câu có đúng 1 đáp án đúng, tối thiểu 2 và tối đa 4 đáp án (A–D).</div>';
   }
 
   return `
     <div class="q-card" id="q-${i}">
       <div class="q-card-head">
         <button type="button" class="btn-icon" data-fold="${i}" aria-expanded="true" title="Thu gọn câu hỏi"><i class="bi bi-chevron-up"></i></button>
-        <span class="q-no">Câu ${i + 1}</span>${cauHoi.nhom ? `<span class="badge badge-blue">Nhóm ${Number(cauHoi.nhom)}</span>` : ''}
+        <span class="q-no">Câu ${i + 1}</span>
         <select class="form-control" data-q="${i}" data-field="questionType" ${daKhoa ? 'disabled' : ''}>
           <option value="MultipleChoice" ${boChon(TRAC_NGHIEM, cauHoi.questionType)}>Trắc nghiệm</option>
           <option value="Essay" ${boChon(TU_LUAN, cauHoi.questionType)}>Tự luận</option>

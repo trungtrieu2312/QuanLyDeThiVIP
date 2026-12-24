@@ -6,6 +6,9 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 [ApiController, ServiceFilter(typeof(BoLocPhanQuyen)), Authorize(Roles = "GiaoVien,TruongBoMon"), Route("api/kho")]
 public class NganHangController(NganHangCauHoiBLL nganHangCauHoiBLL, MaTranBLL maTranBLL) : ControllerBase
 {
+    [HttpGet("mon-hoc")]
+    public IActionResult MonHoc() => Ok(nganHangCauHoiBLL.MonHoc());
+
     [HttpGet("{mon:int}")]
     public IActionResult DanhSach(int mon, [FromQuery] LocCauHoiDTO loc) => Ok(nganHangCauHoiBLL.Trang(mon, loc));
     [HttpPost("{mon:int}/chuong"), Authorize(Roles = "TruongBoMon")]

@@ -60,6 +60,7 @@ export function kiemTra(cauHoi) {
   )
     return 'Điểm không hợp lệ';
   if (cauHoi.questionType === TRAC_NGHIEM) {
+    if (cauHoi.options.length > 4) return 'Tối đa 4 đáp án';
     if (cauHoi.options.length < 2 || cauHoi.options.some((dapAn) => !dapAn.content.trim()))
       return 'Chưa đủ đáp án';
     if (cauHoi.options.filter((dapAn) => dapAn.isCorrect).length !== 1) return 'Chưa chọn đáp án đúng';
@@ -90,6 +91,6 @@ export function xemTruoc(danhSachCauHoi) {
     `<h2>${GiaoDien.maHoaHtml($('f-title').value || 'Đề chưa đặt tên')}</h2>
  <p>${GiaoDien.maHoaHtml($('f-subject').selectedOptions[0]?.text)} · ${GiaoDien.maHoaHtml($('f-duration').value)} phút · ${GiaoDien.maHoaHtml($('f-total').value)} điểm</p>
  <p class="q-content">${GiaoDien.maHoaHtml($('f-notes').value)}</p>
- ${danhSachCauHoi.map((cauHoi, i) => `<section class="q-item">${cauHoi.doanChung && danhSachCauHoi[i - 1]?.nhom !== cauHoi.nhom ? `<p class="q-content">${GiaoDien.maHoaHtml(cauHoi.doanChung)}</p>` : ''}<b>Câu ${i + 1} (${GiaoDien.maHoaHtml(cauHoi.score)} điểm)</b><p class="q-content">${NoiDung.hien(cauHoi.content)}</p>${cauHoi.options.map((dapAn, j) => `<p>${String.fromCharCode(65 + j)}. ${NoiDung.hien(dapAn.content)}</p>`).join('')}</section>`).join('') || 'Chưa có câu hỏi.'}`;
+ ${danhSachCauHoi.map((cauHoi, i) => `<section class="q-item"><b>Câu ${i + 1} (${GiaoDien.maHoaHtml(cauHoi.score)} điểm)</b><p class="q-content">${NoiDung.hien(cauHoi.content)}</p>${cauHoi.options.map((dapAn, j) => `<p>${String.fromCharCode(65 + j)}. ${NoiDung.hien(dapAn.content)}</p>`).join('')}</section>`).join('') || 'Chưa có câu hỏi.'}`;
   hopThoai.showModal();
 }

@@ -4,6 +4,8 @@ namespace QuanLyDeThiVIP.BLL;
 
 public class NganHangCauHoiBLL(NganHangCauHoiDAL nganHangCauHoiDAL, PhanQuyenBLL phanQuyenBLL)
 {
+    public object MonHoc() => nganHangCauHoiDAL.MonHoc();
+
     public void KiemTra(int mon)
     {
         if (!phanQuyenBLL.Duoc(mon)) throw new LoiNghiepVu("Không có quyền trên môn học này", 403);
@@ -47,7 +49,7 @@ public class NganHangCauHoiBLL(NganHangCauHoiDAL nganHangCauHoiDAL, PhanQuyenBLL
         if (ds.Count is 0 or > 1000) throw new LoiNghiepVu("Chọn 1–1.000 câu");
         foreach (var d in ds)
         {
-            d.Cau.Nguon = null; d.Cau.Nhom = 0; d.Cau.DoanChung = null; d.Cau.TronNhom = false;
+            d.Cau.Nguon = null;
             d.Cau.Diem = 1; // Điểm nhập trực tiếp chỉ dùng cho đề thi.
             var loi = TaoDeBLL.Loi(d.Cau);
             if (loi != null) throw new LoiNghiepVu(loi);

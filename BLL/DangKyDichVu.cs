@@ -11,8 +11,6 @@ public static class DangKyDichVu
         services.AddScoped<MaTranBLL>();
         services.AddScoped<MaDeDAL>();
         services.AddScoped<TronDeBLL>();
-        services.AddScoped<BaoCaoBLL>();
-        services.AddScoped<BaoCaoDAL>();
         services.AddScoped<BanNhapDAL>();
         services.AddScoped<BanNhapBLL>();
         services.AddScoped<SoanDeBLL>();

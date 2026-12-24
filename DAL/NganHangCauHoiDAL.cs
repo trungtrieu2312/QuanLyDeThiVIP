@@ -9,6 +9,14 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
     static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
     const string Nguon = " FROM ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong WHERE c.mon=@p0 AND (q.nguoi=@p1 OR q.trang_thai='Shared' OR (@p2=1 AND q.trang_thai='Pending')) AND q.trang_thai<>'Archived'";
     const string Chu = "JSON_UNQUOTE(JSON_EXTRACT(q.du_lieu,'$.content'))";
+    public object MonHoc()
+    {
+        using var db = cs.TaoKetNoi();
+        return new PhienLamViecDAL(db).Doc(
+            "SELECT id, name FROM mon_hoc WHERE department_id=@p0 AND is_active=1 ORDER BY name, id",
+            quyen.BoMon);
+    }
+
     public object Trang(int mon, LocCauHoiDTO loc)
     {
         using var db = cs.TaoKetNoi();
@@ -138,7 +146,7 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
     public List<Dictionary<string, object?>> UngVien(int mon)
     {
         using var db = cs.TaoKetNoi();
-        return new PhienLamViecDAL(db).Doc("SELECT q.id,q.lan,q.chuong,q.do_kho,q.loai" + Nguon, mon, Toi, false);
+        return new PhienLamViecDAL(db).Doc("SELECT q.id,q.lan,q.chuong,q.do_kho,q.loai" + Nguon + " AND JSON_LENGTH(q.du_lieu, '$.options') <= 4", mon, Toi, false);
     }
     public List<YeuCauCauHoiDTO> Chon(int mon, int[] ids, Dictionary<int, int>? lan = null)
     {

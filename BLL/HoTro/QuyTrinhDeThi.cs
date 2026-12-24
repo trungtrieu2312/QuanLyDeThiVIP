@@ -26,8 +26,8 @@ public static class QuyTrinhDeThi
         {
             if (cauHoi.KieuCauHoi != LoaiCauHoi.TracNghiem) continue;
 
-            if (cauHoi.CacDapAn.Count < 2)
-                loi.Add($"Câu {cauHoi.ThuTu}: câu trắc nghiệm cần ít nhất 2 đáp án");
+            if (cauHoi.CacDapAn.Count is < 2 or > 4)
+                loi.Add($"Câu {cauHoi.ThuTu}: câu trắc nghiệm cần 2–4 đáp án (A–D)");
             if (cauHoi.CacDapAn.Count(dapAn => dapAn.Dung) != 1)
                 loi.Add($"Câu {cauHoi.ThuTu}: phải có đúng 1 đáp án đúng");
         }

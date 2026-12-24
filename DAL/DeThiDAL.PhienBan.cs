@@ -11,7 +11,26 @@ public partial class DeThiDAL
     {
         using var db = _csdl.TaoKetNoi();
         var data = new PhienLamViecDAL(db).GiaTri("SELECT noi_dung FROM phien_ban_de_thi WHERE de_id=@p0 AND so=@p1", id, so);
-        return data is string s ? JsonSerializer.Deserialize<YeuCauDeThiDTO>(s, Web) : null;
+        if (data is not string s) return null;
+        var cu = JsonSerializer.Deserialize<YeuCauDeThiDTO>(s, Web);
+        if (cu == null || !s.Contains("\"doanChung\"")) return cu;
+        // Phục hồi đoạn dẫn vào từng câu độc lập, giữ nguyên ảnh trong câu nâng cao.
+        using var json = JsonDocument.Parse(s);
+        int i = 0;
+        foreach (var cau in json.RootElement.GetProperty("questions").EnumerateArray())
+        {
+            var q = cu.CacCauHoi[i++];
+            if (!cau.TryGetProperty("doanChung", out var doan) || string.IsNullOrEmpty(doan.GetString())) continue;
+            var dau = doan.GetString() + "\n\n";
+            if (!q.NoiDung.StartsWith("@DT1:")) q.NoiDung = dau + q.NoiDung;
+            else
+            {
+                var noiDung = System.Text.Json.Nodes.JsonNode.Parse(q.NoiDung[5..])!.AsObject();
+                noiDung["chu"] = dau + noiDung["chu"]!.GetValue<string>();
+                q.NoiDung = "@DT1:" + noiDung.ToJsonString(Web);
+            }
+        }
+        return cu;
     }
 
     private static void LuuMoc(MySqlConnection db, MySqlTransaction tx, DeThiDTO de, int? tuBan = null)
@@ -46,16 +65,16 @@ public partial class DeThiDAL
         foreach (var q in ds)
         {
             ++stt;
-            var args = new object?[] { id, stt, q.NoiDung, q.KieuCauHoi, q.DoKho, q.Diem, q.Nguon, q.KhoaTron, q.Nhom, q.Id, q.DoanChung, q.TronNhom };
+            var args = new object?[] { id, stt, q.NoiDung, q.KieuCauHoi, q.DoKho, q.Diem, q.Nguon, q.KhoaTron, q.Id };
             if (cu.Remove(q.Id, out var old))
             {
-                if (old.ThuTu != stt || old.NoiDung != q.NoiDung || old.KieuCauHoi != q.KieuCauHoi || old.DoKho != q.DoKho || old.Diem != q.Diem || old.Nguon != q.Nguon || old.KhoaTron != q.KhoaTron || old.Nhom != q.Nhom || old.DoanChung != q.DoanChung || old.TronNhom != q.TronNhom)
-                    kho.Ghi("UPDATE cau_hoi SET order_no=@p1,content=@p2,question_type=@p3,difficulty=@p4,score=@p5,nguon=@p6,khoa_tron=@p7,nhom=@p8,doan_chung=@p10,tron_nhom=@p11 WHERE id=@p9 AND exam_id=@p0", args);
+                if (old.ThuTu != stt || old.NoiDung != q.NoiDung || old.KieuCauHoi != q.KieuCauHoi || old.DoKho != q.DoKho || old.Diem != q.Diem || old.Nguon != q.Nguon || old.KhoaTron != q.KhoaTron || old.Nhom != 0 || old.DoanChung != null)
+                    kho.Ghi("UPDATE cau_hoi SET order_no=@p1,content=@p2,question_type=@p3,difficulty=@p4,score=@p5,nguon=@p6,khoa_tron=@p7,nhom=0,doan_chung=NULL,tron_nhom=0 WHERE id=@p8 AND exam_id=@p0", args);
             }
             else
-                q.Id = kho.Them("INSERT INTO cau_hoi(exam_id,order_no,content,question_type,difficulty,score,nguon,khoa_tron,nhom,doan_chung,tron_nhom) VALUES(@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p10,@p11)", args);
+                q.Id = kho.Them("INSERT INTO cau_hoi(exam_id,order_no,content,question_type,difficulty,score,nguon,khoa_tron) VALUES(@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7)", args);
             var da = old?.CacDapAn.ToDictionary(a => a.Id) ?? new();
-            // Nhãn bị ràng buộc A–F. Chỉ tháo dòng đổi vị trí, giữ lại ID khi gắn nhãn mới.
+            // Chỉ tháo dòng đổi vị trí, giữ lại ID khi gắn nhãn mới.
             foreach (var a in da.Values)
             {
                 int pos = q.CacDapAn.FindIndex(x => x.Id == a.Id);

@@ -44,6 +44,8 @@ export function thuThap(danhSachCauHoi) {
     if (cauHoi.score === '' || !Number.isFinite(diem) || diem < 0 || diem > 100 || !toiDaHaiSoLe(diem))
       return baoLoi(`Câu ${soThuTu}: điểm phải từ 0 đến 100 và tối đa 2 chữ số thập phân`, id);
 
+    if (cauHoi.options.length > 4)
+      return baoLoi('Câu ' + soThuTu + ' có hơn 4 đáp án. Hãy giữ lại tối đa 4 đáp án và kiểm tra đáp án đúng.', id);
     if (cauHoi.questionType === TRAC_NGHIEM && cauHoi.options.some((dapAn) => !dapAn.content.trim()))
       return baoLoi(`Câu ${soThuTu}: có đáp án chưa nhập nội dung (hãy điền hoặc xóa đáp án đó)`, id);
   }
@@ -61,9 +63,6 @@ export function thuThap(danhSachCauHoi) {
       id: cauHoi.id || 0,
       nguon: cauHoi.nguon,
       khoaTron: !!cauHoi.khoaTron,
-      nhom: cauHoi.nhom || 0,
-      doanChung: cauHoi.doanChung,
-      tronNhom: !!cauHoi.tronNhom,
       content: cauHoi.content.trim(),
       questionType: cauHoi.questionType,
       difficulty: cauHoi.difficulty,

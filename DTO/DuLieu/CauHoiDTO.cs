@@ -6,12 +6,12 @@ public class CauHoiDTO
 {
     public int? Nguon { get; set; }
     public bool KhoaTron { get; set; }
+    // Chỉ đọc để hiển thị và in đoạn dẫn của đề cũ.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Nhom { get; set; }
     // Không tạo mốc nội dung khác cho đề cũ chỉ vì bổ sung thuộc tính nhóm.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DoanChung { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool TronNhom { get; set; }
     public int Id { get; set; }
     [JsonPropertyName("examId")]
     public int MaDeThi { get; set; }

@@ -54,6 +54,8 @@ public class TronDeBLL(MaDeDAL maDeDAL, DeThiDAL deThiDAL, PhanQuyenBLL phanQuye
     public void Tao(int id, YeuCauTronDeDTO t)
     {
         var d = Tai(id, true);
+        if (d.CacCauHoi.Any(q => !string.IsNullOrEmpty(q.DoanChung)))
+            throw new LoiNghiepVu("Hãy mở và lưu lại đề để đưa đoạn dẫn cũ vào từng câu trước khi trộn.");
         if (d.BanPdf != 0 || !QuyTrinhDeThi.CoTheGiaoVienSua(d.TrangThai) || t.So is < 1 or > 50 || t.Dau is < 1 or > 9999 || (!t.Cau && !t.Dap)
            || QuyTrinhDeThi.KiemTraNoiDung(d).Count != 0 || t.Khoa.Any(x => x < 1 || x > d.CacCauHoi.Count))
             throw new LoiNghiepVu("Kiểm tra đề, số mã, câu khóa và tổng điểm.");

@@ -461,7 +461,7 @@ public partial class DeThiDAL
         var danhSachCauHoi = new List<CauHoiDTO>();
 
         using (var lenh = new MySqlCommand(
-            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,nguon,khoa_tron,nhom,doan_chung,tron_nhom " +
+            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,nguon,khoa_tron,nhom,doan_chung " +
             "FROM cau_hoi WHERE exam_id = @id ORDER BY order_no", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@id", maDeThi);
@@ -480,7 +480,6 @@ public partial class DeThiDAL
                     KhoaTron = boDoc.GetBoolean("khoa_tron"),
                     Nhom = boDoc.GetInt32("nhom"),
                     DoanChung = boDoc["doan_chung"] as string,
-                    TronNhom = boDoc.GetBoolean("tron_nhom"),
                     Diem = boDoc.GetDecimal("score")
                 });
             }

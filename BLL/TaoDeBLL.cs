@@ -8,53 +8,33 @@ public static class TaoDeBLL
         if (string.IsNullOrWhiteSpace(q.NoiDung) || !NoiDungDe.HopLe(q.NoiDung)) return "Nội dung không hợp lệ";
         if (q.DoKho is not ("Easy" or "Medium" or "Hard") || q.Diem is < 0 or > 100 || decimal.Round(q.Diem, 2) != q.Diem) return "Kiểm tra độ khó và điểm";
         if (q.KieuCauHoi == "Essay") return q.CacDapAn.Count == 0 ? null : "Tự luận không có lựa chọn";
-        if (q.KieuCauHoi != "MultipleChoice" || q.CacDapAn.Count is < 2 or > 6 || q.CacDapAn.Count(x => x.Dung) != 1)
-            return "Cần 2–6 lựa chọn, đúng một đáp án đúng";
+        if (q.KieuCauHoi != "MultipleChoice" || q.CacDapAn.Count is < 2 or > 4 || q.CacDapAn.Count(x => x.Dung) != 1)
+            return "Cần 2–4 lựa chọn, đúng một đáp án đúng";
         if (q.CacDapAn.Any(a => string.IsNullOrWhiteSpace(a.NoiDung) || !NoiDungDe.HopLe(a.NoiDung))) return "Đáp án không hợp lệ";
         return null;
     }
 
     public static ViTri[] Tron(DeThiDTO de, bool cau, bool dap, int[] khoa)
     {
-        // Giữ nguyên vị trí câu tự luận, giữ liền nhóm đọc chung. Chỉ hoán đổi trong từng phần.
+        // Giữ nguyên vị trí câu tự luận. Chỉ hoán đổi trong từng phần.
         var ds = de.CacCauHoi;
         var kq = ds.Select((q, i) => new ViTri(i, Enumerable.Range(0, q.CacDapAn.Count).ToArray())).ToArray();
         for (int i = 0; i < ds.Count; i++)
         {
             var q = ds[i];
             if (dap && !khoa.Contains(i + 1) && !q.KhoaTron && !System.Text.RegularExpressions.Regex.IsMatch(
-                string.Join(" ", q.CacDapAn.Select(a => a.NoiDung)), @"(?i)tất cả|cả [A-F]|phương án trên|[A-F] và [A-F]"))
+                string.Join(" ", q.CacDapAn.Select(a => a.NoiDung)), @"(?i)tất cả|cả [A-D]|phương án trên|[A-D] và [A-D]"))
                 Random.Shared.Shuffle(kq[i].DapAn);
         }
         if (!cau) return kq;
-        var ketQua = new List<ViTri>();
-        var khoi = new List<ViTri[]>();
-        void Ghep()
+        int dau = 0;
+        for (int i = 0; i <= ds.Count; i++)
         {
-            var mang = khoi.ToArray();
-            Random.Shared.Shuffle(mang);
-            foreach (var day in mang) ketQua.AddRange(day);
-            khoi.Clear();
+            if (i < ds.Count && !khoa.Contains(i + 1) && ds[i].KieuCauHoi != "Essay") continue;
+            Random.Shared.Shuffle(kq.AsSpan(dau, i - dau));
+            dau = i + 1;
         }
-        for (int dau = 0; dau < ds.Count;)
-        {
-            int cuoi = dau + 1;
-            while (cuoi < ds.Count && ds[dau].Nhom != 0 && ds[cuoi].Nhom == ds[dau].Nhom) cuoi++;
-            var day = kq[dau..cuoi];
-            // Câu khóa hoặc tự luận cố định cả khối để không tách đoạn dẫn khỏi nhóm.
-            if (day.Any(x => khoa.Contains(x.Cau + 1) || ds[x.Cau].KieuCauHoi == "Essay"))
-            {
-                Ghep(); ketQua.AddRange(day);
-            }
-            else
-            {
-                if (ds[dau].TronNhom) Random.Shared.Shuffle(day);
-                khoi.Add(day);
-            }
-            dau = cuoi;
-        }
-        Ghep();
-        return ketQua.ToArray();
+        return kq;
     }
 
     public static void ApDung(DeThiDTO de, int ma, ViTri[] map)

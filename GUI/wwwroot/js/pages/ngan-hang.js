@@ -11,7 +11,7 @@ const kho = [
   ['Hard', 'Khó'],
 ];
 const ten = (ds, id) => ds.find((x) => x[0] === id)?.[1] || '';
-const dsChu = 'ABCDEF'.split('');
+const dsChu = 'ABCD'.split('');
 const rut = (s) => (s.startsWith('@DT1:') ? JSON.parse(s.slice(5)).chu : s);
 const trangThai = { Private: 'Cá nhân', Pending: 'Chờ duyệt', Shared: 'Dùng chung' };
 if ($('cong-cu')) {
@@ -30,7 +30,7 @@ async function batDau(toi) {
     document.querySelector('h1').textContent = document.title;
   }
   ganHuongDan($('hd-kho'), toi.role === 'GiaoVien' ? 'kho' : 'duyet');
-  const { mon } = await API.get('/api/bao-cao/loc');
+  const mon = await API.get('/api/kho/mon-hoc');
   if (!mon.length) throw Error('Chưa có môn học trong bộ môn.');
   $('cong-cu').innerHTML =
     '<div class="hop mon-kho" id="chon-mon">' +
@@ -333,7 +333,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   ve();
   function sua(x = {}, capNhat) {
     const q = x.cau || { options: [] };
+    const vuot = q.options.length > 4;
     $('sua').innerHTML =
+      (vuot ? '<p class="loi">Câu cũ có hơn 4 lựa chọn. Hãy chỉnh lại A–D và chọn đáp án đúng trước khi lưu. Các lựa chọn sau sẽ được bỏ khi lưu.</p>' +
+        q.options.slice(4).map(a => '<p>' + (a.isCorrect ? '✓ ' : '') + esc(rut(a.content)) + '</p>').join('') : '') +
       '<label>Nội dung<textarea class="form-control" id="nd"></textarea></label><div class="hang">' +
       chon('c-ch', 'Chương', chuong) +
       chon('loai', 'Loại', loai) +
@@ -358,6 +361,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       0,
       q.options.findIndex((a) => a.isCorrect),
     );
+    if (vuot) $('dung').selectedIndex = -1;
     $('loai').onchange = () => ($('da').hidden = $('loai').value === 'Essay');
     $('loai').onchange();
     $('nd').focus();
@@ -366,6 +370,9 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       const options = dsChu
         .map((_, i) => ({ content: $('a' + i).value.trim(), isCorrect: i === +$('dung').value }))
         .filter((a) => a.content);
+      if (!$('da').hidden && (options.length < 2 || options.some((_, i) => !$('a' + i).value.trim()) ||
+          !options.some(a => a.isCorrect)))
+        throw Error('Nhập 2–4 lựa chọn liên tiếp từ A đến D và chọn một đáp án đúng.');
       const dong = {
         id: x.id || 0,
         lan: x.lan || 0,
@@ -400,6 +407,8 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   if (gv) bam('them-cau', () => sua());
   function duaVao(cau) {
     if (!cau.length) throw Error('Chọn ít nhất một câu');
+    if (cau.some(q => q.options.length > 4))
+      throw Error('Có câu cũ vượt quá 4 đáp án. Hãy sửa câu đó hoặc bỏ chọn trước khi đưa vào đề.');
     if (them) return them(cau);
     sessionStorage.setItem('exam-draft:' + toi.id + ':pick', JSON.stringify({ mon, cau }));
     location.assign('/giaovien/soan-de.html?chon=1');

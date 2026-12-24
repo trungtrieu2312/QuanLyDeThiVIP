@@ -300,7 +300,7 @@ function batDau() {
         break;
       }
       case 'addopt':
-        if (cauHoi.options.length < 6) {
+        if (cauHoi.options.length < 4) {
           cauHoi.options.push({ content: '', isCorrect: false });
           hienThi();
         }
@@ -585,9 +585,7 @@ function batDau() {
           id: cauHoi.id,
           nguon: cauHoi.nguon,
           khoaTron: cauHoi.khoaTron,
-          nhom: cauHoi.nhom,
           doanChung: cauHoi.doanChung,
-          tronNhom: cauHoi.tronNhom,
           content: cauHoi.content,
           questionType: cauHoi.questionType,
           difficulty: cauHoi.difficulty,
@@ -644,10 +642,16 @@ function batDau() {
       if (!banNhap && dongBo.daDoc()) await dongBo.daLuu(maDeThi);
       if (!deThi)
         $('page-sub').textContent = 'Tự lưu nháp trong tab và đồng bộ lên máy chủ. Bấm Lưu để tạo phiên bản.';
-      congCu(toi, lay, themTuKho, dongBo, () => {
-        ghiNhanThayDoi();
-        hienThi();
-      });
+      // Giữ đoạn dẫn của bản cũ khi chuyển sang từng câu độc lập, kể cả nháp trong tab.
+      for (const q of danhSachCauHoi) {
+        if (q.doanChung) {
+          const { chu, anh } = NoiDung.doc(q.content);
+          const text = q.doanChung + '\n\n' + chu;
+          q.content = NoiDung.laNangCao(q.content) ? NoiDung.goi(text, anh) : text;
+          delete q.doanChung;
+        }
+      }
+      congCu(toi, lay, themTuKho, dongBo);
       dongBo.kiemTra();
       if (new URLSearchParams(location.search).has('chon')) {
         const key = 'exam-draft:' + toi.id + ':pick';
