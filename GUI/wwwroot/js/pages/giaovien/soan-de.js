@@ -1,5 +1,5 @@
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
-import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=15';
+import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=17';
 import { moSoan } from '../../modules/de-thi/soan-noi-dung.js?v=16';
 import {
   chupNoiDung,
@@ -66,27 +66,22 @@ function batDau() {
       $('body').inert = false;
     }
   }
-  function themTuTep(ds) {
+  function themTuTep(ds, { diem, tong }) {
     if (dangXuLy) throw Error('Đang lưu, vui lòng chờ.');
     const rong = danhSachCauHoi.length === 0;
     if (!ds.length) return;
-    const tatCa = danhSachCauHoi.concat(ds);
-    const tong = tatCa.reduce((sum, q) => sum + Math.round(Number(q.score) * 100), 0);
-    if (!Number.isFinite(tong) || tong > 99900)
-      throw Error('Tổng điểm các câu vượt quá 999 hoặc không hợp lệ. Hãy kiểm tra lại điểm.');
-    for (const q of ds) {
-      danhSachCauHoi.push({
-        ...q, id: 0, score: String(q.score),
-        options: q.options.map(a => ({ ...a, id: 0 })),
-      });
-    }
-    if (rong) $('f-total').value = (tong / 100).toFixed(2);
+    const tatCa = danhSachCauHoi.concat(ds.map(cau => ({
+      ...cau, id: 0, options: cau.options.map(dapAn => ({ ...dapAn, id: 0 })),
+    })));
+    tatCa.forEach((cau, i) => { cau.score = String(diem[i] / 100); });
+    danhSachCauHoi = tatCa;
+    $('f-total').value = (tong / 100).toFixed(2);
     const loai = tatCa[0].questionType;
     if (rong || loaiHienTai !== 'Mixed')
       $('f-type').value = loaiHienTai = tatCa.every(q => q.questionType === loai) ? loai : 'Mixed';
     ghiNhanThayDoi();
     hienThi();
-    GiaoDien.thanhCong('Đề có ' + tatCa.length + ' câu · ' + tong / 100 + ' điểm');
+    GiaoDien.thanhCong('Đề có ' + tatCa.length + ' câu · ' + dinhDang(tong) + ' điểm');
   }
 
   function hienLanLuu(lucLuu) {
@@ -177,6 +172,7 @@ function batDau() {
   }
 
   function capNhatTongHop() {
+    $('xem-tep')?.dispatchEvent(new Event('doi-diem'));
     const n = danhSachCauHoi.length;
     const tongQuyDoi = danhSachCauHoi.reduce((t, cauHoi) => t + quyDoiDiem(cauHoi.score), 0);
     const tongDiemQuyDoi = quyDoiDiem($('f-total').value);
@@ -355,10 +351,11 @@ function batDau() {
     const n = danhSachCauHoi.length;
     if (!n || tongDiemQuyDoi <= 0) return GiaoDien.baoLoi('Hãy nhập tổng điểm của đề trước');
 
+    if (tongDiemQuyDoi > 10000 * n) return GiaoDien.baoLoi('Mỗi câu không được vượt 100 điểm.');
     const coSo = Math.floor(tongDiemQuyDoi / n);
-    const phanDu = tongDiemQuyDoi - coSo * n; // phần dư dồn vào câu cuối để tổng luôn khớp
+    const phanDu = tongDiemQuyDoi % n;
     danhSachCauHoi.forEach((cauHoi, i) => {
-      cauHoi.score = String((coSo + (i === n - 1 ? phanDu : 0)) / 100);
+      cauHoi.score = String((coSo + (i < phanDu ? 1 : 0)) / 100);
     });
     ghiNhanThayDoi();
     hienThi();

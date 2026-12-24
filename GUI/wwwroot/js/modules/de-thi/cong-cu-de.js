@@ -1,12 +1,12 @@
 import { moTronMa } from './tron-ma-de.js';
 import { $, esc, nut, bam, bang } from '../../pages/cong-cu.js';
-import { ganHuongDan } from '../../pages/huong-dan.js?v=15';
-import { moNhapTep } from './nhap-tep.js?v=14';
+import { ganHuongDan } from '../../pages/huong-dan.js?v=17';
+import { moNhapTep } from './nhap-tep.js?v=17';
 
 export function congCu(lay, them, dongBo) {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/css/cong-cu.css?v=14';
+  css.href = '/css/cong-cu.css?v=17';
   document.head.append(css);
   const muc = [
     ['nhap-tep', 'cloud-arrow-up', 'Nhập Word / Excel'],
