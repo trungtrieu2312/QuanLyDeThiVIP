@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>QuanLyDeThiVIP.Tests</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../QuanLyDeThiAPI.csproj"/>
+    <ProjectReference Include="../BLL/BLL.csproj" />
+    <ProjectReference Include="../DTO/DTO.csproj" />
   </ItemGroup>
 </Project>

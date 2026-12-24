@@ -363,3 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 # Tài liệu thi riêng tư
 /LuuTru/
+
+/GUI/LuuTru/
+**/appsettings.Local.json
+*.sql

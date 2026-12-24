@@ -1,6 +1,6 @@
-using QuanLyDeThiAPI.Models;
-using QuanLyDeThiAPI.Services;
-using Microsoft.AspNetCore.Http;
+using QuanLyDeThiVIP.DTO;
+using QuanLyDeThiVIP.BLL;
+
 
 static void KiemTra(bool ok, string ten)
 {
@@ -11,8 +11,10 @@ foreach (bool word in new[] { false, true })
 {
     var file = TepCauHoiService.Tao(word, new[] { "Chương 1" });
     using var stream = new MemoryStream(file);
-    var rows = TepCauHoiService.Doc(new FormFile(stream, 0, file.Length, "file", word ? "test.docx" : "test.xlsx"));
+    var rows = TepCauHoiService.Doc(new TepNhap(word ? "test.docx" : "test.xlsx", file.Length, () => stream));
     KiemTra(rows.Length == (word ? 2 : 1), "Đọc lại mẫu Word/Excel");
+    KiemTra(rows.All(x => x.Loi == null), "Mẫu có câu không hợp lệ");
+    if (word) KiemTra(rows[1].Cau.KieuCauHoi == "Essay", "Sai loại câu tự luận Word");
 }
 
 for (int lan = 0; lan < 100; lan++)
