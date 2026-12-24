@@ -218,9 +218,6 @@
   .ft-links {
     width: 100%;
   }
-  #to-top {
-    margin-left: auto;
-  }
 }
 @media (max-width: 900px) {
   #toast-box {

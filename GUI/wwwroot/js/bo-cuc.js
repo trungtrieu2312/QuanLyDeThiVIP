@@ -257,8 +257,8 @@ const BoCuc = {
 
         <footer class="ft">
           <div class="ft-brand"><i class="bi bi-mortarboard-fill"></i><div>Hệ thống quản lý đề thi<small>© ${nam} · Hệ thống khảo thí</small></div></div>
-          <button type="button" class="btn-icon" id="to-top" aria-label="Về đầu trang" title="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
         </footer>
+        <button type="button" hidden id="to-top" aria-label="Về đầu trang" title="Về đầu trang"><i class="bi bi-arrow-up"></i></button>
         <dialog class="finder" aria-label="Tìm chức năng">
           <div class="finder-head">
             <h2><i class="bi bi-grid-fill"></i> Chọn chức năng</h2>
@@ -345,7 +345,35 @@ const BoCuc = {
     const danhSachMo = khungTrang.querySelector('#user-dropdown');
     const nutTaiKhoan = khungTrang.querySelector('#user-btn');
 
-    khungTrang.querySelector('#to-top').onclick = () => window.scrollTo(0, 0);
+    const lenDau = khungTrang.querySelector('#to-top');
+    const chanTrang = khungTrang.querySelector('.ft');
+    const thanhLuu = khungTrang.querySelector('.summary-bar');
+    function datNutLenDau() {
+      if (window.scrollY < 240) {
+        lenDau.hidden = true;
+        return;
+      }
+      // Giữ nút phía trên cả chân trang và thanh lưu của màn hình soạn đề.
+      const gioiHan = Math.min(
+        window.innerHeight,
+        chanTrang.getBoundingClientRect().top,
+        thanhLuu?.getClientRects()[0]?.top ?? Infinity
+      );
+      lenDau.style.setProperty('--offset', window.innerHeight - gioiHan + 'px');
+      lenDau.hidden = false;
+    }
+    lenDau.onclick = () => window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+    window.addEventListener('scroll', datNutLenDau, { passive: true });
+    window.addEventListener('resize', datNutLenDau);
+    const theoDoi = new ResizeObserver(datNutLenDau);
+    theoDoi.observe(khungTrang.querySelector('#content-slot'));
+    if (thanhLuu) theoDoi.observe(thanhLuu);
+    datNutLenDau();
+
+
     const timChucNang = khungTrang.querySelector('.finder');
     const oNhap = timChucNang.querySelector('input');
     const lienKet = [...timChucNang.querySelectorAll('a')];

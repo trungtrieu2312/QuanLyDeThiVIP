@@ -343,15 +343,30 @@
   background: linear-gradient(135deg, #239bfa, #0758d4);
   color: white;
 }
+#to-top[hidden] {
+  display: none;
+}
 #to-top {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + var(--offset, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
   display: grid;
   place-items: center;
-  background: #edf6ff;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 4px 16px #12346429;
   color: var(--primary);
-  border-radius: 11px;
-  width: 37px;
-  height: 37px;
-  flex: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+#to-top:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 .menu-toggle {
   flex: none;
@@ -377,5 +392,6 @@
   margin: 0;
 }
 #to-top:hover {
-  background: #d7ebff;
+  background: var(--primary);
+  color: var(--surface);
 }
