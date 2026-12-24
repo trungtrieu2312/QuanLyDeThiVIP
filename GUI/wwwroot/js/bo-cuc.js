@@ -240,6 +240,7 @@ const BoCuc = {
                     <span class="hd-role">${GiaoDien.maHoaHtml(tenVaiTro)}</span>
                   </div>
                 </div>
+                <button role="menuitem" type="button" id="xem-tai-khoan" aria-haspopup="dialog"><i class="bi bi-person-circle"></i>Xem thông tin tài khoản</button>
                 <a role="menuitem" href="/doi-mat-khau.html"><i class="bi bi-key"></i>Đổi mật khẩu</a>
                 <button role="menuitem" class="danger" id="logout-btn" type="button"><i class="bi bi-box-arrow-right"></i>Đăng xuất</button>
               </div>
@@ -489,6 +490,12 @@ const BoCuc = {
       }
     });
 
+    khungTrang.querySelector('#xem-tai-khoan').addEventListener('click', () => {
+      datDanhSachMo(false);
+      nutTaiKhoan.focus({ preventScroll: true });
+      xemTaiKhoan();
+    });
+
     khungTrang.querySelector('#logout-btn').addEventListener('click', async () => {
       datDanhSachMo(false);
       const chuaLuu = BoCuc.coThayDoi?.();
@@ -514,3 +521,46 @@ const BoCuc = {
     });
   }
 };
+
+// Xem tại chỗ để giữ nguyên biểu mẫu hoặc đề đang soạn trên trang.
+async function xemTaiKhoan() {
+  const hop = document.createElement('dialog');
+  hop.className = 'modal thong-tin-tai-khoan';
+  hop.setAttribute('aria-labelledby', 'tieu-de-tai-khoan');
+  hop.innerHTML = `
+    <div class="modal-head" id="tieu-de-tai-khoan"><i class="bi bi-person-circle"></i>Thông tin tài khoản</div>
+    <div class="chi-tiet-tai-khoan" aria-live="polite">Đang tải thông tin…</div>
+    <form method="dialog" class="modal-foot"><button class="btn" autofocus>Đóng</button></form>`;
+  const than = hop.querySelector('.chi-tiet-tai-khoan');
+  hop.onclose = () => hop.remove();
+  document.body.append(hop);
+  hop.showModal();
+
+  try {
+    const toi = await API.get('/api/auth/me');
+    if (!hop.open) return;
+    const ds = document.createElement('dl');
+    function them(nhan, giaTri) {
+      const ten = document.createElement('dt');
+      const muc = document.createElement('dd');
+      ten.textContent = nhan;
+      muc.textContent = giaTri || 'Chưa cập nhật';
+      ds.append(ten, muc);
+    }
+    them('Họ và tên', toi.fullName);
+    them('Email', toi.email);
+    them('Vai trò', TEN_VAI_TRO[toi.role] || toi.role);
+    than.replaceChildren(ds);
+    if (toi.departmentId) {
+      try {
+        const boMon = await API.get('/api/departments/' + toi.departmentId);
+        them('Khoa', boMon.tenKhoa);
+        them('Bộ môn', boMon.name);
+      } catch {
+        them('Bộ môn', 'Chưa tải được thông tin đơn vị');
+      }
+    }
+  } catch (loi) {
+    than.textContent = loi.message || 'Không tải được thông tin tài khoản.';
+  }
+}

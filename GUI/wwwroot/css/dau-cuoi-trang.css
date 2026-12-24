@@ -395,3 +395,44 @@
   background: var(--primary);
   color: var(--surface);
 }
+
+/* Hồ sơ chỉ đọc mở từ menu tài khoản. */
+dialog.thong-tin-tai-khoan {
+  margin: auto;
+  padding: 0;
+  width: min(460px, calc(100vw - 32px));
+  border: none;
+  color: var(--text);
+  background: var(--surface);
+}
+.thong-tin-tai-khoan::backdrop {
+  background: #09244685;
+  backdrop-filter: blur(4px);
+}
+.chi-tiet-tai-khoan {
+  padding: 10px 22px;
+  overflow-wrap: anywhere;
+}
+.chi-tiet-tai-khoan dl {
+  display: grid;
+  grid-template-columns: 27% 1fr;
+  gap: 0 12px;
+  margin: 0;
+  font-size: 15px;
+}
+.chi-tiet-tai-khoan :is(dt, dd) {
+  padding: 12px 0;
+  margin: 0;
+}
+.chi-tiet-tai-khoan dt {
+  color: var(--muted);
+}
+.chi-tiet-tai-khoan dd {
+  font-weight: 600;
+}
+.chi-tiet-tai-khoan dl > :nth-child(n + 3) {
+  border-top: 1px solid var(--border);
+}
+.thong-tin-tai-khoan .modal-head > i:first-child {
+  color: #1457ad;
+}
