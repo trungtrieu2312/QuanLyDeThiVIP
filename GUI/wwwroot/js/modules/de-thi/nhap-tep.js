@@ -62,7 +62,7 @@ export function moNhapTep(phan, lay, them, dong, kho = null) {
     doc.textContent = 'Đang kiểm tra…';
     let rows;
     try {
-      rows = await API.post(url + 'doc', form);
+      rows = await API.post(url + 'doc' + (kho ? '?nganHang=true' : ''), form);
     } finally {
       doc.textContent = 'Kiểm tra tệp';
     }

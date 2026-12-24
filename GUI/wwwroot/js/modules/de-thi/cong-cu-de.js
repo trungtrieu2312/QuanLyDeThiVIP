@@ -1,12 +1,12 @@
 import { $, esc, nut, nhap, bam, bang, tai } from '../../pages/cong-cu.js';
-import { moKho } from '../../pages/ngan-hang.js?v=12';
-import { ganHuongDan } from '../../pages/huong-dan.js';
-import { moNhapTep } from './nhap-tep.js';
+import { moKho } from '../../pages/ngan-hang.js?v=13';
+import { ganHuongDan } from '../../pages/huong-dan.js?v=13';
+import { moNhapTep } from './nhap-tep.js?v=13';
 
 export function congCu(toi, lay, them, dongBo, capNhat) {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/css/cong-cu.css?v=12';
+  css.href = '/css/cong-cu.css?v=13';
   document.head.append(css);
   const muc = [
     ['nhap-tep', 'cloud-arrow-up', 'Nhập Word / Excel'],

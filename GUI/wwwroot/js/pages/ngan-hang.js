@@ -1,15 +1,9 @@
-import { moNhapTep } from '../modules/de-thi/nhap-tep.js';
-import { ganHuongDan } from './huong-dan.js';
+import { moNhapTep } from '../modules/de-thi/nhap-tep.js?v=13';
+import { ganHuongDan } from './huong-dan.js?v=13';
 import { $, esc, nut, chon, nhap, bam, bang } from './cong-cu.js';
 const loai = [
   ['MultipleChoice', 'Trắc nghiệm'],
   ['Essay', 'Tự luận'],
-];
-const muc = [
-  [1, 'Nhận biết'],
-  [2, 'Thông hiểu'],
-  [3, 'Vận dụng'],
-  [4, 'Vận dụng cao'],
 ];
 const kho = [
   ['Easy', 'Dễ'],
@@ -165,7 +159,6 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       nut('xoa-loc', 'Xóa lọc') +
       '</div><div class="hang" hidden id="loc-them">' +
       chon('loc-k', 'Độ khó', tatCa.concat(kho)) +
-      chon('loc-m', 'Mức', tatCa.concat(muc)) +
       chon('loc-l', 'Loại', tatCa.concat(loai)) +
       chon('co-trang', 'Số câu mỗi trang', [
         [20, 20],
@@ -186,6 +179,8 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     $('chuong').closest('.hang').prepend($('mon-kho').closest('label'));
     $('chon-mon').hidden = true;
   }
+  if (gv) $('sua').insertAdjacentHTML('beforebegin',
+    '<small class="ghi-chu-kho">Điểm được đặt khi soạn đề hoặc tạo ma trận.</small>');
   $('tim').placeholder = 'Nhập từ khóa câu hỏi…';
   const loc = $('loc-them');
   $('bo-loc').setAttribute('aria-expanded', 'false');
@@ -209,7 +204,6 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       trang: so,
       co: $('co-trang').value,
       chuong: $('loc-c').value,
-      muc: $('loc-m').value,
       loai: $('loc-l').value === '0' ? '' : $('loc-l').value,
       kho: $('loc-k').value === '0' ? '' : $('loc-k').value,
       trangThai: $('loc-tt').value,
@@ -265,7 +259,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
               id +
               '">Đang tải…</div></details>',
             esc(x.ten),
-            ten(kho, x.do_kho) + ' · ' + ten(muc, x.muc) + '<br>' + trangThai[x.trang_thai],
+            ten(kho, x.do_kho) + '<br>' + trangThai[x.trang_thai],
             x.da_dung,
             gv && mine && x.trang_thai === 'Private'
               ? nut('s' + id, 'Sửa') + nut('a' + id, 'Lưu trữ') + nut('p' + id, 'Gửi duyệt')
@@ -330,7 +324,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       capNhatChon();
     }
   };
-  for (const id of ['tim', 'loc-tt', 'loc-c', 'loc-k', 'loc-m', 'loc-l', 'co-trang'])
+  for (const id of ['tim', 'loc-tt', 'loc-c', 'loc-k', 'loc-l', 'co-trang'])
     $(id).oninput = () => {
       lan++;
       clearTimeout(tre);
@@ -343,9 +337,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       '<label>Nội dung<textarea class="form-control" id="nd"></textarea></label><div class="hang">' +
       chon('c-ch', 'Chương', chuong) +
       chon('loai', 'Loại', loai) +
-      chon('muc', 'Mức', muc) +
       chon('kho-c', 'Độ khó', kho) +
-      nhap('diem', 'Điểm', q.score ?? 1, 'number') +
       '</div><div id="da"><div class="hang">' +
       dsChu.map((a, i) => nhap('a' + i, a, q.options[i]?.content)).join('') +
       chon(
@@ -359,7 +351,6 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       '</div>';
     $('nd').value = q.content || '';
     $('c-ch').value = x.chuong || $('chuong').value;
-    $('muc').value = x.muc || 1;
     $('loai').value = q.questionType || 'MultipleChoice';
     $('kho-c').value = q.difficulty || 'Medium';
     $('giu').checked = !!q.khoaTron;
@@ -379,12 +370,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         id: x.id || 0,
         lan: x.lan || 0,
         chuong: +$('c-ch').value,
-        muc: +$('muc').value,
         cau: {
           content: $('nd').value.trim(),
           questionType: $('loai').value,
           difficulty: $('kho-c').value,
-          score: +$('diem').value,
           khoaTron: $('giu').checked,
           options: $('da').hidden ? [] : options,
         },
@@ -393,16 +382,13 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
         const c = dong.cau;
         if (
           !c.content ||
-          !dong.muc ||
           !dong.chuong ||
           !c.questionType ||
           !c.difficulty ||
-          c.score < 0 ||
-          c.score > 100 ||
           (c.questionType === 'MultipleChoice' &&
             (c.options.length < 2 || c.options.filter((a) => a.isCorrect).length !== 1))
         )
-          throw Error('Kiểm tra nội dung, chương, mức, điểm và đáp án đúng.');
+          throw Error('Kiểm tra nội dung, chương, độ khó và đáp án đúng.');
         $('sua').replaceChildren();
         capNhat(dong);
         return;
@@ -465,7 +451,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
           ) + nut('nhap-file', 'Lưu ' + valid.length + '/' + rows.length + ' câu hợp lệ', true);
         if (toi.role === 'GiaoVien' && valid.length) {
           truoc.insertAdjacentHTML('beforeend', nut('nhap-thang', 'Đưa vào đề, không lưu kho'));
-          bam('nhap-thang', () => duaVao(valid.map((x) => x.cau)));
+          bam('nhap-thang', () => duaVao(valid.map(({ cau }) => ({ ...cau, score: 1 }))));
         }
         rows.forEach((x, i) =>
           bam('sua-dong' + i, () =>
@@ -495,8 +481,8 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
   let stt = 0;
   function dong() {
     return [...$('o').children].map((row) => {
-      const [chuong, muc, loai, so, diem] = [...row.querySelectorAll('select,input')].map((x) => x.value);
-      return { chuong: +chuong, muc: +muc, loai, so: +so, diem: +diem };
+      const [chuong, doKho, loai, so, diem] = [...row.querySelectorAll('select,input')].map((x) => x.value);
+      return { chuong: +chuong, doKho, loai, so: +so, diem: +diem };
     });
   }
   function tong() {
@@ -505,7 +491,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
       ds.reduce((a, x) => a + x.so, 0) +
       ' câu · ' +
       ds.reduce((a, x) => a + x.so * x.diem, 0).toFixed(2) +
-      ' điểm';
+      ' điểm' +
+      (ds.some(x => !x.doKho) ? ' · Mẫu cũ cần chọn độ khó cho từng dòng.' : '');
+    $(gv ? 'tao' : 'luu-mau').disabled = !ds.length || ds.some(x => !x.doKho);
+    $('sinh').replaceChildren();
   }
   function themDong(o) {
     const k = 'mt' + ++stt;
@@ -513,7 +502,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     row.className = 'hang';
     row.innerHTML =
       chon(k + 'c', 'Chương', chuong) +
-      chon(k + 'm', 'Mức', muc) +
+      chon(k + 'k', 'Độ khó', o && !o.doKho ? [['', 'Chọn độ khó'], ...kho] : kho) +
       chon(k + 'l', 'Loại', loai) +
       nhap(k + 's', 'Số câu', o?.so ?? 1, 'number') +
       nhap(k + 'd', 'Điểm/câu', o?.diem ?? 1, 'number') +
@@ -521,7 +510,8 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     $('o').append(row);
     if (o) {
       $(k + 'c').value = o.chuong;
-      $(k + 'm').value = o.muc;
+      $(k + 'k').value = o.doKho || '';
+      if (o.doKho) $(k + 'k').dataset.coDoKho = '1';
       $(k + 'l').value = o.loai;
     }
     bam(k + 'x', () => {
@@ -544,7 +534,10 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     $('them-o').hidden = khoaMau;
     $('o')
       .querySelectorAll('select,input,button')
-      .forEach((el) => (el.disabled = khoaMau));
+      .forEach((el) => {
+        // Với mẫu chuẩn cũ, chỉ cho phép chọn độ khó còn thiếu cho lần tạo đề này.
+        el.disabled = khoaMau && !(el.id.endsWith('k') && !el.dataset.coDoKho);
+      });
   };
   $('mau').onchange();
   bam('them-o', () => themDong());

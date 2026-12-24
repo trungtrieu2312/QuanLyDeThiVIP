@@ -48,8 +48,9 @@ public class NganHangCauHoiBLL(NganHangCauHoiDAL nganHangCauHoiDAL, PhanQuyenBLL
         foreach (var d in ds)
         {
             d.Cau.Nguon = null; d.Cau.Nhom = 0; d.Cau.DoanChung = null; d.Cau.TronNhom = false;
+            d.Cau.Diem = 1; // Điểm nhập trực tiếp chỉ dùng cho đề thi.
             var loi = TaoDeBLL.Loi(d.Cau);
-            if (loi != null || d.Muc is < 1 or > 4) throw new LoiNghiepVu(loi ?? "Mức nhận thức không hợp lệ");
+            if (loi != null) throw new LoiNghiepVu(loi);
         }
         nganHangCauHoiDAL.Luu(mon, ds);
     }

@@ -20,6 +20,12 @@ Tên tệp C# trùng với tên lớp chính. Ví dụ, chức năng quản lý 
 
 Tên trang và tệp JavaScript dùng tiếng Việt không dấu, viết thường, cách nhau bằng dấu gạch ngang. Ví dụ, `giaovien/soan-de.html` dùng `js/pages/giaovien/soan-de.js`. Các liên kết trang cũ được chuyển hướng trong `GUI/DuongDanCu.cs`.
 
+## Cập nhật ngân hàng câu hỏi
+
+Sao lưu cơ sở dữ liệu và chạy [SQL/bo-muc-ngan-hang.sql](SQL/bo-muc-ngan-hang.sql) trên MySQL 8 trước khi chạy bản này, kể cả khi vừa khôi phục từ SQL4. Script xóa cột `muc` và giữ nguyên `do_kho`. Với mẫu ma trận cũ, trưởng bộ môn mở mẫu, chọn độ khó từng dòng và lưu lại. Giáo viên cũng có thể chọn độ khó còn thiếu cho lần tạo đề hiện tại.
+
+Ngân hàng dùng ba độ khó Dễ, Trung bình và Khó. Khi chọn thủ công, mỗi câu đưa vào đề có điểm ban đầu là 1 và có thể chỉnh sửa. Khi tạo đề từ ma trận, hệ thống dùng điểm/câu của từng dòng. Mẫu Word và Excel trong ngân hàng bỏ cột điểm. Mẫu nhập trực tiếp vào đề vẫn có điểm.
+
 ## Cấu hình lần đầu trên máy mới
 
 1. Chọn cơ sở dữ liệu `quanlydethivip` có đủ 20 bảng của SQL4. Nếu cần khởi tạo trên máy mới, chỉ nhập bản sao lưu SQL4 vào cơ sở dữ liệu mới trống. Bản sao lưu chứa lệnh xóa bảng. Không chạy SQL5 hoặc SQL6 của bản rút gọn.

@@ -23,7 +23,6 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
         }
         if (!string.IsNullOrEmpty(loc.TrangThai)) Loc("q.trang_thai", loc.TrangThai);
         if (loc.Chuong > 0) Loc("q.chuong", loc.Chuong);
-        if (loc.Muc > 0) Loc("q.muc", loc.Muc);
         if (!string.IsNullOrEmpty(loc.Loai)) Loc("q.loai", loc.Loai);
         if (!string.IsNullOrEmpty(loc.Kho)) Loc("q.do_kho", loc.Kho);
         if (!string.IsNullOrWhiteSpace(loc.Tim))
@@ -33,7 +32,7 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
         }
         int tong = Convert.ToInt32(k.GiaTri("SELECT COUNT(*)" + sql, args.ToArray()));
         int trang = Math.Min(loc.Trang, Math.Max(1, (tong + loc.Co - 1) / loc.Co));
-        var cau = k.Doc("SELECT q.id,q.chuong,q.nguoi,(SELECT u.full_name FROM nguoi_dung u WHERE u.id=q.nguoi) tac_gia,q.muc,q.loai,q.do_kho,q.trang_thai,q.lan,c.ten, LEFT(" + Chu + ",160) tom_tat,(SELECT COUNT(*) FROM cau_hoi h WHERE h.nguon=q.id) da_dung" + sql +
+        var cau = k.Doc("SELECT q.id,q.chuong,q.nguoi,(SELECT u.full_name FROM nguoi_dung u WHERE u.id=q.nguoi) tac_gia,q.loai,q.do_kho,q.trang_thai,q.lan,c.ten, LEFT(" + Chu + ",160) tom_tat,(SELECT COUNT(*) FROM cau_hoi h WHERE h.nguon=q.id) da_dung" + sql +
             $" ORDER BY q.id DESC LIMIT {loc.Co} OFFSET {(trang - 1) * loc.Co}", args.ToArray());
         var chuong = k.Doc("SELECT id,ten FROM chuong_mon_hoc WHERE mon=@p0 ORDER BY ten", mon);
         // Mẫu cá nhân cũ chỉ chứa mảng các dòng. Chỉ công bố mẫu chuẩn do trưởng bộ môn lưu.
@@ -116,11 +115,13 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
         {
             if (!chuong.Contains(d.Chuong)) throw new LoiNghiepVu("Chương không thuộc môn này");
             if (ten.Any(x => x.Key != d.Id && string.Equals(x.Value, d.Cau.NoiDung.Trim(), StringComparison.OrdinalIgnoreCase))) throw new LoiNghiepVu("Câu hỏi trùng nội dung. Chưa lưu lô nhập.", 409);
-            var data = JsonSerializer.Serialize(d.Cau, Web);
+            var cau = JsonSerializer.SerializeToNode(d.Cau, Web)!.AsObject();
+            cau.Remove("score");
+            var data = cau.ToJsonString(Web);
             if (data.Length > 4000000) throw new LoiNghiepVu("Câu hỏi quá lớn");
             int id = d.Id;
-            if (id == 0) id = k.Them("INSERT INTO ngan_hang_cau_hoi(chuong,muc,loai,du_lieu,nguoi) VALUES(@p0,@p1,@p2,@p3,@p4)", d.Chuong, d.Muc, d.Cau.KieuCauHoi, data, Toi);
-            else if (k.Ghi("UPDATE ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong SET q.chuong=@p0,q.muc=@p1,q.loai=@p2,q.du_lieu=@p3,q.lan=q.lan+1,q.trang_thai='Private' WHERE q.id=@p4 AND q.nguoi=@p5 AND q.lan=@p6 AND c.mon=@p7 AND q.trang_thai='Private'", d.Chuong, d.Muc, d.Cau.KieuCauHoi, data, id, Toi, d.Lan, mon) != 1)
+            if (id == 0) id = k.Them("INSERT INTO ngan_hang_cau_hoi(chuong,loai,du_lieu,nguoi) VALUES(@p0,@p1,@p2,@p3)", d.Chuong, d.Cau.KieuCauHoi, data, Toi);
+            else if (k.Ghi("UPDATE ngan_hang_cau_hoi q JOIN chuong_mon_hoc c ON c.id=q.chuong SET q.chuong=@p0,q.loai=@p1,q.du_lieu=@p2,q.lan=q.lan+1,q.trang_thai='Private' WHERE q.id=@p3 AND q.nguoi=@p4 AND q.lan=@p5 AND c.mon=@p6 AND q.trang_thai='Private'", d.Chuong, d.Cau.KieuCauHoi, data, id, Toi, d.Lan, mon) != 1)
                 throw new LoiNghiepVu("Câu đã thay đổi hoặc không thuộc bạn", 409);
             ten[id] = d.Cau.NoiDung.Trim();
         }
@@ -137,7 +138,7 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
     public List<Dictionary<string, object?>> UngVien(int mon)
     {
         using var db = cs.TaoKetNoi();
-        return new PhienLamViecDAL(db).Doc("SELECT q.id,q.lan,q.chuong,q.muc,q.loai" + Nguon, mon, Toi, false);
+        return new PhienLamViecDAL(db).Doc("SELECT q.id,q.lan,q.chuong,q.do_kho,q.loai" + Nguon, mon, Toi, false);
     }
     public List<YeuCauCauHoiDTO> Chon(int mon, int[] ids, Dictionary<int, int>? lan = null)
     {
@@ -150,6 +151,8 @@ public class NganHangCauHoiDAL(KetNoiCSDL cs, IPhamViTruyVan quyen)
         {
             var q = JsonSerializer.Deserialize<YeuCauCauHoiDTO>((string)map[id]["du_lieu"]!, Web)!;
             q.Nguon = id;
+            // Kể cả câu cũ từng lưu điểm, khi chọn thủ công luôn bắt đầu từ 1 điểm.
+            q.Diem = 1;
             return q;
         }).ToList();
         return ds;

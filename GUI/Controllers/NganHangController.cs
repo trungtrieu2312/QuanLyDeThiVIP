@@ -30,13 +30,13 @@ public class NganHangController(NganHangCauHoiBLL nganHangCauHoiBLL, MaTranBLL m
     public IActionResult Mau(int? mon, bool word = false)
     {
         var chuong = mon.HasValue ? nganHangCauHoiBLL.Chuong(mon.Value) : Array.Empty<string>();
-        return File(TepCauHoiBLL.Tao(word, chuong), word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : TepCauHoiBLL.Excel, word ? "mau.docx" : "mau.xlsx");
+        return File(TepCauHoiBLL.Tao(word, chuong, mon.HasValue), word ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : TepCauHoiBLL.Excel, word ? "mau.docx" : "mau.xlsx");
     }
 
     [HttpPost("doc"), Authorize(Roles = "GiaoVien"), RequestSizeLimit(9000000)]
-    public IActionResult Doc(IFormFile file)
+    public IActionResult Doc(IFormFile file, [FromQuery] bool nganHang = false)
     {
-        try { return Ok(TepCauHoiBLL.Doc(new TepNhapDTO(file.FileName, file.Length, file.OpenReadStream))); }
+        try { return Ok(TepCauHoiBLL.Doc(new TepNhapDTO(file.FileName, file.Length, file.OpenReadStream), nganHang)); }
         catch (InvalidDataException e) { return BadRequest(new { message = e.Message }); }
         catch (Exception) { return BadRequest(new { message = "Không đọc được tài liệu. Kiểm tra định dạng và mẫu." }); }
     }

@@ -275,3 +275,5 @@
   #kho .hang:has(#stt-trang) {font-size:12px}
 }
 
+
+.ghi-chu-kho { display:block; color:var(--muted); margin-top:10px; font-size:13px; }
