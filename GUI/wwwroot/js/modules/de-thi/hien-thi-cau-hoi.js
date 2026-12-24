@@ -60,7 +60,13 @@ export function taoHtmlCauHoi(cauHoi, i, loaiHienTai, soLuong) {
         <div class="form-group">
           ${oSoan(cauHoi.content, i)}
         </div>
-        ${tuyChon}
+        ${laTracNghiem ? tuyChon : `
+          <label class="cham-tu-luan">
+            <strong>Đáp án và hướng dẫn chấm</strong>
+            <textarea class="form-control" rows="4" maxlength="10000" data-q="${i}" data-field="huongDanCham"
+              placeholder="Nhập các ý cần đạt và số điểm từng ý…">${GiaoDien.maHoaHtml(cauHoi.huongDanCham || '')}</textarea>
+            <small>Bắt buộc khi gửi duyệt. Không in trên đề thi.</small>
+          </label>`}
       </div>
     </div>`;
 }

@@ -157,6 +157,9 @@ public sealed class DeThiBLL(
             return KetQua.KhongHopLe(new { message = "Đề PDF cũ chỉ dùng để tra cứu. Hãy soạn đề mới để gửi duyệt." });
 
         var danhSachLoi = QuyTrinhDeThi.KiemTraNoiDung(deThi);
+        foreach (var cau in deThi.CacCauHoi)
+            if (cau.KieuCauHoi == LoaiCauHoi.TuLuan && string.IsNullOrWhiteSpace(cau.HuongDanCham))
+                danhSachLoi.Add($"Câu {cau.ThuTu}: chưa có hướng dẫn chấm tự luận.");
         if (danhSachLoi.Count > 0)
             return KetQua.KhongHopLe(new { message = "Đề chưa đủ điều kiện gửi duyệt", errors = danhSachLoi });
 

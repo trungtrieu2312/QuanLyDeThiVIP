@@ -25,6 +25,7 @@ const HienThiDe = {
         </div>
         <div class="q-content">${NoiDung.hien(cauHoi.content)}</div>
         ${tuyChon}
+        ${cauHoi.huongDanCham ? '<div class="cham-tu-luan"><strong>Đáp án và hướng dẫn chấm</strong><div class="q-content">' + GiaoDien.maHoaHtml(cauHoi.huongDanCham) + '</div></div>' : ''}
       </div>`;
   },
 

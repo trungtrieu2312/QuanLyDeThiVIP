@@ -46,6 +46,27 @@ public class TronDeBLL(MaDeDAL maDeDAL, DeThiDAL deThiDAL, PhanQuyenBLL phanQuye
             }
         }
         sheet.Row(1).Style.Font.Bold = true;
+        // Câu tự luận giữ nguyên vị trí ở mọi mã.
+        var tuLuan = d.CacCauHoi.Where(q => q.KieuCauHoi == LoaiCauHoi.TuLuan).ToList();
+        if (tuLuan.Count > 0)
+        {
+            var hd = wb.AddWorksheet("Hướng dẫn chấm");
+            hd.Cell("A1").Value = "Câu";
+            hd.Cell("B1").Value = "Điểm";
+            hd.Cell("C1").Value = "Đáp án và hướng dẫn chấm tự luận";
+            hd.Row(1).Style.Font.Bold = true;
+            hd.Column(3).Width = 85;
+            hd.SheetView.FreezeRows(1);
+            int r = 2;
+            foreach (var q in tuLuan)
+            {
+                hd.Cell(r, 1).Value = q.ThuTu;
+                hd.Cell(r, 2).Value = q.Diem;
+                hd.Cell(r, 3).Value = q.HuongDanCham ?? "Chưa có hướng dẫn chấm";
+                hd.Cell(r, 3).Style.Alignment.WrapText = true;
+                r++;
+            }
+        }
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
 

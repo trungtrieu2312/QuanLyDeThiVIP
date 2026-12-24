@@ -61,6 +61,7 @@ export function thuThap(danhSachCauHoi) {
     notes: $('f-notes').value.trim() || null,
     questions: danhSachCauHoi.map((cauHoi) => ({
       id: cauHoi.id || 0,
+      huongDanCham: cauHoi.questionType === TRAC_NGHIEM ? null : cauHoi.huongDanCham?.trim() || null,
       khoaTron: !!cauHoi.khoaTron,
       content: cauHoi.content.trim(),
       questionType: cauHoi.questionType,
@@ -87,7 +88,10 @@ export function kiemTraGuiDuyet(noiDungGui) {
   if (noiDungGui.questions.length === 0) danhSachLoi.push('Đề chưa có câu hỏi nào');
 
   danhSachCauHoi.forEach((cauHoi, i) => {
-    if (cauHoi.questionType !== TRAC_NGHIEM) return;
+    if (cauHoi.questionType !== TRAC_NGHIEM) {
+      if (!cauHoi.huongDanCham) danhSachLoi.push(`Câu ${i + 1}: chưa có hướng dẫn chấm tự luận`);
+      return;
+    }
     if (cauHoi.options.length < 2) danhSachLoi.push(`Câu ${i + 1}: cần ít nhất 2 đáp án`);
     if (cauHoi.options.filter((dapAn) => dapAn.isCorrect).length !== 1)
       danhSachLoi.push(`Câu ${i + 1}: phải chọn đúng 1 đáp án đúng`);

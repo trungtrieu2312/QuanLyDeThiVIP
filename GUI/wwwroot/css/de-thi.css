@@ -59,6 +59,18 @@
   padding: 3px 0 3px 10px;
 }
 
+.cham-tu-luan {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--primary-soft);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.cham-tu-luan small { color: var(--muted); }
+.hide-key .cham-tu-luan { display: none; }
+
 .opt.correct {
   color: #166534;
   font-weight: 600;

@@ -37,6 +37,14 @@ public class SoanDeBLL(MonHocDAL _monHocDAL, DotThiDAL _dotThiDAL)
                 if (!NoiDungDe.HopLe(noiDung)) return $"Câu {soThuTu}: nội dung hoặc hình ảnh không hợp lệ.";
             }
 
+            if (cauHoi.HuongDanCham is { Length: > 10000 })
+                return $"Câu {soThuTu}: hướng dẫn chấm tối đa 10.000 ký tự.";
+            if (!string.IsNullOrWhiteSpace(cauHoi.HuongDanCham))
+            {
+                if (cauHoi.KieuCauHoi != LoaiCauHoi.TuLuan) return $"Câu {soThuTu}: chỉ tự luận có hướng dẫn chấm.";
+                soByte += System.Text.Encoding.UTF8.GetByteCount(cauHoi.HuongDanCham);
+                if (soByte > 3 * 1024 * 1024) return "Nội dung cả đề vượt 3 MB.";
+            }
             if (!LoaiCauHoi.TatCa.Contains(cauHoi.KieuCauHoi))
                 return $"Câu {soThuTu}: loại câu hỏi không hợp lệ (MultipleChoice hoặc Essay)";
             if (!DoKho.TatCa.Contains(cauHoi.DoKho))
@@ -60,6 +68,7 @@ public class SoanDeBLL(MonHocDAL _monHocDAL, DotThiDAL _dotThiDAL)
         return yeuCau.CacCauHoi.Select(cauHoi => new CauHoiDTO
         {
             Id = cauHoi.Id,
+            HuongDanCham = string.IsNullOrWhiteSpace(cauHoi.HuongDanCham) ? null : cauHoi.HuongDanCham.Trim(),
             KhoaTron = cauHoi.KhoaTron,
             NoiDung = cauHoi.NoiDung.Trim(),
             KieuCauHoi = cauHoi.KieuCauHoi,

@@ -64,7 +64,7 @@ export function kiemTra(cauHoi) {
     if (cauHoi.options.length < 2 || cauHoi.options.some((dapAn) => !dapAn.content.trim()))
       return 'Chưa đủ đáp án';
     if (cauHoi.options.filter((dapAn) => dapAn.isCorrect).length !== 1) return 'Chưa chọn đáp án đúng';
-  }
+  } else if (!cauHoi.huongDanCham?.trim()) return 'Chưa có hướng dẫn chấm';
   return '';
 }
 export function tongQuan(danhSachCauHoi) {

@@ -7,6 +7,8 @@ namespace QuanLyDeThiVIP.DTO;
 public class YeuCauCauHoiDTO
 {
     public int Id { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HuongDanCham { get; set; }
     public bool KhoaTron { get; set; }
     [JsonPropertyName("content")]
     [Required(ErrorMessage = "Nội dung câu hỏi không được để trống")]

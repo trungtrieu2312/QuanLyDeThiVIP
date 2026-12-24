@@ -92,7 +92,8 @@ export function moNhapTep(phan, lay, them, dong) {
         i + 1,
         esc(cau.content) +
           '<br>' +
-          cau.options.map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.content)).join(' · '),
+          (cau.questionType === 'Essay' ? esc(cau.huongDanCham || 'Bổ sung hướng dẫn chấm trước khi gửi duyệt') :
+          cau.options.map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.content)).join(' · ')),
         esc(cau.score),
         lyDo ? '<span class="loi">' + esc(lyDo) + '</span>' : 'Hợp lệ',
       ];

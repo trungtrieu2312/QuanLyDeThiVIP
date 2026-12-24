@@ -163,6 +163,8 @@ public sealed class InAnBLL(
     private DeThiDTO? TaiDeThi(int id, bool kemCauHoi = false)
     {
         var deThi = _deThiDAL.LayTheoId(id, kemCauHoi);
+        if (deThi != null)
+            foreach (var cau in deThi.CacCauHoi) cau.HuongDanCham = null;
         return deThi != null && deThi.TrangThai != TrangThaiDeThi.Nhap ? deThi : null;
     }
 }

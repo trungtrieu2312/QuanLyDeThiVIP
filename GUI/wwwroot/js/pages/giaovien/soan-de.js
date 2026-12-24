@@ -204,6 +204,7 @@ function batDau() {
     if (!cauHoi) return;
 
     if (t.dataset.field === 'content') cauHoi.content = t.value;
+    else if (t.dataset.field === 'huongDanCham') cauHoi.huongDanCham = t.value;
     else if (t.dataset.field === 'score') {
       cauHoi.score = t.value;
       capNhatTongHop();
@@ -579,6 +580,7 @@ function batDau() {
 
         danhSachCauHoi = deThi.questions.map((cauHoi) => ({
           id: cauHoi.id,
+          huongDanCham: cauHoi.huongDanCham || '',
           khoaTron: cauHoi.khoaTron,
           doanChung: cauHoi.doanChung,
           content: cauHoi.content,

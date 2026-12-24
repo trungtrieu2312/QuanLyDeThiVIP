@@ -15,6 +15,7 @@ foreach (bool word in new[] { false, true })
     KiemTra(rows.Length == 2, "Đọc lại mẫu Word/Excel");
     KiemTra(rows.All(x => x.Loi == null), "Mẫu có câu không hợp lệ");
     KiemTra(rows[1].Cau.KieuCauHoi == "Essay" && rows[1].Cau.Diem == 2 && rows[1].Cau.DoKho == "Medium", "Sai câu tự luận");
+    KiemTra(rows[0].Cau.HuongDanCham == null && rows[1].Cau.HuongDanCham?.Contains("dòng chảy mặt") == true, "Sai hướng dẫn chấm");
     KiemTra(rows[0].Cau.Diem == 0.5m && rows[0].Cau.CacDapAn[2].Dung, "Sai điểm hoặc đáp án");
 }
 

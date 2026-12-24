@@ -79,6 +79,7 @@ export function congCu(lay, them, dongBo) {
               '\n' +
               q.options.map((a) => (a.isCorrect ? '✓ ' : '') + esc(chuoi(a.content))).join('\n') +
               '</pre>' +
+              (q.huongDanCham ? '<pre>Hướng dẫn chấm\n' + esc(q.huongDanCham) + '</pre>' : '') +
               esc(q.score) +
               ' điểm'
             : '—';

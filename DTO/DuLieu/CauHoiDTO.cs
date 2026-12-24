@@ -4,6 +4,8 @@ namespace QuanLyDeThiVIP.DTO;
 
 public class CauHoiDTO
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HuongDanCham { get; set; }
     public bool KhoaTron { get; set; }
     // Chỉ đọc để hiển thị và in đoạn dẫn của đề cũ.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
