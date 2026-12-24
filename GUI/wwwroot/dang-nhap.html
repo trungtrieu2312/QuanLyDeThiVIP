@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập - Quản lý đề thi</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body class="auth-page">
+    <main class="login-panel">
+    <section class="intro">
+        <div class="identity"><span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span> Hệ thống khảo thí</div>
+        <h1>Quản lý đề thi</h1>
+        <p>Soạn thảo, phê duyệt và in đề thi tập trung.</p>
+        <img src="/css/exam.svg" alt="">
+    </section>
+    <section class="auth-card">
+
+        <h2>Đăng nhập</h2>
+        <p class="sub">Sử dụng tài khoản do nhà trường cấp.</p>
+
+        <div id="error" role="alert" class="alert alert-error hidden">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <div class="msg" id="error-text"></div>
+        </div>
+
+        <form id="login-form" novalidate>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <div class="input-icon">
+                    <i class="bi bi-envelope"></i>
+                    <input id="email" aria-required="true" type="email" class="form-control" placeholder="ten@truong.edu.vn"
+                           autocomplete="username" autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Mật khẩu</label>
+                <div class="input-icon">
+                    <i class="bi bi-lock"></i>
+                    <input id="password" aria-required="true" type="password" class="form-control has-toggle" placeholder="Nhập mật khẩu"
+                           autocomplete="current-password">
+                    <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                </div>
+            </div>
+
+            <button id="submit-btn" class="btn btn-block" type="submit">
+                Đăng nhập <i class="bi bi-arrow-right"></i>
+            </button>
+        </form>
+    </section>
+    </main>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script type="module" src="/js/pages/dang-nhap.js?v=6"></script>
+</body>
+</html>

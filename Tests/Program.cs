@@ -9,9 +9,9 @@ static void KiemTra(bool ok, string ten)
 
 foreach (bool word in new[] { false, true })
 {
-    var file = TepCauHoiService.Tao(word, new[] { "Chương 1" });
+    var file = TepCauHoiBLL.Tao(word, new[] { "Chương 1" });
     using var stream = new MemoryStream(file);
-    var rows = TepCauHoiService.Doc(new TepNhap(word ? "test.docx" : "test.xlsx", file.Length, () => stream));
+    var rows = TepCauHoiBLL.Doc(new TepNhapDTO(word ? "test.docx" : "test.xlsx", file.Length, () => stream));
     KiemTra(rows.Length == (word ? 2 : 1), "Đọc lại mẫu Word/Excel");
     KiemTra(rows.All(x => x.Loi == null), "Mẫu có câu không hợp lệ");
     if (word) KiemTra(rows[1].Cau.KieuCauHoi == "Essay", "Sai loại câu tự luận Word");
@@ -19,20 +19,20 @@ foreach (bool word in new[] { false, true })
 
 for (int lan = 0; lan < 100; lan++)
 {
-    var de = new DeThi
+    var de = new DeThiDTO
     {
         TieuDe = "Mẫu",
         Ma = "TEST",
-        CacCauHoi = Enumerable.Range(1, 10).Select(i => new CauHoi
+        CacCauHoi = Enumerable.Range(1, 10).Select(i => new CauHoiDTO
         {
             Id = i,
             NoiDung = "Câu " + i,
             KieuCauHoi = i == 6 ? "Essay" : "MultipleChoice",
-            CacDapAn = i == 6 ? [] : Enumerable.Range(1, 4).Select(j => new DapAn { Id = j, Dung = j == 2, NoiDung = "Lựa chọn " + j }).ToList()
+            CacDapAn = i == 6 ? [] : Enumerable.Range(1, 4).Select(j => new DapAnDTO { Id = j, Dung = j == 2, NoiDung = "Lựa chọn " + j }).ToList()
         }).ToList()
     };
-    var map = TaoDeService.Tron(de, true, true, [3]);
-    TaoDeService.ApDung(de, 101, map);
+    var map = TaoDeBLL.Tron(de, true, true, [3]);
+    TaoDeBLL.ApDung(de, 101, map);
     KiemTra(de.CacCauHoi.Select(q => q.Id).Distinct().Count() == 10, "Câu trùng");
     KiemTra(de.CacCauHoi[2].Id == 3 && de.CacCauHoi[5].Id == 6, "Câu khóa bị đổi");
     KiemTra(de.CacCauHoi[2].CacDapAn[1].Dung, "Đáp án bị khóa");
@@ -46,7 +46,7 @@ Console.WriteLine("OK: nhập hai mẫu, 100 lần trộn, giữ câu khóa, đ�
 
 for (int lan = 0; lan < 100; lan++)
 {
-    var ds = Enumerable.Range(1, 12).Select(i => new CauHoi
+    var ds = Enumerable.Range(1, 12).Select(i => new CauHoiDTO
     {
         Id = i,
         NoiDung = "Câu " + i,
@@ -55,9 +55,9 @@ for (int lan = 0; lan < 100; lan++)
         TronNhom = i is >= 7 and <= 9,
         DoanChung = i is >= 2 and <= 4 ? "Đoạn A" : null
     }).ToList();
-    var de = new DeThi { TieuDe = "Nhóm", Ma = "N", CacCauHoi = ds };
-    var map = TaoDeService.Tron(de, true, false, []);
-    TaoDeService.ApDung(de, 101, map);
+    var de = new DeThiDTO { TieuDe = "Nhóm", Ma = "N", CacCauHoi = ds };
+    var map = TaoDeBLL.Tron(de, true, false, []);
+    TaoDeBLL.ApDung(de, 101, map);
     foreach (var n in new[] { 1, 2 })
     {
         var nhom = de.CacCauHoi.Where(q => q.Nhom == n).ToArray();
@@ -65,7 +65,7 @@ for (int lan = 0; lan < 100; lan++)
         if (n == 1) KiemTra(nhom.Select(q => q.Id).SequenceEqual(new[] { 2, 3, 4 }) && nhom[0].DoanChung == "Đoạn A", "Đảo sai nhóm");
     }
     de.CacCauHoi = ds;
-    var khoa = TaoDeService.Tron(de, true, false, [8]);
+    var khoa = TaoDeBLL.Tron(de, true, false, [8]);
     KiemTra(khoa.Skip(6).Take(3).Select(x => x.Cau).SequenceEqual(new[] { 6, 7, 8 }), "Khóa cả nhóm");
 }
 Console.WriteLine("OK: 100 lần trộn theo nhóm và giữ vị trí nhóm có câu khóa.");

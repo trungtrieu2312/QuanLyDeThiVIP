@@ -1,0 +1,21 @@
+@import './kieu-chu.css';
+/* Thứ tự nạp CSS dùng chung. Quy tắc theo kích thước màn hình nằm cuối. */
+@import './co-ban.css';
+@import './thanh-phan.css';
+@import './bieu-mau.css';
+@import './bo-cuc.css';
+@import './dau-cuoi-trang.css';
+@import './tim-kiem.css';
+@import './bang.css';
+@import './hop-thoai.css';
+@import './tong-quan.css';
+@import './de-thi.css';
+@import './xac-thuc.css';
+@import './tien-ich.css';
+@import './thich-ung.css';
+@import './khong-gian-lam-viec.css';
+@import './soan-thao.css';
+@import './chu-de.css';
+
+@import './quan-ly.css';
+@import './noi-dung.css';

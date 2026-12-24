@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lịch sử xử lý</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body>
+    <main id="content" class="du-lieu history">
+        <div class="page-header">
+            <div>
+                <h1>Lịch sử xử lý đề thi</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <select id="f-action" class="form-control"><option value="">Tất cả hành động</option></select>
+            <select id="f-status" class="form-control"><option value="">Tất cả trạng thái đích</option></select>
+            <select id="f-user" class="form-control"><option value="">Tất cả người thực hiện</option></select>
+            <label class="flex items-center gap-8 text-muted">Từ <input id="f-from" type="date" class="form-control"></label>
+            <label class="flex items-center gap-8 text-muted">Đến <input id="f-to" type="date" class="form-control"></label>
+            <button class="btn btn-secondary" id="clear-filter"><i class="bi bi-x-circle"></i> Xóa lọc</button>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Đề thi</th>
+                            <th>Hành động</th>
+                            <th>Chuyển trạng thái</th>
+                            <th>Người thực hiện</th>
+                            <th>Nhận xét</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="pager"></div>
+        </div>
+    </main>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script src="/js/bo-cuc.js?v=6"></script>
+    <script src="/js/bang.js?v=6"></script>
+    <script type="module" src="/js/pages/admin/lich-su.js?v=6"></script>
+    <script type="module" src="/js/bang-nho.js?v=6"></script>
+  </body>
+</html>

@@ -6,37 +6,37 @@ Chạy ứng dụng ASP.NET Core và truy cập qua HTTP hoặc HTTPS. Các tran
 
 | Nội dung | Tệp trong GUI/wwwroot |
 | --- | --- |
-| Bố cục tĩnh của một trang | HTML theo vai trò, ví dụ admin/users.html |
-| Hành vi của trang | js/pages cùng đường dẫn, ví dụ js/pages/admin/users.js |
+| Bố cục tĩnh của một trang | HTML theo vai trò, ví dụ admin/nguoi-dung.html |
+| Hành vi của trang | js/pages cùng đường dẫn, ví dụ js/pages/admin/nguoi-dung.js |
 | Gọi API và đăng nhập | js/api.js |
-| Menu, tìm chức năng, header và footer | js/layout.js |
-| Thông báo, hộp thoại, định dạng | js/ui.js |
-| Bảng và trình bày đề thi dùng chung | js/tables.js và js/exam-view.js |
-| Màu sắc, phông chữ và khoảng cách chung | css/base.css |
-| Thanh bên, header, footer và bộ chọn chức năng | css/layout.css, css/header-footer.css và css/finder.css |
-| Thẻ, thông báo, biểu mẫu, bảng, hộp thoại | css/components.css, css/forms.css, css/tables.css và css/dialogs.css |
-| Trang chủ và thống kê, đăng nhập, đề thi | css/dashboard.css, css/auth.css và css/exams.css |
-| Lớp tiện ích và quy tắc theo kích thước màn hình | css/utilities.css và css/responsive.css |
+| Menu, tìm chức năng, header và footer | js/bo-cuc.js |
+| Thông báo, hộp thoại, định dạng | js/giao-dien.js |
+| Bảng và trình bày đề thi dùng chung | js/bang.js và js/xem-de.js |
+| Màu sắc, phông chữ và khoảng cách chung | css/co-ban.css |
+| Thanh bên, header, footer và bộ chọn chức năng | css/bo-cuc.css, css/dau-cuoi-trang.css và css/tim-kiem.css |
+| Thẻ, thông báo, biểu mẫu, bảng, hộp thoại | css/thanh-phan.css, css/bieu-mau.css, css/bang.css và css/hop-thoai.css |
+| Trang chủ và thống kê, đăng nhập, đề thi | css/tong-quan.css, css/xac-thuc.css và css/de-thi.css |
+| Lớp tiện ích và quy tắc theo kích thước màn hình | css/tien-ich.css và css/thich-ung.css |
 
 ## Trang soạn đề
 
-Trong js/pages/giaovien, exam-edit.js điều phối sự kiện và gọi API. Các mô-đun dùng chung nằm trong js/modules/de-thi. cau-hoi.js quản lý kiểu câu hỏi và tính điểm. hien-thi-cau-hoi.js dựng giao diện từng câu. kiem-tra-de.js thu thập dữ liệu và kiểm tra điều kiện lưu, gửi duyệt. Khi đổi quy tắc tính điểm, kiểm tra cả trường hợp lưu nháp và gửi duyệt.
+Trong js/pages/giaovien, soan-de.js điều phối sự kiện và gọi API. Các mô-đun dùng chung nằm trong js/modules/de-thi. cau-hoi.js quản lý kiểu câu hỏi và tính điểm. hien-thi-cau-hoi.js dựng giao diện từng câu. kiem-tra-de.js thu thập dữ liệu và kiểm tra điều kiện lưu, gửi duyệt. Khi đổi quy tắc tính điểm, kiểm tra cả trường hợp lưu nháp và gửi duyệt.
 
 ## Thêm trang mới
 
-1. Nạp css/icons.css và css/Style.css. Style.css chỉ quản lý thứ tự nạp các tệp CSS. Khi cần thêm tệp, đặt trước responsive.css.
-2. Đặt nội dung trong main có id content. Nạp api.js, ui.js, layout.js và các tiện ích cần thiết trước script type="module" của trang.
-3. Gọi BoCuc.khoiTao với tiêu đề và vai trò được phép. Chỉ gọi API khi nhận được thông tin người dùng. Thêm mục tương ứng vào TRINH_DON trong layout.js.
+1. Nạp css/bieu-tuong.css và css/chinh.css. chinh.css chỉ quản lý thứ tự nạp các tệp CSS. Khi cần thêm tệp, đặt trước thich-ung.css.
+2. Đặt nội dung trong main có id content. Nạp api.js, giao-dien.js, bo-cuc.js và các tiện ích cần thiết trước script type="module" của trang.
+3. Gọi BoCuc.khoiTao với tiêu đề và vai trò được phép. Chỉ gọi API khi nhận được thông tin người dùng. Thêm mục tương ứng vào TRINH_DON trong bo-cuc.js.
 4. Dùng GiaoDien.moHopThoai(id), GiaoDien.dongHopThoai(id) hoặc nút data-close trỏ đến id hộp thoại. Giữ cách xử lý Escape của hộp thoại lồng nhau tại trang sử dụng.
 5. Kiểm tra trên điện thoại và máy tính, bao gồm menu thu gọn, trạng thái trống, tải dữ liệu và thông báo lỗi.
 
 ## Tiện ích làm việc
 
-- Trang chủ dùng js/activity.js để tải hoạt động và công việc theo vai trò.
+- Trang chủ dùng js/hoat-dong.js để tải hoạt động và công việc theo vai trò.
 - Dashboard lọc các biểu đồ về đề thi theo năm học và đợt thi. Các số liệu tổng hợp ở đầu trang, người dùng và lịch sử gần đây luôn tính toàn hệ thống. Biểu đồ tháng dùng ngày tạo đề. Khi lọc, cửa sổ 12 tháng kết thúc ở tháng tạo đề gần nhất trong kết quả. Ngày kết thúc đợt thi không được coi là hạn nộp đề.
-- js/tables.js xử lý sắp xếp và phân trang. Lịch sử toàn hệ thống và nhật ký hoạt động nhận từng trang từ API nên giữ thứ tự của máy chủ.
-- js/pages/giaovien/exam-edit.js quản lý tiến độ, xem trước và bản nháp tạm. Sau 600 ms không nhập liệu, nội dung được lưu vào sessionStorage theo người dùng và mã đề. Khi tải lại cùng tab, người dùng có thể khôi phục hoặc bỏ bản nháp. Nhấn Lưu để ghi lên máy chủ trước khi đóng tab hoặc đăng xuất. Thời điểm lưu nháp trong tab và thời điểm lưu trên máy chủ được hiển thị riêng.
-- css/workspace.css định dạng trang chủ, biểu đồ, bảng và bộ lọc. css/editor.css dành cho soạn và duyệt đề. css/theme.css quy định chế độ tối. css/typography.css nạp Be Vietnam Pro từ thư mục fonts theo giấy phép SIL Open Font License.
+- js/bang.js xử lý sắp xếp và phân trang. Lịch sử toàn hệ thống và nhật ký hoạt động nhận từng trang từ API nên giữ thứ tự của máy chủ.
+- js/pages/giaovien/soan-de.js quản lý tiến độ, xem trước và bản nháp tạm. Sau 600 ms không nhập liệu, nội dung được lưu vào sessionStorage theo người dùng và mã đề. Khi tải lại cùng tab, người dùng có thể khôi phục hoặc bỏ bản nháp. Nhấn Lưu để ghi lên máy chủ trước khi đóng tab hoặc đăng xuất. Thời điểm lưu nháp trong tab và thời điểm lưu trên máy chủ được hiển thị riêng.
+- css/khong-gian-lam-viec.css định dạng trang chủ, biểu đồ, bảng và bộ lọc. css/soan-thao.css dành cho soạn và duyệt đề. css/chu-de.css quy định chế độ tối. css/kieu-chu.css nạp Be Vietnam Pro từ thư mục fonts theo giấy phép SIL Open Font License.
 
 ## Kiểm tra sau khi sửa
 
@@ -59,7 +59,7 @@ git pull --ff-only origin master
 dotnet run --project GUI --launch-profile http
 ```
 
-Mở `http://localhost:5260/login.html` và dùng Ctrl + F5 một lần nếu trình duyệt còn giữ bản cũ. Khi phát hành, dùng toàn bộ thư mục do `dotnet publish GUI` tạo ra, gồm cả `wwwroot`. Giữ nguyên cấu hình kết nối và kho PDF của máy chủ.
+Mở `http://localhost:5260/dang-nhap.html` và dùng Ctrl + F5 một lần nếu trình duyệt còn giữ bản cũ. Khi phát hành, dùng toàn bộ thư mục do `dotnet publish GUI` tạo ra, gồm cả `wwwroot`. Giữ nguyên cấu hình kết nối và kho PDF của máy chủ.
 
 Các trang nạp CSS và JavaScript kèm tham số phiên bản `?v=6`. Trang mới cần giữ tham số này trên đường dẫn `/js/api.js`. Máy chủ yêu cầu kiểm tra lại JS, CSS và không lưu HTML trong bộ nhớ đệm. Nếu phát hiện HTML cũ, trang chỉ tự tải lại một lần và giữ các tham số như mã đề.
 

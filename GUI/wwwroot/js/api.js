@@ -1,4 +1,4 @@
-﻿// Các trang cũ nạp api.js không có mã phiên bản và gọi Layout.init thay cho BoCuc.khoiTao.
+// Các trang cũ nạp api.js không có mã phiên bản và gọi Layout.init thay cho BoCuc.khoiTao.
 // Đổi URL một lần để lấy lại HTML mới, giữ nguyên mã đề, bộ lọc và vị trí đang xem.
 (function kiemTraGiaoDien() {
   const diaChi = new URL(location.href);
@@ -82,7 +82,7 @@ const XacThuc = {
 
   dangXuat() {
     this.xoa();
-    location.href = '/login.html';
+    location.href = '/dang-nhap.html';
   },
 
   // Trang nào cần đăng nhập thì gọi hàm này; chưa đăng nhập sẽ bị đưa về trang login

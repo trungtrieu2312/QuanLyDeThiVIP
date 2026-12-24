@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Người dùng</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body>
+    <main id="content" class="du-lieu users">
+        <div class="page-header">
+            <div>
+                <h1>Quản lý người dùng</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+            <button class="btn" id="add-btn"><i class="bi bi-person-plus"></i> Thêm người dùng</button>
+        </div>
+
+        <!-- Tìm kiếm và lọc -->
+        <div class="toolbar">
+            <div class="input-icon grow">
+                <i class="bi bi-search"></i>
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo họ tên hoặc email">
+            </div>
+            <select id="f-role" class="form-control"><option value="">Tất cả vai trò</option></select>
+            <select id="f-dept" class="form-control"><option value="">Tất cả bộ môn</option></select>
+            <button class="btn btn-secondary" id="clear-filter"><i class="bi bi-x-circle"></i> Xóa lọc</button>
+        </div>
+
+        <!-- Bảng danh sách -->
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Người dùng</th>
+                            <th>Vai trò</th>
+                            <th>Bộ môn</th>
+                            <th>Trạng thái</th>
+                            <th>Đăng nhập gần nhất</th>
+                            <th class="text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hộp thoại Thêm / Sửa -->
+    <div id="user-modal" class="modal-backdrop hidden">
+        <div class="modal" style="max-width: 520px">
+            <div class="modal-head"><i class="bi bi-person-plus" id="um-icon" style="color: var(--primary)"></i><span id="um-title"></span></div>
+            <form id="user-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <div class="form-group">
+                        <label for="u-name">Họ và tên</label>
+                        <input id="u-name" aria-required="true" class="form-control" maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="u-email">Email</label>
+                        <input id="u-email" aria-required="true" type="email" class="form-control" maxlength="150">
+                        <div class="hint" id="u-email-hint">Email dùng để đăng nhập và không đổi được sau khi tạo.</div>
+                    </div>
+                    <div class="form-group" id="u-pass-group">
+                        <label for="u-pass">Mật khẩu</label>
+                        <div class="input-icon">
+                            <i class="bi bi-lock"></i>
+                            <input id="u-pass" aria-required="true" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="hint">Tối thiểu 6 ký tự.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="u-role">Vai trò</label>
+                        <select id="u-role" aria-required="true" class="form-control"></select>
+                        <div class="hint hidden" id="u-role-hint">Bạn không thể đổi vai trò của chính mình.</div>
+                    </div>
+                    <div class="form-group" id="u-dept-group">
+                        <label for="u-khoa">Khoa</label>
+                        <select class="form-control" id="u-khoa"></select>
+                        <label class="mt-12" for="u-dept">Bộ môn</label>
+                        <select id="u-dept" aria-required="true" class="form-control"></select>
+                        <div class="hint">Giáo viên và Trưởng bộ môn bắt buộc thuộc một bộ môn.</div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="user-modal">Hủy</button>
+                    <button type="submit" class="btn" id="um-submit"><i class="bi bi-check-lg"></i> Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hộp thoại Đặt lại mật khẩu -->
+    <div id="reset-modal" class="modal-backdrop hidden">
+        <div class="modal">
+            <div class="modal-head"><i class="bi bi-key-fill" style="color: var(--warning)"></i> Đặt lại mật khẩu</div>
+            <form id="reset-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <p style="margin-top: 0">Đặt mật khẩu mới cho <b id="reset-name"></b>. Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
+                    <div class="form-group">
+                        <label for="r-pass">Mật khẩu mới</label>
+                        <div class="input-icon">
+                            <i class="bi bi-key"></i>
+                            <input id="r-pass" aria-required="true" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <div class="hint">Tối thiểu 6 ký tự.</div>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="reset-modal">Hủy</button>
+                    <button type="submit" class="btn" id="rm-submit"><i class="bi bi-check-lg"></i> Đặt lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script src="/js/bo-cuc.js?v=6"></script>
+    <script src="/js/bang.js?v=6"></script>
+    <script type="module" src="/js/pages/admin/nguoi-dung.js?v=6"></script>
+    <script type="module" src="/js/bang-nho.js?v=6"></script>
+  </body>
+</html>

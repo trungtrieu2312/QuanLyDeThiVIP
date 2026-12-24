@@ -91,7 +91,7 @@ async function khoiTao() {
       daSua = false;
       daLuu = true;
       if (gui) await API.post('/api/exams/' + de.id + '/submit?phienBan=' + de.phienBan);
-      location.replace('/giaovien/exams.html' + (gui ? '?sent=1' : ''));
+      location.replace('/giaovien/de-thi.html' + (gui ? '?sent=1' : ''));
     } catch (loi) {
       lay('bao').textContent = (daLuu ? 'Đã lưu nháp. Gửi lại từ Đề thi của tôi. ' : '') + loi.message;
       mau.inert = false;

@@ -99,6 +99,7 @@ if (ungDung.Environment.IsDevelopment())
 }
 
 ungDung.UseHttpsRedirection();
+ungDung.Use(DuongDanCu.ChuyenHuong);
 ungDung.UseDefaultFiles();   // vào "/" thì tự mở index.html
 // Không dùng lại HTML cũ với mã JavaScript của bản cập nhật mới.
 // Ảnh và phông chữ vẫn dùng bộ nhớ đệm mặc định.

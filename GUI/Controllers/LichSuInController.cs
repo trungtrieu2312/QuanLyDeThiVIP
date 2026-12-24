@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace QuanLyDeThiVIP.GUI.Controllers;
 
 [ApiController, Route("api/lich-su-in"), Authorize(Roles = "Admin,KhaoThi")]
-public class LichSuInController(LichSuInService service) : ApiCoSo
+public class LichSuInController(LichSuInBLL lichSuInBLL) : ApiCoSo
 {
     [HttpGet]
     public IActionResult TraCuu(string? tuKhoa, int trang = 1) =>
-        TraVe(service.TraCuu(tuKhoa, trang));
+        TraVe(lichSuInBLL.TraCuu(tuKhoa, trang));
 }

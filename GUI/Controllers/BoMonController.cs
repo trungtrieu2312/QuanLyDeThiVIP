@@ -6,33 +6,33 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 [ApiController]
 [Route("api/departments")]
 [Authorize]   // mọi người đã đăng nhập được xem; thêm/sửa chỉ Admin (đặt riêng từng hàm)
-public class BoMonController(BoMonService service) : ApiCoSo
+public class BoMonController(BoMonBLL boMonBLL) : ApiCoSo
 {
     [HttpGet]
     public IActionResult LayTatCa([FromQuery(Name = "onlyActive")] bool chiHoatDong = false) =>
-        TraVe(service.LayTatCa(chiHoatDong));
+        TraVe(boMonBLL.LayTatCa(chiHoatDong));
 
     [HttpGet("{id:int}")]
     public IActionResult LayTheoId(int id) =>
-        TraVe(service.LayTheoId(id));
+        TraVe(boMonBLL.LayTheoId(id));
 
     [HttpPost]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult Tao(YeuCauBoMon yeuCau) =>
-        TraVe(service.Tao(yeuCau));
+    public IActionResult Tao(YeuCauBoMonDTO yeuCau) =>
+        TraVe(boMonBLL.Tao(yeuCau));
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult CapNhat(int id, YeuCauBoMon yeuCau) =>
-        TraVe(service.CapNhat(id, yeuCau));
+    public IActionResult CapNhat(int id, YeuCauBoMonDTO yeuCau) =>
+        TraVe(boMonBLL.CapNhat(id, yeuCau));
 
     [HttpPut("{id:int}/active")]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult DatHoatDong(int id, YeuCauKichHoat yeuCau) =>
-        TraVe(service.DatHoatDong(id, yeuCau));
+    public IActionResult DatHoatDong(int id, YeuCauKichHoatDTO yeuCau) =>
+        TraVe(boMonBLL.DatHoatDong(id, yeuCau));
 
     [HttpPut("{id:int}/head")]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult DatTruongBoMon(int id, YeuCauDatTruongBoMon yeuCau) =>
-        TraVe(service.DatTruongBoMon(id, yeuCau));
+    public IActionResult DatTruongBoMon(int id, YeuCauDatTruongBoMonDTO yeuCau) =>
+        TraVe(boMonBLL.DatTruongBoMon(id, yeuCau));
 }

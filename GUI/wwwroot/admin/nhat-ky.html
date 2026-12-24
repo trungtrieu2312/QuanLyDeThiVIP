@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nhật ký hoạt động</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body>
+    <main id="content" class="du-lieu logs">
+        <div class="page-header">
+            <div>
+                <h1>Nhật ký hoạt động</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+            <button class="btn btn-secondary" id="refresh"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+        </div>
+
+        <div class="toolbar">
+            <div class="input-icon grow">
+                <i class="bi bi-search"></i>
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tên, nội dung, IP hoặc mã phiên">
+            </div>
+            <select id="f-kq" class="form-control" aria-label="Kết quả"><option value="">Tất cả kết quả</option><option value="dat">Thành công</option><option value="loi">Thất bại</option></select>
+            <select id="f-action" class="form-control"><option value="">Tất cả hành động</option></select>
+            <select id="f-user" class="form-control"><option value="">Tất cả người dùng</option></select>
+            <label class="flex items-center gap-8 text-muted">Từ <input id="f-from" type="date" class="form-control"></label>
+            <label class="flex items-center gap-8 text-muted">Đến <input id="f-to" type="date" class="form-control"></label>
+            <button class="btn btn-secondary" id="clear-filter"><i class="bi bi-x-circle"></i> Xóa lọc</button>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người dùng</th>
+                            <th>Hành động và kết quả</th>
+                            <th>Chi tiết</th>
+                            <th>IP và thiết bị</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="pager"></div>
+        </div>
+    </main>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script src="/js/bo-cuc.js?v=6"></script>
+    <script src="/js/bang.js?v=6"></script>
+    <script type="module" src="/js/pages/admin/nhat-ky.js?v=6"></script>
+    <script type="module" src="/js/bang-nho.js?v=6"></script>
+  </body>
+</html>

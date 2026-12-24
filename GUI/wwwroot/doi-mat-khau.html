@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đổi mật khẩu</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body>
+    <main id="content">
+        <div class="page-header">
+            <div>
+                <h1>Đổi mật khẩu</h1>
+                <p>Mật khẩu mới tối thiểu 6 ký tự.</p>
+            </div>
+        </div>
+
+        <div id="force-notice" class="alert alert-warning hidden" style="max-width: 520px">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>Mật khẩu của bạn vừa được quản trị viên đặt lại. Hãy đặt mật khẩu mới trước khi tiếp tục.</div>
+        </div>
+
+        <div class="card" style="max-width: 520px">
+            <div class="card-body">
+                <form id="pw-form" novalidate>
+                    <div class="form-group">
+                        <label for="current">Mật khẩu hiện tại</label>
+                        <div class="input-icon">
+                            <i class="bi bi-lock"></i>
+                            <input id="current" aria-required="true" type="password" class="form-control has-toggle" autocomplete="current-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="new">Mật khẩu mới</label>
+                        <div class="input-icon">
+                            <i class="bi bi-key"></i>
+                            <input id="new" aria-required="true" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm">Nhập lại mật khẩu mới</label>
+                        <div class="input-icon">
+                            <i class="bi bi-shield-check"></i>
+                            <input id="confirm" aria-required="true" type="password" class="form-control has-toggle" autocomplete="new-password">
+                            <button type="button" class="btn-icon pw-toggle" aria-label="Hiện hoặc ẩn mật khẩu"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+
+                    <button id="submit-btn" type="submit" class="btn"><i class="bi bi-check-lg"></i> Đổi mật khẩu</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script src="/js/bo-cuc.js?v=6"></script>
+    <script type="module" src="/js/pages/doi-mat-khau.js?v=6"></script>
+</body>
+</html>

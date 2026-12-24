@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đợt thi</title>
+    <link rel="stylesheet" href="/css/bieu-tuong.css?v=6">
+    <link rel="stylesheet" href="/css/chinh.css?v=6">
+</head>
+<body>
+    <main id="content">
+        <div class="page-header">
+            <div>
+                <h1>Quản lý đợt thi</h1>
+                <p id="summary">Đang tải...</p>
+            </div>
+            <button class="btn" id="add-btn"><i class="bi bi-plus-lg"></i> Thêm đợt thi</button>
+        </div>
+
+        <div class="toolbar">
+            <div class="input-icon grow">
+                <i class="bi bi-search"></i>
+                <input id="kw" class="form-control" style="width: 100%" placeholder="Tìm theo tên đợt thi hoặc năm học">
+            </div>
+            <select id="f-status" class="form-control">
+                <option value="">Tất cả trạng thái</option>
+                <option value="open">Đang mở</option>
+                <option value="closed">Đã đóng</option>
+            </select>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tên đợt thi</th>
+                            <th>Năm học</th>
+                            <th>Học kỳ</th>
+                            <th>Thời gian</th>
+                            <th>Trạng thái</th>
+                            <th class="text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hộp thoại Thêm / Sửa -->
+    <div id="period-modal" class="modal-backdrop hidden">
+        <div class="modal" style="max-width: 520px">
+            <div class="modal-head"><i class="bi bi-calendar-event" style="color: var(--primary)"></i><span id="pm-title"></span></div>
+            <form id="period-form" novalidate>
+                <div class="modal-body" style="color: var(--text); white-space: normal">
+                    <div class="form-group">
+                        <label for="p-name">Tên đợt thi</label>
+                        <input id="p-name" aria-required="true" class="form-control" maxlength="150" placeholder="Thi cuối kỳ I năm học 2026-2027">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="p-year">Năm học</label>
+                            <input id="p-year" aria-required="true" class="form-control" maxlength="9" placeholder="2026-2027">
+                            <div class="hint">Dạng 2026-2027 (hai năm liên tiếp).</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="p-sem">Học kỳ</label>
+                            <select id="p-sem" aria-required="true" class="form-control">
+                                <option value="">-- Chọn --</option>
+                                <option value="1">Học kỳ 1</option>
+                                <option value="2">Học kỳ 2</option>
+                                <option value="3">Học kỳ hè</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="p-start">Ngày bắt đầu</label>
+                            <input id="p-start" type="date" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="p-end">Ngày kết thúc</label>
+                            <input id="p-end" type="date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="hint" style="margin-top: -6px">Ngày bắt đầu và kết thúc có thể để trống.</div>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" data-close="period-modal">Hủy</button>
+                    <button type="submit" class="btn" id="pm-submit"><i class="bi bi-check-lg"></i> Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/api.js?v=6"></script>
+    <script src="/js/giao-dien.js?v=6"></script>
+    <script src="/js/bo-cuc.js?v=6"></script>
+    <script src="/js/bang.js?v=6"></script>
+    <script type="module" src="/js/pages/admin/dot-thi.js?v=6"></script>
+</body>
+</html>

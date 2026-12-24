@@ -5,24 +5,24 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class XacThucController(XacThucService service) : ApiCoSo
+public class XacThucController(XacThucBLL xacThucBLL) : ApiCoSo
 {
     [HttpPost("login")]
     [AllowAnonymous]
-    public IActionResult DangNhap(YeuCauDangNhap yeuCau) =>
-        TraVe(service.DangNhap(yeuCau));
+    public IActionResult DangNhap(YeuCauDangNhapDTO yeuCau) =>
+        TraVe(xacThucBLL.DangNhap(yeuCau));
 
     [HttpPost("logout"), Authorize]
     public IActionResult DangXuat() =>
-        TraVe(service.DangXuat());
+        TraVe(xacThucBLL.DangXuat());
 
     [HttpGet("me")]
     [Authorize]
     public IActionResult ThongTinCuaToi() =>
-        TraVe(service.ThongTinCuaToi());
+        TraVe(xacThucBLL.ThongTinCuaToi());
 
     [HttpPut("change-password")]
     [Authorize]
-    public IActionResult DoiMatKhau(YeuCauDoiMatKhau yeuCau) =>
-        TraVe(service.DoiMatKhau(yeuCau));
+    public IActionResult DoiMatKhau(YeuCauDoiMatKhauDTO yeuCau) =>
+        TraVe(xacThucBLL.DoiMatKhau(yeuCau));
 }

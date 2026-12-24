@@ -5,17 +5,17 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 
 [ApiController, Route("api/tai-lieu"), Authorize(Roles = "GiaoVien,TruongBoMon,KhaoThi")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class TaiLieuController(TaiLieuService service) : ApiCoSo
+public class TaiLieuController(TaiLieuBLL taiLieuBLL) : ApiCoSo
 {
     [HttpPost, Authorize(Roles = VaiTroHeThong.GiaoVien), RequestSizeLimit(43_000_000)]
     public async Task<IActionResult> TaiLen([FromForm] BieuMauPdf mau) =>
-        TraVe(await service.TaiLen(mau.ChuyenDoi()));
+        TraVe(await taiLieuBLL.TaiLen(mau.ChuyenDoi()));
 
     [HttpGet("{id:int}")]
     public IActionResult DanhSach(int id) =>
-        TraVe(service.DanhSach(id));
+        TraVe(taiLieuBLL.DanhSach(id));
 
     [HttpGet("{id:int}/{ban:int}")]
     public IActionResult Xem(int id, int ban, bool dapAn = false) =>
-        TraVe(service.Xem(id, ban, dapAn));
+        TraVe(taiLieuBLL.Xem(id, ban, dapAn));
 }

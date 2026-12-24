@@ -4,46 +4,46 @@ public static class DangKyDichVu
 {
     public static void ThemNghiepVu(this IServiceCollection services, string chuoiKetNoi)
     {
-        services.AddScoped<IPhamViTruyVan>(sp => sp.GetRequiredService<PhanQuyenService>());
-        services.AddScoped<PhanQuyenService>();
-        services.AddScoped<NganHangRepository>();
-        services.AddScoped<NganHangService>();
-        services.AddScoped<MaTranService>();
-        services.AddScoped<MaDeRepository>();
-        services.AddScoped<MaDeService>();
-        services.AddScoped<BaoCaoService>();
-        services.AddScoped<BaoCaoRepository>();
-        services.AddScoped<BanNhapRepository>();
-        services.AddScoped<BanNhapService>();
-        services.AddScoped<SoanDeService>();
-        // Kết nối MySQL và các Repository
-        services.AddSingleton(new TroGiupCSDL(chuoiKetNoi));
-        services.AddScoped<BoMonRepository>();
-        services.AddScoped<NguoiDungRepository>();
-        services.AddScoped<MonHocRepository>();
-        services.AddScoped<DotThiRepository>();
-        services.AddScoped<DeThiRepository>();
+        services.AddScoped<IPhamViTruyVan>(sp => sp.GetRequiredService<PhanQuyenBLL>());
+        services.AddScoped<PhanQuyenBLL>();
+        services.AddScoped<NganHangCauHoiDAL>();
+        services.AddScoped<NganHangCauHoiBLL>();
+        services.AddScoped<MaTranBLL>();
+        services.AddScoped<MaDeDAL>();
+        services.AddScoped<TronDeBLL>();
+        services.AddScoped<BaoCaoBLL>();
+        services.AddScoped<BaoCaoDAL>();
+        services.AddScoped<BanNhapDAL>();
+        services.AddScoped<BanNhapBLL>();
+        services.AddScoped<SoanDeBLL>();
+        // Kết nối MySQL và các lớp DAL
+        services.AddSingleton(new KetNoiCSDL(chuoiKetNoi));
+        services.AddScoped<BoMonDAL>();
+        services.AddScoped<NguoiDungDAL>();
+        services.AddScoped<MonHocDAL>();
+        services.AddScoped<DotThiDAL>();
+        services.AddScoped<DeThiDAL>();
         services.AddSingleton<DichVuXuatPdf>();
         services.AddSingleton<InNangCao>();
-        services.AddScoped<NhatKyHoatDongRepository>();
-        services.AddScoped<ThongKeRepository>();
-        services.AddScoped<KhoaRepository>();
+        services.AddScoped<NhatKyHoatDongDAL>();
+        services.AddScoped<ThongKeDAL>();
+        services.AddScoped<KhoaDAL>();
         services.AddSingleton<KhoPdf>();
         services.AddScoped<GhiNhatKy>();
         // Tạo JWT
         services.AddSingleton<DichVuToken>();
         services.AddScoped<KhoiTaoDuLieu>();
-        services.AddScoped<BoMonService>();
-        services.AddScoped<DeThiService>();
-        services.AddScoped<DotThiService>();
-        services.AddScoped<DuyetDeService>();
-        services.AddScoped<InAnService>();
-        services.AddScoped<KhoaService>();
-        services.AddScoped<LichSuInService>();
-        services.AddScoped<MonHocService>();
-        services.AddScoped<NguoiDungService>();
-        services.AddScoped<QuanTriService>();
-        services.AddScoped<TaiLieuService>();
-        services.AddScoped<XacThucService>();
+        services.AddScoped<BoMonBLL>();
+        services.AddScoped<DeThiBLL>();
+        services.AddScoped<DotThiBLL>();
+        services.AddScoped<DuyetDeBLL>();
+        services.AddScoped<InAnBLL>();
+        services.AddScoped<KhoaBLL>();
+        services.AddScoped<LichSuInBLL>();
+        services.AddScoped<MonHocBLL>();
+        services.AddScoped<NguoiDungBLL>();
+        services.AddScoped<QuanTriBLL>();
+        services.AddScoped<TaiLieuBLL>();
+        services.AddScoped<XacThucBLL>();
     }
 }

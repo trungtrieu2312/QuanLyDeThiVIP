@@ -4,21 +4,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace QuanLyDeThiVIP.GUI.Controllers;
 
 [ApiController, Route("api/khoa"), Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-public class KhoaController(KhoaService service) : ApiCoSo
+public class KhoaController(KhoaBLL khoaBLL) : ApiCoSo
 {
     [HttpGet]
     public IActionResult DanhSach() =>
-        TraVe(service.DanhSach());
+        TraVe(khoaBLL.DanhSach());
 
     [HttpPost]
-    public IActionResult Them(YeuCauKhoa duLieu) =>
-        TraVe(service.Them(duLieu));
+    public IActionResult Them(YeuCauKhoaDTO duLieu) =>
+        TraVe(khoaBLL.Them(duLieu));
 
     [HttpPut("{id:int}")]
-    public IActionResult Sua(int id, YeuCauKhoa duLieu) =>
-        TraVe(service.Sua(id, duLieu));
+    public IActionResult Sua(int id, YeuCauKhoaDTO duLieu) =>
+        TraVe(khoaBLL.Sua(id, duLieu));
 
     [HttpPut("{id:int}/hoat-dong")]
     public IActionResult DatHoatDong(int id, [FromBody] bool bat) =>
-        TraVe(service.DatHoatDong(id, bat));
+        TraVe(khoaBLL.DatHoatDong(id, bat));
 }

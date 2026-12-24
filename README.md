@@ -12,7 +12,13 @@
 | DTO | Mẫu yêu cầu, kết quả và mô hình dữ liệu dùng chung | Không phụ thuộc project khác |
 | Tests | Kiểm thử nghiệp vụ và nhập tệp | BLL, DTO |
 
-Ba lớp xử lý theo thứ tự GUI → BLL → DAL. DTO là thư viện dùng chung. Ví dụ khi gửi duyệt, `GUI/Controllers/DeThiController.cs` nhận yêu cầu, `BLL/NghiepVu/DeThiService.cs` kiểm tra quyền và trạng thái, `DAL/DeThiRepository.cs` cập nhật đề và lịch sử trong giao dịch.
+Ba lớp xử lý theo thứ tự GUI → BLL → DAL. DTO là thư viện dùng chung. Ví dụ khi gửi duyệt, `GUI/Controllers/DeThiController.cs` nhận yêu cầu, `BLL/DeThiBLL.cs` kiểm tra quyền và trạng thái, `DAL/DeThiDAL.cs` cập nhật đề và lịch sử trong giao dịch.
+
+## Quy ước đặt tên
+
+Tên tệp C# trùng với tên lớp chính. Ví dụ, chức năng quản lý người dùng có `NguoiDungController.cs`, `NguoiDungBLL.cs`, `NguoiDungDAL.cs` và `NguoiDungDTO.cs`. Các lớp hỗ trợ nghiệp vụ nằm trong `BLL/HoTro`. Các kiểu dữ liệu dùng chung nằm trong `DTO/DuLieu`, yêu cầu gửi từ giao diện nằm trong `DTO/YeuCau`.
+
+Tên trang và tệp JavaScript dùng tiếng Việt không dấu, viết thường, cách nhau bằng dấu gạch ngang. Ví dụ, `giaovien/soan-de.html` dùng `js/pages/giaovien/soan-de.js`. Các liên kết trang cũ được chuyển hướng trong `GUI/DuongDanCu.cs`.
 
 ## Cấu hình lần đầu trên máy mới
 
@@ -28,7 +34,7 @@ Ba lớp xử lý theo thứ tự GUI → BLL → DAL. DTO là thư viện dùng
 
 Để tạo khóa trong PowerShell, dùng `$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`. Giữ bí mật khóa này. Khi triển khai, đặt biến môi trường `ConnectionStrings__DefaultConnection` và `Jwt__Key` trên máy chủ.
 
-3. Chọn profile **http** và chạy GUI. Mở [Đăng nhập](http://localhost:5260/login.html) hoặc [Swagger](http://localhost:5260/swagger). Nếu vừa chuyển từ bản cũ, đăng nhập lại để lấy token VIP.
+3. Chọn profile **http** và chạy GUI. Mở [Đăng nhập](http://localhost:5260/dang-nhap.html) hoặc [Swagger](http://localhost:5260/swagger). Nếu vừa chuyển từ bản cũ, đăng nhập lại để lấy token VIP.
 4. Nếu có PDF cũ, cấu hình `KhoPdf` trỏ đến đường dẫn tuyệt đối của kho cũ, ngoài web root. Mặc định kho nằm ở `GUI/LuuTru`. SQL chỉ lưu thông tin tham chiếu tệp.
 
 Ứng dụng dùng tài khoản hiện có. Chỉ khi môi trường Development có bảng người dùng trống và bộ môn HTTT, có thể cấu hình `DuLieuMau:MatKhau` để chủ động tạo tài khoản mẫu. Không lưu mật khẩu, khóa JWT, tệp đề hoặc bản sao lưu dữ liệu trong Git.

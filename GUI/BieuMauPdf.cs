@@ -16,7 +16,7 @@ public class BieuMauPdf
     [Required] public IFormFile De { get; set; } = null!;
     public IFormFile? DapAn { get; set; }
 
-    public YeuCauPdf ChuyenDoi() => new()
+    public YeuCauPdfDTO ChuyenDoi() => new()
     {
         Id = Id, PhienBan = PhienBan, TieuDe = TieuDe, Mon = Mon, Dot = Dot,
         Phut = Phut, Diem = Diem, Loai = Loai, GhiChu = GhiChu,

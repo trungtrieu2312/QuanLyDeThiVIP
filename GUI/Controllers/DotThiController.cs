@@ -6,28 +6,28 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 [ApiController]
 [Route("api/exam-periods")]
 [Authorize]
-public class DotThiController(DotThiService service) : ApiCoSo
+public class DotThiController(DotThiBLL dotThiBLL) : ApiCoSo
 {
     [HttpGet]
     public IActionResult LayTatCa([FromQuery(Name = "onlyOpen")] bool chiDangMo = false) =>
-        TraVe(service.LayTatCa(chiDangMo));
+        TraVe(dotThiBLL.LayTatCa(chiDangMo));
 
     [HttpGet("{id:int}")]
     public IActionResult LayTheoId(int id) =>
-        TraVe(service.LayTheoId(id));
+        TraVe(dotThiBLL.LayTheoId(id));
 
     [HttpPost]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult Tao(YeuCauDotThi yeuCau) =>
-        TraVe(service.Tao(yeuCau));
+    public IActionResult Tao(YeuCauDotThiDTO yeuCau) =>
+        TraVe(dotThiBLL.Tao(yeuCau));
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult CapNhat(int id, YeuCauDotThi yeuCau) =>
-        TraVe(service.CapNhat(id, yeuCau));
+    public IActionResult CapNhat(int id, YeuCauDotThiDTO yeuCau) =>
+        TraVe(dotThiBLL.CapNhat(id, yeuCau));
 
     [HttpPut("{id:int}/close")]
     [Authorize(Roles = VaiTroHeThong.QuanTriVien)]
-    public IActionResult Dong(int id, YeuCauDongDotThi yeuCau) =>
-        TraVe(service.Dong(id, yeuCau));
+    public IActionResult Dong(int id, YeuCauDongDotThiDTO yeuCau) =>
+        TraVe(dotThiBLL.Dong(id, yeuCau));
 }

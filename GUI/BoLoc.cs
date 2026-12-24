@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace QuanLyDeThiVIP.GUI;
 
-public sealed class BoLocPhanQuyen(PhanQuyenService quyen) : IAuthorizationFilter
+public sealed class BoLocPhanQuyen(PhanQuyenBLL phanQuyenBLL) : IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext context)
     {
-        if (!quyen.PhanCongHopLe()) context.Result = new ForbidResult();
+        if (!phanQuyenBLL.PhanCongHopLe()) context.Result = new ForbidResult();
     }
 }
 

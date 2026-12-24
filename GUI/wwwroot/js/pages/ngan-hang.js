@@ -386,7 +386,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
     if (!cau.length) throw Error('Chọn ít nhất một câu');
     if (them) return them(cau);
     sessionStorage.setItem('exam-draft:' + toi.id + ':pick', JSON.stringify({ mon, cau }));
-    location.assign('/giaovien/exam-edit.html?chon=1');
+    location.assign('/giaovien/soan-de.html?chon=1');
   }
   if ($('chon-cau')) bam('chon-cau', async () => duaVao(await chonCau([...daChon])));
   if (gv) {
@@ -577,7 +577,7 @@ export async function moKho(toi, mon, them, lay = () => ({ questions: [] })) {
           });
           $('dua').replaceWith(
             Object.assign(document.createElement('a'), {
-              href: '/giaovien/exam-edit.html?id=' + de.id,
+              href: '/giaovien/soan-de.html?id=' + de.id,
               className: 'btn',
               textContent: 'Mở đề mới ' + de.code,
               target: them ? '_blank' : '_self',
