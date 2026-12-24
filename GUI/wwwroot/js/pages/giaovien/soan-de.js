@@ -1,3 +1,4 @@
+import { chiaTheoDoKho } from '../../modules/de-thi/diem-nhap.js?v=18';
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
 import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=17';
 import { moSoan } from '../../modules/de-thi/soan-noi-dung.js?v=16';
@@ -345,21 +346,22 @@ function batDau() {
 
   $('f-total').addEventListener('input', capNhatTongHop);
 
-  // ---------- Chia đều điểm ----------
+  // Chỉ thay đổi điểm khi giáo viên chủ động bấm nút.
   $('distribute').addEventListener('click', () => {
-    const tongDiemQuyDoi = quyDoiDiem($('f-total').value);
-    const n = danhSachCauHoi.length;
-    if (!n || tongDiemQuyDoi <= 0) return GiaoDien.baoLoi('Hãy nhập tổng điểm của đề trước');
-
-    if (tongDiemQuyDoi > 10000 * n) return GiaoDien.baoLoi('Mỗi câu không được vượt 100 điểm.');
-    const coSo = Math.floor(tongDiemQuyDoi / n);
-    const phanDu = tongDiemQuyDoi % n;
-    danhSachCauHoi.forEach((cauHoi, i) => {
-      cauHoi.score = String((coSo + (i < phanDu ? 1 : 0)) / 100);
-    });
+    if (dangXuLy) return GiaoDien.baoLoi('Đang lưu, vui lòng chờ.');
+    let diem;
+    try {
+      diem = chiaTheoDoKho(danhSachCauHoi, $('f-total').value);
+    } catch (loi) {
+      return GiaoDien.baoLoi(loi.message);
+    }
+    const xemLai = danhSachCauHoi.some((cau, i) =>
+      cau.questionType === TU_LUAN && cau.huongDanCham && quyDoiDiem(cau.score) !== diem[i]);
+    danhSachCauHoi.forEach((cau, i) => { cau.score = String(diem[i] / 100); });
     ghiNhanThayDoi();
     hienThi();
-    GiaoDien.thanhCong('Đã chia đều điểm cho các câu');
+    GiaoDien.thanhCong('Đã chia điểm theo trọng số Dễ 1 · Trung bình 2 · Khó 3.' +
+      (xemLai ? ' Hãy rà lại điểm trong hướng dẫn chấm tự luận.' : ''));
   });
 
   // ---------- Lưu ----------

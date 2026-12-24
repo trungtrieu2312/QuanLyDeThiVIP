@@ -15,6 +15,27 @@ export function tinhDiemNhap(cacCau, thangDiem = null) {
     return { diem, tong: tongGoc };
   }
 
+  return phanBoDiem(diem, tongGoc, thangDiem);
+}
+
+export function chiaTheoDoKho(cacCau, thangDiem) {
+  if (!cacCau.length) throw Error('Hãy thêm câu hỏi trước khi chia điểm.');
+  const heSo = new Map([['Easy', 1], ['Medium', 2], ['Hard', 3]]);
+  const trongSo = cacCau.map((cau, i) => {
+    const so = heSo.get(cau.difficulty);
+    if (!so) throw Error('Hãy chọn độ khó cho câu ' + (i + 1) + '.');
+    return so;
+  });
+  const { diem } = phanBoDiem(trongSo, trongSo.reduce((a, b) => a + b, 0), thangDiem);
+  // Không áp dụng nếu làm tròn khiến hai mức khó khác nhau nhận cùng điểm.
+  const lonNhat = [0, 0, 0, 0];
+  trongSo.forEach((so, i) => { lonNhat[so] = Math.max(lonNhat[so], diem[i]); });
+  if (trongSo.some((so, i) => diem[i] <= Math.max(...lonNhat.slice(0, so))))
+    throw Error('Tổng điểm quá nhỏ để phân biệt độ khó. Hãy tăng tổng điểm.');
+  return diem;
+}
+
+function phanBoDiem(diem, tongGoc, thangDiem) {
   const muc = Number(thangDiem);
   if (!(muc >= 0.01 && muc <= 999) || !toiDaHaiSoLe(muc))
     throw Error('Thang điểm từ 0,01 đến 999, tối đa hai chữ số thập phân.');

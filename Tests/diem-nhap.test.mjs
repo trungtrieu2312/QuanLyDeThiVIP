@@ -31,3 +31,25 @@ test('Chặn điểm sai, thang điểm không khả thi và tổng vượt gi�
   assert.throws(() => tinhDiemNhap(nhieuCau));
   assert.equal(tinhDiemNhap(nhieuCau, 10).tong, 1000);
 });
+
+import { chiaTheoDoKho } from '../GUI/wwwroot/js/modules/de-thi/diem-nhap.js';
+const taoCau = (...muc) => muc.map(difficulty => ({ difficulty, score: '1' }));
+
+test('Chia theo độ khó, độc lập với điểm cũ và thứ tự câu', () => {
+  const ds = taoCau('Hard', 'Easy', 'Medium');
+  assert.deepEqual(chiaTheoDoKho(ds, '10'), [500, 167, 333]);
+  assert.deepEqual(chiaTheoDoKho(ds, 12), [600, 200, 400]);
+  assert.deepEqual(ds.map(cau => cau.score), ['1','1','1']);
+});
+
+test('Cùng độ khó chênh tối đa 0,01 và tổng không bị lệch', () => {
+  assert.deepEqual(chiaTheoDoKho(taoCau('Easy','Easy','Easy'), 10), [334,333,333]);
+  const ds = taoCau('Easy','Easy','Medium','Medium','Medium','Medium','Hard','Hard');
+  assert.deepEqual(chiaTheoDoKho(ds, 10), [63,63,125,125,125,125,187,187]);
+});
+
+test('Không chia khi sai độ khó hoặc thang điểm không phù hợp', () => {
+  assert.throws(() => chiaTheoDoKho(taoCau(''), 10));
+  for (const muc of [0, 0.02, 10.123, 200])
+    assert.throws(() => chiaTheoDoKho(taoCau('Easy','Hard'), muc));
+});
