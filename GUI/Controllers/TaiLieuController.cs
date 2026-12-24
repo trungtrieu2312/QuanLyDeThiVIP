@@ -7,10 +7,6 @@ namespace QuanLyDeThiVIP.GUI.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class TaiLieuController(TaiLieuBLL taiLieuBLL) : ApiCoSo
 {
-    [HttpPost, Authorize(Roles = VaiTroHeThong.GiaoVien), RequestSizeLimit(43_000_000)]
-    public async Task<IActionResult> TaiLen([FromForm] BieuMauPdf mau) =>
-        TraVe(await taiLieuBLL.TaiLen(mau.ChuyenDoi()));
-
     [HttpGet("{id:int}")]
     public IActionResult DanhSach(int id) =>
         TraVe(taiLieuBLL.DanhSach(id));

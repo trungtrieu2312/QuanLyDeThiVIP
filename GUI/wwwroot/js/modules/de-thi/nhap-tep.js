@@ -1,9 +1,9 @@
 import { $, esc, nut, bam, bang, tai } from '../../pages/cong-cu.js';
 
-const url = '/api/kho/';
+const url = '/api/tep-cau-hoi/';
 const khoa = (q) => q.content.trim().toLowerCase();
 
-export function moNhapTep(phan, lay, them, dong, kho = null) {
+export function moNhapTep(phan, lay, them, dong) {
   phan.innerHTML = `
     <div class="nhap-luoi">
       <div class="tha-tep">
@@ -31,6 +31,14 @@ export function moNhapTep(phan, lay, them, dong, kho = null) {
     const file = files[0];
     if (!file) return;
     if (files.length !== 1 || !/\.(xlsx|docx)$/i.test(file.name) || !file.size || file.size > 8000000) {
+      tep = null;
+      vung.replaceChildren();
+      ten.textContent = 'Kéo thả tệp câu hỏi vào đây';
+      co.textContent = '.docx hoặc .xlsx · Tối đa 8 MB và 1.000 câu';
+      tha.classList.remove('co-tep');
+      tha.querySelector('i').className = 'bi bi-cloud-arrow-up';
+      chon.textContent = 'Chọn tệp';
+      doc.hidden = true;
       GiaoDien.baoLoi('Chọn một tệp .docx hoặc .xlsx có dữ liệu, tối đa 8 MB.');
       return;
     }
@@ -52,8 +60,8 @@ export function moNhapTep(phan, lay, them, dong, kho = null) {
     tha.classList.remove('dang-tha');
     chonTep(e.dataTransfer.files);
   };
-  bam('mau-word', () => tai((kho?.url || '/api/kho') + '/mau?word=true', 'Mau-cau-hoi.docx'));
-  bam('mau-excel', () => tai((kho?.url || '/api/kho') + '/mau', 'Mau-cau-hoi.xlsx'));
+  bam('mau-word', () => tai(url + 'mau?word=true', 'Mau-cau-hoi.docx'));
+  bam('mau-excel', () => tai(url + 'mau', 'Mau-cau-hoi.xlsx'));
   bam('doc-tep', async () => {
     vung.replaceChildren();
     const file = tep;
@@ -62,12 +70,11 @@ export function moNhapTep(phan, lay, them, dong, kho = null) {
     doc.textContent = 'Đang kiểm tra…';
     let rows;
     try {
-      rows = await API.post(url + 'doc' + (kho ? '?nganHang=true' : ''), form);
+      rows = await API.post(url + 'doc', form);
     } finally {
       doc.textContent = 'Kiểm tra tệp';
     }
     if (!vung.isConnected || tep !== file) return;
-    if (kho) return kho.xem(rows, () => vung.isConnected && tep === file);
     const daCo = new Set(lay().questions.map(khoa));
     let hopLe = 0;
     const ds = rows.map(({ cau, loi }, i) => {

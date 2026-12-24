@@ -102,7 +102,7 @@ function batDau() {
   }
 
   function taoHtmlDong(e) {
-    const coTheSua = duocSua(e.status);
+    const coTheSua = !e.banPdf && duocSua(e.status);
     const khongCoDot = e.examPeriodName
       ? GiaoDien.maHoaHtml(e.examPeriodName)
       : '<span class="text-muted">Chưa chọn</span>';
@@ -120,7 +120,7 @@ function batDau() {
         <td>${GiaoDien.dinhDangNgayGio(e.updatedAt)}</td>
         <td class="actions">
           <button class="btn-icon" data-act="view" data-id="${e.id}" title="Xem chi tiết"><i class="bi bi-eye"></i></button>
-          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/${e.banPdf ? 'tai-pdf' : 'soan-de'}.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
+          ${coTheSua ? `<a class="btn-icon" style="display: inline-block" href="/giaovien/soan-de.html?id=${e.id}" title="Sửa đề"><i class="bi bi-pencil-square"></i></a>` : ''}
           ${coTheSua ? `<button class="btn-icon" data-act="send" data-id="${e.id}" title="Gửi duyệt"><i class="bi bi-send"></i></button>` : ''}
           ${e.status === 'Draft' ? `<button class="btn-icon" style="color: var(--danger)" data-act="delete" data-id="${e.id}" title="Xóa đề nháp" aria-label="Xóa đề nháp ${GiaoDien.maHoaHtml(e.code)}"><i class="bi bi-trash"></i></button>` : ''}
         </td>
@@ -152,10 +152,6 @@ function batDau() {
 
   // ---------- Gửi duyệt ----------
   async function guiDe(deThi) {
-    if (deThi.banPdf && deThi.status === 'NeedsRevision') {
-      GiaoDien.baoLoi('Hãy chọn Sửa đề để tải lên bản PDF đã chỉnh sửa.');
-      return false;
-    }
     if (!deThi.examPeriodId) {
       GiaoDien.baoLoi(
         'Đề chưa chọn đợt thi. Hãy sửa đề và chọn đợt thi trước khi gửi duyệt (Khảo thí không in được đề thiếu đợt thi).'
@@ -289,9 +285,9 @@ function batDau() {
         ${taoHtmlLichSu(lichSu)}`;
 
       if (deThi.banPdf) xemPdf($('tai-lieu'), deThi);
-      if (duocSua(deThi.status)) {
+      if (!deThi.banPdf && duocSua(deThi.status)) {
         $('dt-actions').innerHTML = `
-          <a class="btn btn-secondary" href="/giaovien/${deThi.banPdf ? 'tai-pdf' : 'soan-de'}.html?id=${deThi.id}"><i class="bi bi-pencil-square"></i> Sửa đề</a>
+          <a class="btn btn-secondary" href="/giaovien/soan-de.html?id=${deThi.id}"><i class="bi bi-pencil-square"></i> Sửa đề</a>
           <button class="btn" id="dt-send"><i class="bi bi-send"></i> Gửi duyệt</button>`;
         $('dt-send').addEventListener('click', async () => {
           if (await guiDe(deThi)) {

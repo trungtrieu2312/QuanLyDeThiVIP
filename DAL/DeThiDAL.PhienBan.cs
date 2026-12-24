@@ -65,14 +65,14 @@ public partial class DeThiDAL
         foreach (var q in ds)
         {
             ++stt;
-            var args = new object?[] { id, stt, q.NoiDung, q.KieuCauHoi, q.DoKho, q.Diem, q.Nguon, q.KhoaTron, q.Id };
+            var args = new object?[] { id, stt, q.NoiDung, q.KieuCauHoi, q.DoKho, q.Diem, q.KhoaTron, q.Id };
             if (cu.Remove(q.Id, out var old))
             {
-                if (old.ThuTu != stt || old.NoiDung != q.NoiDung || old.KieuCauHoi != q.KieuCauHoi || old.DoKho != q.DoKho || old.Diem != q.Diem || old.Nguon != q.Nguon || old.KhoaTron != q.KhoaTron || old.Nhom != 0 || old.DoanChung != null)
-                    kho.Ghi("UPDATE cau_hoi SET order_no=@p1,content=@p2,question_type=@p3,difficulty=@p4,score=@p5,nguon=@p6,khoa_tron=@p7,nhom=0,doan_chung=NULL,tron_nhom=0 WHERE id=@p8 AND exam_id=@p0", args);
+                if (old.ThuTu != stt || old.NoiDung != q.NoiDung || old.KieuCauHoi != q.KieuCauHoi || old.DoKho != q.DoKho || old.Diem != q.Diem || old.KhoaTron != q.KhoaTron || old.Nhom != 0 || old.DoanChung != null)
+                    kho.Ghi("UPDATE cau_hoi SET order_no=@p1,content=@p2,question_type=@p3,difficulty=@p4,score=@p5,khoa_tron=@p6,nhom=0,doan_chung=NULL,tron_nhom=0 WHERE id=@p7 AND exam_id=@p0", args);
             }
             else
-                q.Id = kho.Them("INSERT INTO cau_hoi(exam_id,order_no,content,question_type,difficulty,score,nguon,khoa_tron) VALUES(@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7)", args);
+                q.Id = kho.Them("INSERT INTO cau_hoi(exam_id,order_no,content,question_type,difficulty,score,khoa_tron) VALUES(@p0,@p1,@p2,@p3,@p4,@p5,@p6)", args);
             var da = old?.CacDapAn.ToDictionary(a => a.Id) ?? new();
             // Chỉ tháo dòng đổi vị trí, giữ lại ID khi gắn nhãn mới.
             foreach (var a in da.Values)

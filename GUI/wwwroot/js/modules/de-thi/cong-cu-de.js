@@ -1,16 +1,14 @@
 import { $, esc, nut, nhap, bam, bang, tai } from '../../pages/cong-cu.js';
-import { moKho } from '../../pages/ngan-hang.js?v=13';
-import { ganHuongDan } from '../../pages/huong-dan.js?v=13';
-import { moNhapTep } from './nhap-tep.js?v=13';
+import { ganHuongDan } from '../../pages/huong-dan.js?v=14';
+import { moNhapTep } from './nhap-tep.js?v=14';
 
-export function congCu(toi, lay, them, dongBo) {
+export function congCu(lay, them, dongBo) {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = '/css/cong-cu.css?v=13';
+  css.href = '/css/cong-cu.css?v=14';
   document.head.append(css);
   const muc = [
     ['nhap-tep', 'cloud-arrow-up', 'Nhập Word / Excel'],
-    ['chon-kho', 'collection', 'Ngân hàng & ma trận'],
     ['moc', 'clock-history', 'Lịch sử phiên bản'],
     ['tron', 'shuffle', 'Trộn mã đề'],
   ];
@@ -20,7 +18,7 @@ export function congCu(toi, lay, them, dongBo) {
     nut('hd-de', '<i class="bi bi-question-circle"></i> Hướng dẫn sử dụng') +
     nut('dong-tien-ich', '<i class="bi bi-chevron-up"></i> Thu gọn') +
     '</div><div id="phan"></div></div></section>');
-  ganHuongDan($('hd-de'), 'de');
+  ganHuongDan($('hd-de'));
   const phan = $('phan');
   let luot = 0;
   function hienMuc(id) {
@@ -35,28 +33,12 @@ export function congCu(toi, lay, them, dongBo) {
   const dong = () => hienMuc(null);
   $('dong-tien-ich').onclick = dong;
   $('nhap-tep').onclick = () => {
-    if ($('tep-cau') && !$('kho')) return;
+    if ($('tep-cau')) return;
     hienMuc('nhap-tep');
     moNhapTep(phan, lay, them, dong);
   };
   if (lay().questions.length) dong();
   else $('nhap-tep').click();
-  bam('chon-kho', async () => {
-    const mon = +$('f-subject').value;
-    if (!mon) throw Error('Chọn môn học trong thông tin đề trước.');
-    hienMuc('chon-kho');
-    phan.innerHTML = '<div class="cong-cu" id="kho"></div>';
-    await moKho(
-      toi,
-      mon,
-      (cau, cheDo) => {
-        if (+$('f-subject').value !== mon) throw Error('Môn học đã thay đổi. Mở lại ngân hàng.');
-        them(cau, cheDo);
-        dong();
-      },
-      lay,
-    );
-  });
   function daLuu() {
     const s = lay();
     if (!s.id || s.thayDoi || s.ban) throw Error('Hãy lưu đề trước khi thực hiện.');
@@ -81,12 +63,14 @@ export function congCu(toi, lay, them, dongBo) {
           ]),
         ) + '<div id="so-sanh"></div>'
       : 'Chưa có mốc. Bấm Lưu để tạo phiên bản đầu tiên.';
+    let lanXem = 0;
     for (const x of ds)
       bam('v' + x.so, async () => {
+        const xem = ++lanXem;
         const cu = await API.get(url + '?so=' + x.so);
-        if (luot !== lan + 1) return;
+        if (luot !== lan + 1 || xem !== lanXem) return;
         const nay = lay().questions;
-        const chuoi = (s) => (s.startsWith('@DT1:') ? JSON.parse(s.slice(5)).chu : s);
+        const chuoi = (s) => NoiDung.doc(s).chu;
         const hien = (q) =>
           q
             ? '<pre>' +

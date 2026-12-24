@@ -8,14 +8,6 @@ export const nut = (id, text, main = false) =>
   '">' +
   text +
   '</button>';
-export const chon = (id, ten, items) =>
-  '<label>' +
-  ten +
-  '<select class="form-control" id="' +
-  id +
-  '">' +
-  items.map(([v, s]) => '<option value="' + esc(v) + '">' + esc(s) + '</option>').join('') +
-  '</select></label>';
 export const nhap = (id, ten, value = '', type = 'text') =>
   '<label>' +
   ten +

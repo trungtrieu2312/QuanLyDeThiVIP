@@ -60,7 +60,6 @@ public class SoanDeBLL(MonHocDAL _monHocDAL, DotThiDAL _dotThiDAL)
         return yeuCau.CacCauHoi.Select(cauHoi => new CauHoiDTO
         {
             Id = cauHoi.Id,
-            Nguon = cauHoi.Nguon,
             KhoaTron = cauHoi.KhoaTron,
             NoiDung = cauHoi.NoiDung.Trim(),
             KieuCauHoi = cauHoi.KieuCauHoi,

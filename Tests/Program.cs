@@ -7,17 +7,15 @@ static void KiemTra(bool ok, string ten)
     if (!ok) throw new Exception(ten);
 }
 
-foreach (bool nganHang in new[] { false, true })
-foreach (string[] chuong in new[] { Array.Empty<string>(), new[] { "Chương 1" } })
 foreach (bool word in new[] { false, true })
 {
-    var file = TepCauHoiBLL.Tao(word, chuong, nganHang);
+    var file = TepCauHoiBLL.Tao(word);
     using var stream = new MemoryStream(file);
-    var rows = TepCauHoiBLL.Doc(new TepNhapDTO(word ? "test.docx" : "test.xlsx", file.Length, () => stream), nganHang);
+    var rows = TepCauHoiBLL.Doc(new TepNhapDTO(word ? "test.docx" : "test.xlsx", file.Length, () => stream));
     KiemTra(rows.Length == 2, "Đọc lại mẫu Word/Excel");
     KiemTra(rows.All(x => x.Loi == null), "Mẫu có câu không hợp lệ");
-    KiemTra(rows[1].Cau.KieuCauHoi == "Essay" && rows[1].Cau.Diem == (nganHang ? 1 : 2) && rows[1].Cau.DoKho == "Medium", "Sai câu tự luận");
-    KiemTra(rows[0].Cau.Diem == (nganHang ? 1 : 0.5m) && rows[0].Cau.CacDapAn[2].Dung, "Sai điểm hoặc đáp án");
+    KiemTra(rows[1].Cau.KieuCauHoi == "Essay" && rows[1].Cau.Diem == 2 && rows[1].Cau.DoKho == "Medium", "Sai câu tự luận");
+    KiemTra(rows[0].Cau.Diem == 0.5m && rows[0].Cau.CacDapAn[2].Dung, "Sai điểm hoặc đáp án");
 }
 
 for (int lan = 0; lan < 100; lan++)

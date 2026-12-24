@@ -102,13 +102,6 @@ const TRINH_DON = {
       text: 'Soạn đề mới',
       desc: 'Tạo đề và soạn câu hỏi',
       ready: true
-    },
-    {
-      href: '/giaovien/tai-pdf.html',
-      icon: 'cloud-arrow-up',
-      text: 'Tải đề PDF',
-      desc: 'Tải lên đề thi và đáp án',
-      ready: true
     }
   ],
   TruongBoMon: [
@@ -147,10 +140,7 @@ const TRINH_DON = {
 
 const BoCuc = {
   trinhDonCho(vaiTro) {
-    const ds = [...(TRINH_DON[vaiTro] || [])];
-    if (['GiaoVien', 'TruongBoMon'].includes(vaiTro))
-      ds.push({href:'/ngan-hang.html', text: vaiTro === 'TruongBoMon' ? 'Quản lý ngân hàng câu hỏi' : 'Ngân hàng câu hỏi', icon:'collection', ready:true});
-    return ds;
+    return [...(TRINH_DON[vaiTro] || [])];
   },
 
   // Gọi ở đầu mỗi trang (sau khi đã nạp api.js, giao-dien.js, bo-cuc.js).

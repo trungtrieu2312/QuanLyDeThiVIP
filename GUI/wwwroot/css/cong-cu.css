@@ -216,41 +216,12 @@
   padding: 10px;
   gap: 6px;
 }
-#tien-ich #hd-de, #hd-kho {color:var(--primary)}
-#tien-ich #kho {margin:0; gap:12px}
-#kho .hop {padding:16px 18px;}
-#kho .hang:first-child {margin-top:0}
-#kho .hang:last-child, #kho .hang:has(+ #sua:empty) {margin-bottom:0}
-#kho .hang > label {min-width:min(145px,100%)}
-#kho .hang .form-control {width:100%; min-width:0;max-width:100%}
-#kho .hang :is(select,input,.btn) {height:40px}
-#kho .hang .btn {padding:8px 14px}
-#kho .hang .btn:not(.btn-secondary), #them-tu-tep, #nhap-file {
-  color:white; background:var(--primary);border-color:transparent
-}
-#kho #mo-tep[aria-expanded=true], #bo-loc[aria-expanded=true] {background:var(--primary-soft);color:var(--primary)}
-#nhap-kho, #sua:not(:empty) {margin-top:18px; padding-top:16px; border-top:1px solid var(--border)}
-#kho .ma-tran {padding-block:10px}
-.ma-tran summary i {margin:0 6px}
-#kho .ds-kho > strong {font-size:16px}
-#kho .loc-kho {margin:16px 0 12px}
-#kho .loc-kho label:first-child {flex-grow:2}
-.mon-kho {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.mon-kho label {flex:1 1 280px;min-width:0}
-.mon-kho span, #kho #ds > p {color:var(--muted);font-size:13px}
+#tien-ich #hd-de {color:var(--primary)}
+.cong-cu #them-tu-tep {color:white;background:var(--primary);border-color:transparent}
 .cong-cu th {white-space:nowrap; overflow-wrap:normal}
 .cong-cu .cuon {border-radius:10px;border:1px solid var(--border)}
 .cong-cu .cuon table {min-width:560px}
-#ds table {min-width:800px}
-#ds td:nth-child(2) {width:35%}
-#ds td:nth-child(3) {width:18%}
-#ds td:nth-child(4) {min-width:125px}
-#ds td:last-child {min-width:145px}
-#ds td .btn {margin:2px;padding:5px 8px}
-#ds td summary {color:var(--text);font-weight:500;line-height:1.55}
-#ds td summary:hover {color:var(--primary)}
-#ds input[type=checkbox], #xem-tep input[type=checkbox] {height:17px;width:17px;accent-color:var(--primary)}
-#ds tbody tr:hover {background:var(--primary-soft)}
+#xem-tep input[type=checkbox] {height:17px;width:17px;accent-color:var(--primary)}
 .huong-dan {
   background:var(--surface);color:var(--text);border:1px solid var(--border);
   border-radius:18px;margin:auto;width:min(600px,92vw);max-height:82dvh;
@@ -265,15 +236,7 @@
 .huong-dan li::marker {color:var(--primary);font-weight:bold}
 .huong-dan p {color:var(--muted);line-height:1.6;margin:5px 0;font-size:14px}
 @media(max-width:650px) {
-  .mon-kho span {display:none}
-  #kho .hop {padding:12px}
-  #kho .hang > label {flex-basis:100%}
-  #kho .hang .btn {flex:1 1 auto;padding:6px}
   #tien-ich .thanh-tien-ich {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #tien-ich .thanh-tien-ich button {white-space:normal; font-size:12px; padding:8px 4px; margin:0}
-  #kho .btn, .cong-cu #them-tu-tep {white-space:normal;height:auto;max-width:100%}
-  #kho .hang:has(#stt-trang) {font-size:12px}
+  .cong-cu #them-tu-tep {white-space:normal;height:auto;max-width:100%}
 }
-
-
-.ghi-chu-kho { display:block; color:var(--muted); margin-top:10px; font-size:13px; }

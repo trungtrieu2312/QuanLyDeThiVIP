@@ -1,3 +1,3 @@
 namespace QuanLyDeThiVIP.DTO;
 
-public record DongNhapDTO(YeuCauCauHoiDTO Cau, string Chuong, string? Loi);
+public record DongNhapDTO(YeuCauCauHoiDTO Cau, string? Loi);

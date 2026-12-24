@@ -114,7 +114,7 @@ public partial class DeThiDAL
         kho.Ghi("DELETE FROM phien_ban_de_thi WHERE de_id=@p0", id);
         kho.Ghi("DELETE FROM phien_ban_pdf WHERE de_id=@p0", id);
         kho.Ghi("DELETE FROM lich_su_de_thi WHERE exam_id=@p0", id);
-        // Khóa ngoại ON DELETE CASCADE xóa cau_hoi và dap_an của đề, giữ câu gốc trong ngân hàng.
+        // Khóa ngoại ON DELETE CASCADE xóa cau_hoi và dap_an của đề.
         if (kho.Ghi("DELETE FROM de_thi WHERE id=@p0", id) != 1) return null;
         tx.Commit();
         return thuMuc;
@@ -310,7 +310,7 @@ public partial class DeThiDAL
 
     // ---------- GHI (dùng transaction: lưu hết hoặc không lưu gì) ----------
 
-    public DeThiDTO Them(DeThiDTO deThi, List<CauHoiDTO> danhSachCauHoi, BanPdfDTO? tep = null)
+    public DeThiDTO Them(DeThiDTO deThi, List<CauHoiDTO> danhSachCauHoi)
     {
         using var ketNoi = _csdl.TaoKetNoi();
         using var giaoDich = ketNoi.BeginTransaction();   // không Commit thì tự Rollback khi ra khỏi hàm
@@ -319,7 +319,7 @@ public partial class DeThiDAL
         using (var lenh = new MySqlCommand(
             "INSERT INTO de_thi (code, title, subject_id, exam_period_id, created_by, exam_type, " +
             "duration_minutes, total_score, notes, status, ban_pdf, bo_mon_goc) " +
-            "VALUES (@code, @title, @subject, @period, @creator, @type, @duration, @score, @notes, @status, @ban,(SELECT department_id FROM mon_hoc WHERE id=@subject)); " +
+            "VALUES (@code, @title, @subject, @period, @creator, @type, @duration, @score, @notes, @status, 0,(SELECT department_id FROM mon_hoc WHERE id=@subject)); " +
             "SELECT LAST_INSERT_ID();", ketNoi, giaoDich))
         {
             // Mã tạm, ngay sau đó đổi thành DT00001, DT00002...
@@ -333,7 +333,6 @@ public partial class DeThiDAL
             lenh.Parameters.AddWithValue("@score", deThi.TongDiem);
             lenh.Parameters.AddWithValue("@notes", (object?)deThi.GhiChu ?? DBNull.Value);
             lenh.Parameters.AddWithValue("@status", TrangThaiDeThi.Nhap);
-            lenh.Parameters.AddWithValue("@ban", tep?.SoBan ?? 0);
             id = Convert.ToInt32(lenh.ExecuteScalar());
         }
 
@@ -344,37 +343,34 @@ public partial class DeThiDAL
             lenh.ExecuteNonQuery();
         }
 
-        if (tep != null) ThemBan(ketNoi, giaoDich, id, tep);
         ThemCauHoi(ketNoi, giaoDich, id, danhSachCauHoi);
         ThemLichSuDe(ketNoi, giaoDich, id, HanhDongDeThi.Tao, null, TrangThaiDeThi.Nhap, deThi.NguoiTao, null);
 
         var daTao = DocDeThi(ketNoi, giaoDich, id, true)
             ?? throw new InvalidOperationException("Không đọc được đề vừa tạo.");
-        if (tep == null) LuuMoc(ketNoi, giaoDich, daTao);
+        LuuMoc(ketNoi, giaoDich, daTao);
         giaoDich.Commit();
         return daTao;
     }
 
     // Cập nhật đề: giữ ID của câu hỏi và đáp án khi sửa hoặc đổi thứ tự
-    public DeThiDTO? CapNhat(DeThiDTO deThi, List<CauHoiDTO> danhSachCauHoi, int maNguoiDung, BanPdfDTO? tep = null, int? tuBan = null)
+    public DeThiDTO? CapNhat(DeThiDTO deThi, List<CauHoiDTO> danhSachCauHoi, int maNguoiDung, int? tuBan = null)
     {
         using var ketNoi = _csdl.TaoKetNoi();
         using var giaoDich = ketNoi.BeginTransaction();
 
-        DeThiDTO? cu = null;
-        if (tep == null)
-        {
-            var kho = new PhienLamViecDAL(ketNoi, giaoDich);
-            if (kho.GiaTri("SELECT id FROM de_thi WHERE id=@p0 AND phien_ban=@p1 FOR UPDATE", deThi.Id, deThi.PhienBan) == null) return null;
-            cu = DocDeThi(ketNoi, giaoDich, deThi.Id, true);
-            if (cu == null || cu.PhienBan != deThi.PhienBan) return null;
-            if (new PhienLamViecDAL(ketNoi, giaoDich).GiaTri("SELECT id FROM phien_ban_de_thi WHERE de_id=@p0 LIMIT 1", deThi.Id) == null)
-                LuuMoc(ketNoi, giaoDich, cu);
-        }
+        var kho = new PhienLamViecDAL(ketNoi, giaoDich);
+        if (kho.GiaTri("SELECT id FROM de_thi WHERE id=@p0 AND phien_ban=@p1 AND ban_pdf=0 FOR UPDATE",
+            deThi.Id, deThi.PhienBan) == null) return null;
+        var cu = DocDeThi(ketNoi, giaoDich, deThi.Id, true);
+        if (cu == null || cu.PhienBan != deThi.PhienBan) return null;
+        if (kho.GiaTri("SELECT id FROM phien_ban_de_thi WHERE de_id=@p0 LIMIT 1", deThi.Id) == null)
+            LuuMoc(ketNoi, giaoDich, cu);
+
         using (var lenh = new MySqlCommand(
             "UPDATE de_thi SET title = @title, subject_id = @subject, exam_period_id = @period, " +
             "exam_type = @type, duration_minutes = @duration, total_score = @score, notes = @notes, " +
-            "status=IF(@ban>0,'Draft',status),ban_pdf=@ban, phien_ban = phien_ban + 1 WHERE id = @id AND ban_pdf=@cu AND created_by = @nguoi " +
+            "phien_ban = phien_ban + 1 WHERE id = @id AND ban_pdf=0 AND created_by = @nguoi " +
             "AND status = @trangThai AND status IN ('Draft', 'NeedsRevision') AND phien_ban = @phienBan", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@title", deThi.TieuDe);
@@ -388,20 +384,17 @@ public partial class DeThiDAL
             lenh.Parameters.AddWithValue("@nguoi", maNguoiDung);
             lenh.Parameters.AddWithValue("@trangThai", deThi.TrangThai);
             lenh.Parameters.AddWithValue("@phienBan", deThi.PhienBan);
-            lenh.Parameters.AddWithValue("@ban", tep?.SoBan ?? 0);
-            lenh.Parameters.AddWithValue("@cu", tep == null ? 0 : tep.SoBan - 1);
             // Chỉ thay câu hỏi khi đã cập nhật đúng phiên bản của giáo viên.
             if (lenh.ExecuteNonQuery() != 1) return null;
         }
 
-        if (tep != null) ThemBan(ketNoi, giaoDich, deThi.Id, tep);
-        ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi, cu?.CacCauHoi);
-        ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, tep == null ? deThi.TrangThai : TrangThaiDeThi.Nhap, maNguoiDung, tep == null ? null : $"PDF V{tep.SoBan}");
+        ThemCauHoi(ketNoi, giaoDich, deThi.Id, danhSachCauHoi, cu.CacCauHoi);
+        ThemLichSuDe(ketNoi, giaoDich, deThi.Id, HanhDongDeThi.CapNhat, deThi.TrangThai, deThi.TrangThai, maNguoiDung, null);
 
         // Đọc lại trước khi nhả khóa để trả đúng phiên bản vừa ghi.
         var daLuu = DocDeThi(ketNoi, giaoDich, deThi.Id, true)
             ?? throw new InvalidOperationException("Không đọc được đề vừa sửa.");
-        if (tep == null) LuuMoc(ketNoi, giaoDich, daLuu, tuBan);
+        LuuMoc(ketNoi, giaoDich, daLuu, tuBan);
         giaoDich.Commit();
         return daLuu;
     }
@@ -428,12 +421,6 @@ public partial class DeThiDAL
         }
         if (soDong == 0) return false;
 
-        if (trangThaiMoi == TrangThaiDeThi.ChoDuyet)
-        {
-            using var gui = new MySqlCommand("UPDATE phien_ban_pdf t JOIN de_thi e ON e.id=t.de_id AND e.ban_pdf=t.so_ban SET t.luc_gui=NOW() WHERE e.id=@id AND t.luc_gui IS NULL", ketNoi, giaoDich);
-            gui.Parameters.AddWithValue("@id", maDeThi);
-            gui.ExecuteNonQuery();
-        }
         ThemLichSuDe(ketNoi, giaoDich, maDeThi, hanhDong, trangThaiCu, trangThaiMoi, maNguoiDung, nhanXet);
         giaoDich.Commit();
         return true;
@@ -461,7 +448,7 @@ public partial class DeThiDAL
         var danhSachCauHoi = new List<CauHoiDTO>();
 
         using (var lenh = new MySqlCommand(
-            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,nguon,khoa_tron,nhom,doan_chung " +
+            "SELECT id, exam_id, order_no, content, question_type, difficulty, score,khoa_tron,nhom,doan_chung " +
             "FROM cau_hoi WHERE exam_id = @id ORDER BY order_no", ketNoi, giaoDich))
         {
             lenh.Parameters.AddWithValue("@id", maDeThi);
@@ -476,7 +463,6 @@ public partial class DeThiDAL
                     NoiDung = boDoc.GetString("content"),
                     KieuCauHoi = boDoc.GetString("question_type"),
                     DoKho = boDoc.GetString("difficulty"),
-                    Nguon = boDoc["nguon"] as int?,
                     KhoaTron = boDoc.GetBoolean("khoa_tron"),
                     Nhom = boDoc.GetInt32("nhom"),
                     DoanChung = boDoc["doan_chung"] as string,
@@ -602,21 +588,6 @@ public partial class DeThiDAL
         ThemLichSuDe(ketNoi, giaoDich, maDeThi, HanhDongDeThi.In, tu, TrangThaiDeThi.DaIn, maNguoiDung, $"{soBan} bản, {cachThuc}" + (banPdf == null ? "" : $", PDF V{banPdf}") + (lyDo == null ? "" : $", {lyDo}"));
 
         giaoDich.Commit();
-    }
-
-    private static void ThemBan(MySqlConnection ketNoi, MySqlTransaction giaoDich, int id, BanPdfDTO ban)
-    {
-        using var lenh = new MySqlCommand("""
-            INSERT INTO phien_ban_pdf(de_id,so_ban,tieu_de,thu_muc,bam_de,bam_dap_an)
-            VALUES(@id,@ban,@ten,@muc,@de,@dapAn)
-            """, ketNoi, giaoDich);
-        lenh.Parameters.AddWithValue("@id", id);
-        lenh.Parameters.AddWithValue("@ban", ban.SoBan);
-        lenh.Parameters.AddWithValue("@ten", ban.TieuDe);
-        lenh.Parameters.AddWithValue("@muc", ban.ThuMuc);
-        lenh.Parameters.AddWithValue("@de", ban.BamDe);
-        lenh.Parameters.AddWithValue("@dapAn", (object?)ban.BamDapAn ?? DBNull.Value);
-        lenh.ExecuteNonQuery();
     }
 
     public List<BanPdfDTO> CacBan(int id)

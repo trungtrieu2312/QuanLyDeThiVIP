@@ -61,7 +61,6 @@ export function thuThap(danhSachCauHoi) {
     notes: $('f-notes').value.trim() || null,
     questions: danhSachCauHoi.map((cauHoi) => ({
       id: cauHoi.id || 0,
-      nguon: cauHoi.nguon,
       khoaTron: !!cauHoi.khoaTron,
       content: cauHoi.content.trim(),
       questionType: cauHoi.questionType,

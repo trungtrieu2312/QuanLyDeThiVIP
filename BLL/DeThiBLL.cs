@@ -154,12 +154,8 @@ public sealed class DeThiBLL(
             return KetQua.KhongHopLe(new { message = "Kiểm tra bộ môn, môn học và chọn đợt thi đang mở." });
 
         if (deThi.BanPdf > 0)
-        {
-            var ban = _deThiDAL.CacBan(id).FirstOrDefault(b => b.SoBan == deThi.BanPdf);
-            if (ban == null || ban.LucGui != null || kho.Doc(ban) == null || (ban.CoDapAn && kho.Doc(ban, true) == null))
-                return KetQua.KhongHopLe(new { message = "Hãy tải lên bản PDF mới hợp lệ trước khi gửi." });
+            return KetQua.KhongHopLe(new { message = "Đề PDF cũ chỉ dùng để tra cứu. Hãy soạn đề mới để gửi duyệt." });
 
-        }
         var danhSachLoi = QuyTrinhDeThi.KiemTraNoiDung(deThi);
         if (danhSachLoi.Count > 0)
             return KetQua.KhongHopLe(new { message = "Đề chưa đủ điều kiện gửi duyệt", errors = danhSachLoi });
@@ -168,7 +164,7 @@ public sealed class DeThiBLL(
         if (boMon?.MaTruongBoMon == null)
             return KetQua.KhongHopLe(new { message = "Bộ môn chưa có Trưởng bộ môn, hãy liên hệ Admin" });
 
-        bool thanhCong = _deThiDAL.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, deThi.BanPdf > 0 ? $"PDF V{deThi.BanPdf}" : null);
+        bool thanhCong = _deThiDAL.DoiTrangThai(id, deThi.PhienBan, deThi.TrangThai, TrangThaiDeThi.ChoDuyet, HanhDongDeThi.GuiDuyet, MaNguoiDungHienTai, null);
         if (!thanhCong)
             return KetQua.XungDot(new { message = "Trạng thái đề vừa bị thay đổi, hãy tải lại rồi thử lại" });
 

@@ -4,11 +4,7 @@ public static class DangKyDichVu
 {
     public static void ThemNghiepVu(this IServiceCollection services, string chuoiKetNoi)
     {
-        services.AddScoped<IPhamViTruyVan>(sp => sp.GetRequiredService<PhanQuyenBLL>());
         services.AddScoped<PhanQuyenBLL>();
-        services.AddScoped<NganHangCauHoiDAL>();
-        services.AddScoped<NganHangCauHoiBLL>();
-        services.AddScoped<MaTranBLL>();
         services.AddScoped<MaDeDAL>();
         services.AddScoped<TronDeBLL>();
         services.AddScoped<BanNhapDAL>();

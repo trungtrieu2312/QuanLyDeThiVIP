@@ -1,5 +1,5 @@
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
-import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=13';
+import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=14';
 import { moSoan } from '../../modules/de-thi/soan-noi-dung.js';
 import {
   chupNoiDung,
@@ -66,32 +66,27 @@ function batDau() {
       $('body').inert = false;
     }
   }
-  function themTuKho(ds, cheDo) {
+  function themTuTep(ds) {
     if (dangXuLy) throw Error('Đang lưu, vui lòng chờ.');
-    const rong = !danhSachCauHoi.length;
-    const hienCo = cheDo === 'thay' ? [] : danhSachCauHoi;
-    const nguon = new Set(hienCo.map((q) => q.nguon).filter(Boolean));
-    if (cheDo && ds.some((q) => nguon.has(q.nguon)))
-      throw Error('Danh sách đã thay đổi và có câu trùng. Hãy tạo lại ma trận.');
-    const sau = hienCo.concat(ds.filter((q) => !q.nguon || !nguon.has(q.nguon)));
-    const tong = sau.reduce((sum, q) => sum + Math.round(Number(q.score) * 100), 0);
-    if (cheDo && (!Number.isFinite(tong) || tong > 99900 || tong < 1))
-      throw Error('Tổng điểm sau khi ghép phải từ 0,01 đến 999.');
-    if (cheDo === 'thay') danhSachCauHoi = [];
+    const rong = danhSachCauHoi.length === 0;
+    if (!ds.length) return;
+    const tatCa = danhSachCauHoi.concat(ds);
+    const tong = tatCa.reduce((sum, q) => sum + Math.round(Number(q.score) * 100), 0);
+    if (!Number.isFinite(tong) || tong > 99900)
+      throw Error('Tổng điểm các câu vượt quá 999 hoặc không hợp lệ. Hãy kiểm tra lại điểm.');
     for (const q of ds) {
-      if (q.nguon && danhSachCauHoi.some((c) => c.nguon === q.nguon)) continue;
       danhSachCauHoi.push({
-        ...q,
-        id: 0,
-        score: String(q.score),
-        options: q.options.map((a) => ({ ...a, id: 0 })),
+        ...q, id: 0, score: String(q.score),
+        options: q.options.map(a => ({ ...a, id: 0 })),
       });
     }
-    if (rong || cheDo) $('f-total').value = (tong / 100).toFixed(2);
-    if (danhSachCauHoi.some((q) => q.questionType !== loaiHienTai)) $('f-type').value = loaiHienTai = 'Mixed';
+    if (rong) $('f-total').value = (tong / 100).toFixed(2);
+    const loai = tatCa[0].questionType;
+    if (rong || loaiHienTai !== 'Mixed')
+      $('f-type').value = loaiHienTai = tatCa.every(q => q.questionType === loai) ? loai : 'Mixed';
     ghiNhanThayDoi();
     hienThi();
-    GiaoDien.thanhCong('Đề có ' + danhSachCauHoi.length + ' câu · ' + tong / 100 + ' điểm');
+    GiaoDien.thanhCong('Đề có ' + tatCa.length + ' câu · ' + tong / 100 + ' điểm');
   }
 
   function hienLanLuu(lucLuu) {
@@ -536,7 +531,7 @@ function batDau() {
       ]);
 
       if (deThi?.banPdf) {
-        location.replace('/giaovien/tai-pdf.html?id=' + deThi.id);
+        location.replace('/giaovien/de-thi.html');
         return;
       }
       if (deThi && deThi.status !== 'Draft' && deThi.status !== 'NeedsRevision') {
@@ -583,7 +578,6 @@ function batDau() {
 
         danhSachCauHoi = deThi.questions.map((cauHoi) => ({
           id: cauHoi.id,
-          nguon: cauHoi.nguon,
           khoaTron: cauHoi.khoaTron,
           doanChung: cauHoi.doanChung,
           content: cauHoi.content,
@@ -651,18 +645,8 @@ function batDau() {
           delete q.doanChung;
         }
       }
-      congCu(toi, lay, themTuKho, dongBo);
+      congCu(lay, themTuTep, dongBo);
       dongBo.kiemTra();
-      if (new URLSearchParams(location.search).has('chon')) {
-        const key = 'exam-draft:' + toi.id + ':pick';
-        const pick = JSON.parse(sessionStorage.getItem(key));
-        if (pick && (!banNhap || !$('f-subject').value || +$('f-subject').value === pick.mon)) {
-          $('f-subject').value = pick.mon;
-          themTuKho(pick.cau);
-          sessionStorage.removeItem(key);
-          history.replaceState(null, '', location.pathname);
-        } else if (pick) GiaoDien.baoLoi('Nháp đang ở môn khác. Hãy lưu nháp trước.');
-      }
       $('loading').classList.add('hidden');
       $('body').classList.remove('hidden');
       hienThi();
