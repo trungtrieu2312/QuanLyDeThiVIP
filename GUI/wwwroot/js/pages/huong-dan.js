@@ -3,7 +3,8 @@ const mau = ['Viết câu hỏi', 'Câu trắc nghiệm có 2–4 lựa chọn l
 const de = [
   nhap, mau,
   ['Thêm vào đề', 'Bỏ chọn những câu không cần rồi bấm Thêm vào đề. Câu mới nằm ở cuối đề. Kiểm tra loại đề và tổng điểm trước khi lưu.'],
-  ['Phiên bản và mã đề', 'Bấm Lưu để tạo phiên bản. Mở Lịch sử phiên bản để xem hoặc khôi phục. Khi đã lưu xong, mở Trộn mã đề, chọn số mã và kiểm tra từng mã trước khi gửi duyệt.'],
+  ['Phiên bản và mã đề', 'Bấm Lưu để tạo phiên bản. Mở Lịch sử phiên bản để xem hoặc khôi phục.'],
+  ['Trộn mã đề', 'Sau khi lưu, chọn mã bắt đầu và số mã đề. Mở Giữ nguyên câu hỏi để chọn những câu không trộn. Bấm Tạo bộ mã, xem từng mã và tải đáp án Excel. Nếu sửa nội dung đề, hãy lưu và trộn lại trước khi gửi duyệt.'],
 ];
 export function ganHuongDan(nut) {
   const hop = document.createElement('dialog');

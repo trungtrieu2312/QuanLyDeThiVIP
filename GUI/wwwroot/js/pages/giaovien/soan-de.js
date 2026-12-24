@@ -1,5 +1,5 @@
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
-import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=14';
+import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=15';
 import { moSoan } from '../../modules/de-thi/soan-noi-dung.js';
 import {
   chupNoiDung,
@@ -396,7 +396,7 @@ function batDau() {
     if (maCu !== maHienTai || !chuaLuu) xoaNhap(toi, maCu);
     if (chuaLuu) luuNhapNgay();
     else $('saved').textContent = 'Đã lưu mọi thay đổi';
-    if ($('cac-ma')) $('phan').replaceChildren();
+    if ($('tron')?.getAttribute('aria-expanded') === 'true') $('dong-tien-ich').click();
     await dongBo.daLuu(maCu);
     return ketQua;
   }
@@ -491,6 +491,7 @@ function batDau() {
       luuNhap(toi, maHienTai, danhSachCauHoi, phienBan);
   }
   function ghiNhanThayDoi() {
+    if ($('cac-ma')) $('dong-tien-ich').click();
     lanThayDoi++;
     dongBo.hen();
     chuaLuu = chupNoiDung(danhSachCauHoi) !== noiDungDaLuu;

@@ -1,5 +1,6 @@
-import { $, esc, nut, nhap, bam, bang, tai } from '../../pages/cong-cu.js';
-import { ganHuongDan } from '../../pages/huong-dan.js?v=14';
+import { moTronMa } from './tron-ma-de.js';
+import { $, esc, nut, bam, bang } from '../../pages/cong-cu.js';
+import { ganHuongDan } from '../../pages/huong-dan.js?v=15';
 import { moNhapTep } from './nhap-tep.js?v=14';
 
 export function congCu(lay, them, dongBo) {
@@ -121,72 +122,8 @@ export function congCu(lay, them, dongBo) {
       });
   });
   bam('tron', async () => {
-    const { id } = daLuu();
+    if ($('cac-ma')) return;
     hienMuc('tron');
-    const lan = luot;
-    const url = '/api/ma-de/' + id;
-    phan.innerHTML =
-      '<div class="hang">' +
-      nhap('dau', 'Mã đầu', 101, 'number') +
-      nhap('so-ma', 'Số mã', 4, 'number') +
-      nhap('khoa-cau', 'Giữ nguyên câu (ví dụ 1,2,5)') +
-      '</div><p><input type="checkbox" id="tc" checked> Trộn câu &nbsp; <input type="checkbox" id="td" checked> Trộn đáp án</p><p>Câu tự luận giữ vị trí. Lưu thay đổi nội dung sẽ cần trộn lại.</p>' +
-      nut('sinh-ma', 'Tạo bộ mã', true) +
-      '<div id="cac-ma"></div>';
-    async function hien() {
-      const ds = await API.get(url);
-      if (lan !== luot) return;
-      $('cac-ma').innerHTML =
-        '<div class="hang">' +
-        ds.map((x) => nut('ma' + x.ma, 'Mã ' + x.ma)).join('') +
-        '</div><div id="xem-ma"></div>';
-      if (ds.length) {
-        $('cac-ma').insertAdjacentHTML('afterbegin', nut('dap-an', 'Tải bảng đáp án Excel'));
-        bam('dap-an', () => tai(url + '/dap-an', 'Dap-an.xlsx'));
-      }
-      for (const x of ds)
-        bam('ma' + x.ma, async () => {
-          const d = await API.get(url + '?ma=' + x.ma);
-          if (lan !== luot) return;
-          $('xem-ma').innerHTML =
-            '<h3>' +
-            esc(d.title) +
-            '</h3>' +
-            bang(
-              ['Câu', 'Nội dung', 'Đáp án'],
-              d.questions.map((q) => [
-                q.orderNo,
-                (q.doanChung && d.questions[q.orderNo - 2]?.nhom !== q.nhom
-                  ? '<p>' + esc(q.doanChung) + '</p>'
-                  : '') + esc(q.content),
-                q.options
-                  .map((a) => (a.isCorrect ? '✓ ' : '') + esc(a.label + '. ' + a.content))
-                  .join('<br>'),
-              ]),
-            );
-        });
-    }
-    bam('sinh-ma', async () => {
-      if (
-        !(await GiaoDien.xacNhan({
-          title: 'Tạo bộ mã?',
-          message: 'Thay bộ mã của phiên bản đang soạn. Hãy kiểm tra trước khi gửi.',
-        }))
-      )
-        return;
-      await API.post(url, {
-        phienBan: daLuu().phienBan,
-        dau: +$('dau').value,
-        so: +$('so-ma').value,
-        cau: $('tc').checked,
-        dap: $('td').checked,
-        khoa: $('khoa-cau')
-          .value.split(',')
-          .filter((s) => s.trim())
-          .map(Number),
-      });
-      await hien();
-    });
-    await hien();
+    await moTronMa(phan, lay, daLuu);
   });
 }
