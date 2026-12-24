@@ -1,6 +1,6 @@
 import { taoDongBo } from '../../modules/de-thi/tu-dong-luu.js';
 import { congCu } from '../../modules/de-thi/cong-cu-de.js?v=15';
-import { moSoan } from '../../modules/de-thi/soan-noi-dung.js';
+import { moSoan } from '../../modules/de-thi/soan-noi-dung.js?v=16';
 import {
   chupNoiDung,
   luuNhap,

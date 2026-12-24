@@ -68,3 +68,13 @@ Các trang nạp CSS và JavaScript kèm tham số phiên bản `?v=6`. Trang m�
 - Trang soạn đề tải mẫu bằng `GET /api/tep-cau-hoi/mau` và xem trước bằng `POST /api/tep-cau-hoi/doc`. Chỉ giáo viên được dùng hai API này.
 - Kiểm tra mẫu Word và Excel, chọn một phần câu hợp lệ, thử nhập lại để kiểm tra trùng và xem tổng điểm trước khi lưu.
 - Chạy `dotnet run --project Tests` để kiểm tra mẫu, giới hạn đáp án và trộn mã đề.
+
+## Soạn nâng cao trong câu hỏi và đáp án
+
+- Chọn **Mẫu LaTeX** để chèn nhanh. Ví dụ, mẫu phân số chèn `\(\frac{a}{b}\)` và chọn sẵn tử số. Gõ đè chữ a, sau đó thay b.
+- Chọn **Công thức** để điền từng ô của mẫu hoặc nhập LaTeX. Đặt con trỏ trong công thức đã chèn và bấm **Công thức** để chỉnh sửa tại chỗ.
+- Dùng một cặp `\(` và `\)` cho một công thức trên một dòng. Muốn công thức đứng riêng, đặt nó trên dòng mới. Dấu đô la là ký tự thường. Kẹp mã ví dụ giữa hai dấu huyền để giữ nguyên ký hiệu. Chỉ số trên và dưới tự dùng cú pháp LaTeX khi con trỏ ở trong công thức.
+- Dán ảnh bằng Ctrl + V hoặc chọn **Ảnh**. Mỗi ảnh PNG hoặc JPEG tối đa 8 MB, mỗi cạnh 8–10.000 px, tối đa 32 triệu điểm ảnh, tỷ lệ cạnh dài so với cạnh ngắn tối đa 30. Ảnh được thu nhỏ còn tối đa 1.200 px ở cạnh dài. Nút **Thay** và **Xóa** áp dụng cho mọi vị trí có cùng số ảnh trong nội dung này.
+- Bấm **Áp dụng** để đưa nội dung vào câu hỏi hoặc đáp án, sau đó **Lưu** để tạo phiên bản đề.
+
+Khi kiểm thử, mở danh sách mẫu ở cả giao diện điện thoại và máy tính, thử lần lượt sáu mẫu, gõ thiếu dấu đóng rồi sửa lại. Kiểm tra bản xem trước hợp lệ còn hiển thị và nút Áp dụng bị khóa trong lúc có lỗi. Thử thay ảnh rồi hủy, mở lại đề để kiểm tra ảnh gốc. Mã hiển thị ở `GUI/wwwroot/js/noi-dung.js` được dùng chung khi soạn, duyệt và xuất PDF.

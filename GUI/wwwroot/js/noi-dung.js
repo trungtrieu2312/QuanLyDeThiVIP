@@ -28,7 +28,7 @@ globalThis.NoiDung = (() => {
         for (const thuocTinh of [...the.attributes]) {
           if (
             !/^(xmlns|display|displaystyle|mathvariant|stretchy|fence|separator|accent|accentunder|linethickness|lspace|rspace|width|height|depth|minsize|maxsize|rowspacing|columnspacing|columnalign|rowalign|scriptlevel|symmetric|movablelimits|largeop|form|notation|mathsize)$/.test(
-              thuocTinh.name
+              thuocTinh.name,
             )
           )
             the.removeAttribute(thuocTinh.name);
@@ -38,6 +38,13 @@ globalThis.NoiDung = (() => {
     } catch {
       return loi;
     }
+  }
+  // Chỉ nhận công thức giữa \( và \). Giữ nguyên dấu tiền, mã giữa hai dấu
+  // huyền và cặp gạch chéo ngược. Dùng chung khi tìm công thức dưới con trỏ.
+  function cacDoan(chu) {
+    return chu.matchAll(
+      /`[^`\n]*`|\\\\|\\\(([^\n]*?)\\\)|\\\(|\\\)|\[ảnh:(\d+)\]|(\*\*|\*|\+\+|\^|~)([^\\\[\n`]+?)\3/gu,
+    );
   }
   function hien(giaTri) {
     if (!laNangCao(giaTri)) return maHoa(giaTri);
@@ -49,7 +56,7 @@ globalThis.NoiDung = (() => {
       function dong(s) {
         let viTri = 0,
           ketQua = '';
-        for (const mau of s.matchAll(/\\\((.*?)\\\)|\\\(|\\\)|\[ảnh:(\d+)\]|(\*\*|\*|\+\+|\^|~)([^\\\[]+?)\3/gu)) {
+        for (const mau of cacDoan(s)) {
           ketQua += maHoa(s.slice(viTri, mau.index));
           viTri = mau.index + mau[0].length;
           if (mau[1] !== undefined) ketQua += ++soCongThuc <= 100 ? congThuc(mau[1]) : loi;
@@ -62,7 +69,8 @@ globalThis.NoiDung = (() => {
           } else if (mau[3]) {
             const the = dinhDang[mau[3]];
             ketQua += `<${the}>${maHoa(mau[4])}</${the}>`;
-          } else ketQua += loi;
+          } else if (mau[0].startsWith('`') || mau[0] === '\\\\') ketQua += maHoa(mau[0]);
+          else ketQua += loi;
         }
         return ketQua + maHoa(s.slice(viTri));
       }
@@ -71,5 +79,5 @@ globalThis.NoiDung = (() => {
       return loi;
     }
   }
-  return { laNangCao, doc, goi, hien };
+  return { laNangCao, doc, goi, hien, cacDoan, congThuc };
 })();
